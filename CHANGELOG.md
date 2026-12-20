@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.3] - 2026-12-21
+
+### Ajouté
+- **Vérification des mises à jour** : au démarrage, l'appli consulte les versions publiées sur GitHub (dépôt désormais public, sans clé). Si une version plus récente existe, un bouton **⬆️ Mettre à jour** apparaît en bas à droite : téléchargement, vérification de la taille et de l'empreinte SHA-256 publiées, remplacement de l'exe, redémarrage. En cas d'échec, l'ancienne version reste en place. Sans Internet, rien ne s'affiche.
+
 ## [0.1.2] - 2026-12-21
 
 ### Corrigé

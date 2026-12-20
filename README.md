@@ -40,6 +40,7 @@
 | ❤️ | **Vie** | Vie maximale des personnages jouables, de 50 % à 300 %. |
 | 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |
 | 🤖 | **Bots « Rage Bots »** | Si le mod tiers Rage Bots est installé : choix des bots, de leur personnage, tenue, agressivité, niveau et comportement. |
+| ⬆️ | **Mises à jour** | Vérification au démarrage ; un clic télécharge, vérifie l'empreinte et remplace l'exe, puis redémarre. |
 | ▶️ | **Jouer** | Un gros bouton lance le jeu via Steam, ou directement `SOR4.exe` en secours. |
 
 ## 🖼️ Captures d'écran
@@ -56,7 +57,7 @@
 
 ## 🚀 Démarrage rapide
 
-1. **Téléchargez** `SOR4ModStudio.exe` et lancez-le. Rien à installer : .NET est inclus.
+1. **Téléchargez** `SOR4ModStudio.exe` et lancez-le. Rien à installer : .NET est inclus. Les versions suivantes s'installent ensuite depuis l'appli (bouton ⬆️).
 2. **Choisissez** un mod dans l'onglet **Mods → Catalogue GameBanana** et cliquez sur **Installer**. Vous pouvez aussi régler les armes et la vie dans **Réglages** ou **Joueurs**.
 3. **Cliquez sur ▶ JOUER.** Pour tout annuler : **↩️ Revenir au jeu d'origine**.
 

@@ -1,3 +1,4 @@
+using Sor4.Core.Update;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,7 +33,63 @@ public partial class MainWindow : Window
         NavAccueil.IsChecked = true;
         Title = "SOR4 Mod Studio " + Services.Version;
         Services.Log("SOR4 Mod Studio " + Services.Version);
-        Loaded += async (_, _) => await ReapplyIfOutdatedAsync();
+        Loaded += async (_, _) =>
+        {
+            await ReapplyIfOutdatedAsync();
+            await CheckForUpdateAsync();
+        };
+    }
+
+    private UpdateInfo? _update;
+
+    /// <summary>Vérifie en silence s'il existe une version plus récente ; sans réseau, rien ne s'affiche.</summary>
+    private async Task CheckForUpdateAsync()
+    {
+        if (Environment.ProcessPath is { } exe) UpdateChecker.CleanupOld(exe);
+        var current = UpdateChecker.ParseVersion(Services.Version);
+        if (current == null) return;
+        try
+        {
+            _update = await new UpdateChecker(currentVersion: current.ToString()).CheckAsync(current);
+        }
+        catch (Exception ex)
+        {
+            Services.Log("Vérification des mises à jour impossible : " + ex.Message);
+            return;
+        }
+        if (_update == null) { Services.Log("Mises à jour : version à jour."); return; }
+        Services.Log($"Mise à jour disponible : {_update.Version}");
+        UpdateButton.Content = $"⬆️  Mettre à jour ({_update.Version})";
+        UpdateButton.Visibility = Visibility.Visible;
+        SetStatus($"Une nouvelle version ({_update.Version}) est disponible 🎉");
+    }
+
+    private async void OnUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (_update is not { } u || Environment.ProcessPath is not { } exe) return;
+        string notes = u.Notes.Length > 600 ? u.Notes[..600] + "…" : u.Notes;
+        if (!Confirm($"Passer de la version {Services.Version} à la version {u.Version} ?\n\n{notes}\n\n" +
+                     "L'appli va télécharger la nouvelle version, vérifier qu'elle est identique à celle publiée, puis redémarrer. " +
+                     "Vos mods et réglages sont conservés."))
+            return;
+        string dl = exe + ".new";
+        bool ok = await RunBusy($"Téléchargement de la version {u.Version}…",
+            p => new UpdateChecker(currentVersion: Services.Version).DownloadAsync(u, dl, p), "⬆️");
+        if (!ok) return;
+        try
+        {
+            UpdateChecker.SwapExecutable(exe, dl);
+        }
+        catch (Exception ex)
+        {
+            Services.Log("Remplacement de l'exe impossible : " + ex);
+            ShowWarning("La nouvelle version est téléchargée mais n'a pas pu remplacer l'ancienne 😕\n\n" + ex.Message +
+                        "\n\nVous pouvez la récupérer sur " + UpdateChecker.ReleasesPage);
+            return;
+        }
+        Services.Log($"Mise à jour installée : {u.Version}, redémarrage.");
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false });
+        Application.Current.Shutdown();
     }
 
     /// <summary>

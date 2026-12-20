@@ -47,7 +47,12 @@
 
     <!-- Barre d'état -->
     <Border Grid.Row="2" Grid.Column="1" Padding="26,6,26,10">
-      <TextBlock x:Name="StatusText" Style="{StaticResource Discret}" Text="Prêt." />
+      <DockPanel LastChildFill="True">
+        <!-- Apparaît seulement si une version plus récente est publiée sur GitHub -->
+        <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource Bouton}" Visibility="Collapsed"
+                Click="OnUpdateClick" AutomationProperties.Name="Mettre à jour" Margin="12,0,0,0" />
+        <TextBlock x:Name="StatusText" Style="{StaticResource Discret}" Text="Prêt." VerticalAlignment="Center" />
+      </DockPanel>
     </Border>
 
     <!-- Voile « occupé » -->
