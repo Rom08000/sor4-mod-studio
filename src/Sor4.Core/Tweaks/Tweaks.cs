@@ -70,15 +70,33 @@ public sealed class WeaponPickupTweak : ITweak
             if (!_wanted.TryGetValue(e.Name, out bool want)) continue;
             var msg = ProtoMessage.Parse(e.Payload);
             var f = msg.Get(CharacterCatalog.FieldCanPickupWeapons);
-            bool current = f is { Wire: WireType.Varint } && f.Varint != 0;
-            if (current == want) continue;
             if (f != null && f.Wire != WireType.Varint) continue; // forme inattendue : on ne touche pas
-            msg.SetVarint(CharacterCatalog.FieldCanPickupWeapons, want ? 1UL : 0UL);
+            bool current = f != null && f.Varint != 0;
+            bool modified = false;
+            if (current != want)
+            {
+                msg.SetVarint(CharacterCatalog.FieldCanPickupWeapons, want ? 1UL : 0UL);
+                modified = true;
+            }
+            // Ramasser ne suffit pas : sans coup d'arme, le personnage tient l'arme sans pouvoir frapper ni lancer.
+            if (want)
+            {
+                var added = WeaponMoves.AddMissing(bigfile, msg);
+                if (added.Count > 0) { modified = true; MovesAdded[e.Name] = added; }
+                else if (!WeaponMoves.HasWeaponMoves(msg)) HoldOnly.Add(e.Name);
+            }
+            if (!modified) continue;
             e.Payload = msg.ToBytes();
             changed.Add(e.Name);
         }
         return changed;
     }
+
+    /// <summary>Coups d'arme ajoutés par personnage lors du dernier Apply.</summary>
+    public Dictionary<string, IReadOnlyList<string>> MovesAdded { get; } = new();
+
+    /// <summary>Personnages qui peuvent ramasser mais ne peuvent ni frapper ni lancer (aucune animation d'arme dans le jeu).</summary>
+    public List<string> HoldOnly { get; } = new();
 }
 
 /// <summary>Zan garde les vraies armes : vide la référence de remplacement (champ 135.1).</summary>

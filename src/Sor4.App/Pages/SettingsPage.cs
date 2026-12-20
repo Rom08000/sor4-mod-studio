@@ -42,7 +42,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         // Armes
         var weaponsPanel = Ui.Stack(
             Ui.Sub("🗡️ Ramasser les armes"),
-            Ui.Muted("Cochez les personnages qui peuvent ramasser les armes. Les cases sont pré-remplies avec le jeu d'origine (ou le mod actif)."));
+            Ui.Muted("Cochez les personnages qui peuvent ramasser les armes. Les cases sont pré-remplies avec le jeu d'origine (ou le mod actif). Roo reçoit aussi ses coups avec arme ; Shiva (SOR3) ramasse mais ne peut pas s'en servir (aucune animation dans le jeu)."));
         var grid = new WrapPanel();
         foreach (var c in chars)
         {

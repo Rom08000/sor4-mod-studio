@@ -5,6 +5,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.1] - 2026-12-20
+
+### Corrigé
+- **Armes pour tous, Roo** : Roo ramassait l'arme mais ne pouvait ni frapper ni la lancer. Ramasser ne suffit pas : le jeu a aussi besoin des « coups avec arme » du personnage, et Roo n'en avait aucun. Ses animations d'arme existent pourtant dans le jeu (dessinées avec ses propres sprites) : l'appli lui ajoute maintenant les 5 coups d'arme correspondants (frapper au tuyau, au couteau, lancer au sol et en l'air), recopiés à l'identique depuis Axel (SOR3). Un coup n'est ajouté que si l'animation du même nom existe chez le personnage.
+
+### Connu
+- **Shiva (SOR3)** : le jeu ne contient aucune animation d'arme pour elle. Elle peut ramasser une arme mais pas s'en servir ; l'appli le signale au lieu d'inventer une animation.
+- Correctif de Roo vérifié par les tests sur le vrai fichier du jeu, pas encore en partie.
+
+## [0.1.0] - 2026-12-20 (compléments de la préversion)
+
 ### Ajouté
 - **Mods de textures (images PNG)** : les archives GameBanana qui ne contiennent que des dossiers de PNG (prévues pour les explorateurs de textures) s'installent désormais. Avant, l'import échouait avec « Cette archive ne contient aucun fichier du jeu à installer ».
   - Chaque image est associée à une texture du jeu (`data/texture_table*`) par son chemin dans l'archive, en retirant un à un les dossiers de tête (`SOR3roo/animatedsprites/…`), puis par nom de fichier unique, dossier apparenté (`portrait` ↔ `portraits`, `icon` ↔ `retro_icons`) ou dossier commun aux autres images.
@@ -38,7 +49,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 - Vérifié sous Windows sur une copie du jeu : thème, dialogues, catalogue, installation du mod « Axel SoR1 HD » (46/46 textures), activation, puis retour au jeu d'origine (empreintes identiques à l'origine). **Pas encore vérifié en jeu.**
 - Page Joueurs : le curseur « Ils mangent quand leur vie descend sous… » est mal aligné (à droite de son libellé).
 
-## [0.1.0] - 2026-12-20
+## [0.1.0] - 2026-12-20 (base)
 
 Première version utilisable : mods, réglages maison, joueurs et bots, tout depuis une seule fenêtre.
 

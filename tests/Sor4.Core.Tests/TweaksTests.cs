@@ -64,17 +64,44 @@ public class TweaksTests
         foreach (var c in CharacterCatalog.Read(bf)) Assert.True(c.CanPickupWeapons, c.EntryName);
         AssertNonPlayablesUnchanged(bf, before);
 
-        // Pour Roo et Shiva : seul le champ 134 change, tous les autres champs restent identiques à l'octet.
+        // Shiva (SOR3) : seul le champ 134 change. Roo : le champ 134, plus des coups d'arme ajoutés après les siens.
         foreach (var name in new[] { Roo, Shiva3 })
         {
             var oldMsg = ProtoMessage.Parse(before["CharacterData|" + name]);
             var newMsg = ProtoMessage.Parse(bf.Find("CharacterData", name)!.Payload);
-            var oldOthers = oldMsg.Fields.Where(f => f.Number != 134).Select(Bytes).ToList();
-            var newOthers = newMsg.Fields.Where(f => f.Number != 134).Select(Bytes).ToList();
+            var oldOthers = oldMsg.Fields.Where(f => f.Number != 134 && f.Number != 99).Select(Bytes).ToList();
+            var newOthers = newMsg.Fields.Where(f => f.Number != 134 && f.Number != 99).Select(Bytes).ToList();
             Assert.Equal(oldOthers, newOthers);
+            var oldMoves = oldMsg.GetAll(99).Select(Bytes).ToList();
+            var newMoves = newMsg.GetAll(99).Select(Bytes).ToList();
+            Assert.Equal(oldMoves, newMoves.Take(oldMoves.Count).ToList());
             Assert.Equal(1UL, newMsg.Get(134)!.Varint);
             Assert.Single(newMsg.GetAll(134));
+            if (name == Shiva3) Assert.Equal(oldMoves.Count, newMoves.Count);
         }
+
+        // Roo reçoit les coups d'arme d'Axel (SOR3) pour lesquels il a déjà une animation dans le jeu.
+        var rooMsg = ProtoMessage.Parse(bf.Find("CharacterData", Roo)!.Payload);
+        Assert.True(WeaponMoves.HasWeaponMoves(rooMsg));
+        var rooAnims = WeaponMoves.AnimationNames(bf, rooMsg);
+        var added = rooMsg.GetAll(99).Skip(40).Select(f => f.AsMessage()!.Get(1)!.String).ToList();
+        Assert.Equal(new[] { "WeaponAttack", "WeaponAttackKnife", "WeaponThrow", "WeaponThrowAir", "WeaponThrowKnife" },
+                     added.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+        Assert.All(added, n => Assert.Contains(n, rooAnims));
+        // Copie à l'octet des coups du donneur.
+        var donor = ProtoMessage.Parse(bf.Find("CharacterData", WeaponMoves.Donor)!.Payload).GetAll(99)
+            .ToDictionary(f => f.AsMessage()!.Get(1)!.String, Bytes);
+        foreach (var f in rooMsg.GetAll(99).Skip(40)) Assert.Equal(donor[f.AsMessage()!.Get(1)!.String], Bytes(f));
+
+        // Shiva (SOR3) n'a aucune animation d'arme : elle ramasse mais ne peut pas frapper (signalé, pas inventé).
+        Assert.False(WeaponMoves.HasWeaponMoves(ProtoMessage.Parse(bf.Find("CharacterData", Shiva3)!.Payload)));
+        // Tous les autres jouables avaient déjà leurs coups d'arme dans le jeu de base.
+        foreach (var e in CharacterCatalog.Playables(bf).Where(e => e.Name != Shiva3))
+            Assert.True(WeaponMoves.HasWeaponMoves(ProtoMessage.Parse(e.Payload)), e.Name);
+
+        // Réappliquer sur un fichier déjà modifié n'ajoute rien.
+        var again = TweakEngine.Apply(bf, TweakSettings.WeaponsForAll(bf));
+        Assert.Empty(again.ChangedByTweak["armes"]);
         // Les jouables qui pouvaient déjà ramasser sont strictement inchangés.
         foreach (var e in CharacterCatalog.Playables(bf).Where(e => e.Name != Roo && e.Name != Shiva3))
             Assert.True(before[e.TypeName + "|" + e.Name].AsSpan().SequenceEqual(e.Payload), e.Name);

@@ -36,7 +36,7 @@
 | 📦 | **Archives .zip, .7z, .rar** | Import par bouton ou par **glisser-déposer** (pratique pour les mods de Nexus Mods). |
 | 🧩 | **Bibliothèque de mods** | Activez, désactivez ou désinstallez vos mods. Un seul mod « bigfile » est actif à la fois ; les mods de textures ou d'outils se combinent. |
 | 🖼️ | **Mods de textures (PNG)** | Les mods GameBanana faits de dossiers d'images PNG (sprites, portraits, HUD) s'installent : chaque image est associée à sa texture, avec un rapport (reconnues, ambiguës, ignorées) et un choix « Remplace quel personnage ? » si besoin. Le gros fichier `textures` n'est jamais réécrit : ajout à la fin, puis retour exact à l'origine. |
-| 🗡️ | **Armes pour tous** | Roo, Shiva (SOR3) et les autres peuvent ramasser les armes. En option, Dr Zan garde les vraies armes. |
+| 🗡️ | **Armes pour tous** | Roo, Shiva (SOR3) et les autres peuvent ramasser les armes ; Roo peut aussi frapper et les lancer. En option, Dr Zan garde les vraies armes. |
 | ❤️ | **Vie** | Vie maximale des personnages jouables, de 50 % à 300 %. |
 | 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |
 | 🤖 | **Bots « Rage Bots »** | Si le mod tiers Rage Bots est installé : choix des bots, de leur personnage, tenue, agressivité, niveau et comportement. |

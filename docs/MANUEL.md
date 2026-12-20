@@ -103,6 +103,8 @@ Ouvrez **Réglages**.
 
 ### 6.1 Ramasser les armes 🗡️
 - Une case par personnage jouable (21 personnages). Les cases sont pré-remplies selon le jeu : dans le jeu d'origine, **Roo** et **Shiva (SOR3)** ne peuvent pas ramasser d'armes.
+- Pour **Roo**, cocher la case ajoute aussi ses coups avec arme (frapper et lancer), qui manquent dans le jeu d'origine alors que ses animations existent.
+- **Shiva (SOR3)** peut ramasser une arme mais **pas s'en servir** : le jeu n'a aucune animation d'arme pour elle.
 - **✅ Armes pour tous** coche toutes les cases ; **↩️ Comme à l'origine** remet les valeurs du jeu.
 - **🔵 Dr Zan garde les vraies armes** : normalement, Dr Zan transforme les armes ramassées en boule d'énergie. Cochez cette case pour qu'il utilise les vraies armes.
 
