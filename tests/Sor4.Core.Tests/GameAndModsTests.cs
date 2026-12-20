@@ -270,6 +270,14 @@ public class ModStudioTests
         var galsia = Bigfile.Load(fake.Bigfile).Find("CharacterData", "characters/enemies/galsia")!;
         Assert.Equal(30, ScaledInt.ReadField(ProtoMessage.Parse(galsia.Payload), 9));
 
+        // Réglages écrits par une version précédente (révision 0) : signalés, puis à jour après réécriture.
+        Assert.False(studio.SettingsOutdated);
+        studio.State.SettingsEngineRevision = 0;
+        Assert.True(studio.SettingsOutdated);
+        studio.ApplySettings(studio.State.Settings);
+        Assert.False(studio.SettingsOutdated);
+        Assert.Equal(ModStudio.TweakEngineRevision, studio.State.SettingsEngineRevision);
+
         // Mod avec bigfile + texture : réglages appliqués par-dessus le mod.
         string zip = Path.Combine(tmp.Path, "mod.zip");
         using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))

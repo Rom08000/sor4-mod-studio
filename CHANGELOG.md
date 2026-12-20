@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.2] - 2026-12-21
+
+### Corrigé
+- **Réglages pas mis à jour après une nouvelle version** : en 0.1.1, les coups d'arme de Roo n'étaient ajoutés qu'après un nouveau clic sur « Appliquer ». Le jeu gardait donc le fichier écrit par la 0.1.0 (Roo ramasse l'arme sans pouvoir s'en servir). Désormais, au démarrage, si les réglages du jeu ont été écrits par une version précédente, l'appli les réécrit toute seule (le jeu doit être fermé). Coups d'arme de Roo vérifiés en partie après réécriture des réglages.
+
+### Ajouté
+- Numéro de version dans le titre de la fenêtre et dans le journal.
+
 ## [0.1.1] - 2026-12-20
 
 ### Corrigé
@@ -12,7 +20,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ### Connu
 - **Shiva (SOR3)** : le jeu ne contient aucune animation d'arme pour elle. Elle peut ramasser une arme mais pas s'en servir ; l'appli le signale au lieu d'inventer une animation.
-- Correctif de Roo vérifié par les tests sur le vrai fichier du jeu, pas encore en partie.
+- Correctif de Roo vérifié en partie le 21/12/2026 : Roo frappe et lance les armes.
 
 ## [0.1.0] - 2026-12-20 (compléments de la préversion)
 

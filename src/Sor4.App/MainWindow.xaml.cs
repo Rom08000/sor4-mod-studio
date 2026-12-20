@@ -30,6 +30,27 @@ public partial class MainWindow : Window
         Services.DetectGame();
         Services.GameChanged += () => { _pages.Clear(); Navigate(CurrentTag ?? "accueil"); };
         NavAccueil.IsChecked = true;
+        Title = "SOR4 Mod Studio " + Services.Version;
+        Services.Log("SOR4 Mod Studio " + Services.Version);
+        Loaded += async (_, _) => await ReapplyIfOutdatedAsync();
+    }
+
+    /// <summary>
+    /// Après une mise à jour de l'appli, les réglages déjà appliqués sont réécrits avec le nouveau moteur,
+    /// sans que l'utilisateur ait à cliquer sur « Appliquer ».
+    /// </summary>
+    private async Task ReapplyIfOutdatedAsync()
+    {
+        var studio = Services.Studio;
+        if (studio == null || !studio.SettingsOutdated) return;
+        Services.Log("Réglages écrits par une version précédente : mise à jour automatique.");
+        bool ok = await RunBusy("Mise à jour de vos réglages pour cette nouvelle version…",
+            _ => Task.Run(() => studio.ApplySettings(studio.State.Settings)), "🛠️");
+        if (ok)
+        {
+            Services.Log("Réglages mis à jour automatiquement.");
+            SetStatus("Réglages mis à jour pour la version " + Services.Version + " ✅");
+        }
     }
 
     private string? CurrentTag { get; set; }

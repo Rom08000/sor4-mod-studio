@@ -58,6 +58,8 @@ public sealed class StudioState
     public BaseChoice Base { get; set; } = BaseChoice.SavedBackup;
     public Dictionary<string, string> LastWritten { get; set; } = new();
     public List<PlayerSetup> Players { get; set; } = new();
+    /// <summary>Révision du moteur de réglages qui a écrit le bigfile actuel (0 = avant 0.1.1).</summary>
+    public int SettingsEngineRevision { get; set; }
 }
 
 public sealed record ApplyResult(TweakReport Report, string WrittenSha256, long WrittenSize, string BasePath);
@@ -74,6 +76,16 @@ public sealed class GameRunningException : InvalidOperationException
 public sealed class ModStudio
 {
     public const string BigfileRel = "data/bigfile";
+
+    /// <summary>
+    /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
+    /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
+    /// </summary>
+    public const int TweakEngineRevision = 2;
+
+    /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
+    public bool SettingsOutdated =>
+        State.LastWritten.ContainsKey(BigfileRel) && State.SettingsEngineRevision < TweakEngineRevision;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     private readonly Func<bool> _isGameRunning;
 
@@ -183,6 +195,7 @@ public sealed class ModStudio
             sha = FileHash.Sha256(compressed);
         }
         State.Settings = settings.Clone();
+        State.SettingsEngineRevision = TweakEngineRevision;
         State.LastWritten[BigfileRel] = sha;
         SaveState();
         return new ApplyResult(report, sha, new FileInfo(Game.BigfilePath).Length, basePath);

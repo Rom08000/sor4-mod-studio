@@ -87,6 +87,10 @@ public static class Services
         GameChanged?.Invoke();
     }
 
+    public static string Version =>
+        (typeof(Services).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .FirstOrDefault() as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion.Split('+')[0] ?? "?";
+
     public static void Log(string message)
     {
         try
