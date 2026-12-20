@@ -1,15 +1,181 @@
-# Manuel d'utilisation — SOR4 Mod Studio
+# Manuel d'utilisation — SOR4 Mod Studio 0.1
 
-*Manuel tenu à jour à chaque version. Les écrans seront illustrés au fil des phases.*
+*Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
+
+> 🎮 **Campagne solo uniquement.** Les mods servent à jouer chez soi, seul ou à plusieurs sur le même PC. **Ne jouez pas en ligne avec un mod actif.**
+
+---
 
 ## 1. Installation
-Télécharger `SOR4ModStudio.exe` et le lancer. Aucune installation ni .NET à ajouter.
+1. Téléchargez `SOR4ModStudio.exe`.
+2. Double-cliquez dessus. Rien d'autre à installer : tout est dans le fichier.
+3. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. Le logiciel n'est pas encore signé.
 
-## 2. Premier lancement
-Le logiciel trouve le jeu tout seul dans Steam et sauvegarde le fichier d'origine (`data/bigfile`).
+SOR4 Mod Studio range ses fichiers (sauvegardes, mods, journal) dans `%LOCALAPPDATA%\SOR4ModStudio`. L'onglet **Aide** a un bouton pour ouvrir ce dossier.
 
-## 3. Revenir au jeu d'origine
-Bouton **« Jeu d'origine »** sur l'accueil : restaure la sauvegarde en un clic.
+## 2. Premier lancement : l'Accueil 🏠
+- Le logiciel cherche **Streets of Rage 4** dans Steam, y compris sur vos autres disques.
+- S'il ne le trouve pas, cliquez sur **📁 Choisir le dossier du jeu**, puis sélectionnez le dossier `Streets of Rage 4` (celui qui contient `data` et `x64`).
+- L'Accueil affiche :
+  - le dossier du jeu et sa **version Steam** (build) ;
+  - l'**état** du jeu :
+    - ✨ **Jeu d'origine** : rien n'est modifié ;
+    - 🛠️ **Modifié par SOR4 Mod Studio** : vos mods et réglages sont actifs ;
+    - ⚠️ **Modifié par un autre outil** : un autre logiciel de mods a changé le jeu ;
+  - les mods actifs, et si le mod **Rage Bots** est présent.
+- **💡 Copie du jeu d'origine trouvée** : si un autre outil a laissé une copie du jeu d'origine (par exemple `bigfile_rep8_18163_backup`), cliquez sur **🛡️ Utiliser comme « jeu d'origine »**. SOR4 Mod Studio en garde une copie comme référence, sans jamais modifier ce fichier. Vos réglages partiront alors du vrai jeu d'origine.
 
-## 4. Campagne solo uniquement
-Les mods sont faits pour jouer seul. N'utilisez pas le jeu en ligne avec un mod actif.
+## 3. Jouer ▶
+- Cliquez sur le gros bouton **▶ JOUER**. Le jeu se lance par Steam ; si Steam ne répond pas, `SOR4.exe` est lancé directement.
+- **Important :** fermez le jeu avant de changer des mods ou des réglages. SOR4 Mod Studio refuse de modifier les fichiers pendant que le jeu tourne.
+
+## 4. Revenir au jeu d'origine ↩️
+- Sur l'Accueil, cliquez sur **↩️ Revenir au jeu d'origine**, puis confirmez.
+- Tout ce que SOR4 Mod Studio a modifié est remis en place, et chaque fichier est vérifié.
+- Les fichiers ajoutés par un mod sont supprimés.
+- Les fichiers des autres outils (par exemple le proxy `SDL2.dll` de Rage Bots) ne sont pas touchés.
+- Vos mods restent dans la bibliothèque : vous pourrez les réactiver plus tard.
+
+Avant de modifier un fichier du jeu pour la première fois, SOR4 Mod Studio en fait **toujours** une copie de sauvegarde.
+
+## 5. Les mods 🧩
+
+### 5.1 Le catalogue GameBanana 🍌
+1. Ouvrez **Mods**, puis l'onglet **🍌 Catalogue GameBanana**.
+2. Choisissez un tri : **les plus téléchargés**, **les plus récents** ou **les plus aimés**.
+3. Pour chercher, tapez un mot dans la case 🔎 (souvent en anglais : *axel*, *skin*, *music*…), puis appuyez sur **Entrée** ou cliquez sur **Rechercher**.
+4. Utilisez **◀ Précédent** et **Suivant ▶** pour changer de page.
+5. Cliquez sur **⬇️ Installer** :
+   - le logiciel lit la fiche du mod. Si le mod propose plusieurs fichiers, il vous demande lequel installer (lisez la description de chaque fichier) ;
+   - le téléchargement se fait **dans l'appli**, avec une barre de progression ;
+   - le mod est ajouté à votre bibliothèque, puis le logiciel vous propose de **l'activer tout de suite**.
+6. Le bouton à icône de globe (à côté de « Installer ») ouvre la page du mod sur GameBanana si vous voulez lire les détails.
+
+Formats acceptés : **.zip**, **.7z** et **.rar**. Les archives protégées par mot de passe ne sont pas acceptées.
+
+### 5.2 Nexus Mods et archives déjà téléchargées 📦
+1. Dans **Mods → 📚 Ma bibliothèque**, cliquez sur **🌐 Ouvrir Nexus Mods** pour parcourir le site.
+2. Téléchargez l'archive du mod (bouton « Manual download »).
+3. Importez-la de l'une de ces façons :
+   - **glissez-déposez** le fichier dans la fenêtre de SOR4 Mod Studio, n'importe où ;
+   - ou cliquez sur **📦 Importer une archive…** et choisissez le fichier.
+
+### 5.3 Ma bibliothèque 📚
+Chaque mod affiche son nom, ce qu'il contient (bigfile, textures, fichiers à côté de `SOR4.exe`…) et sa source.
+- **▶️ Activer** : installe le mod dans le jeu, après une sauvegarde automatique.
+- **⏸️ Désactiver** : retire le mod du jeu et remet les fichiers d'avant.
+- **🗑️ Désinstaller** : désactive le mod puis le supprime de la bibliothèque.
+- 🟢 indique un mod actif, ⚪ un mod inactif.
+
+Règles à connaître :
+- **Un seul mod « bigfile » à la fois.** La plupart des gros mods (nouveaux personnages, rééquilibrages…) remplacent le fichier `bigfile`. Si vous en activez un deuxième, le premier est désactivé automatiquement.
+- Les mods qui ne touchent pas aux mêmes fichiers (textures, musiques, Rage Bots…) peuvent être actifs ensemble.
+- ⚠️ Si un mod a été importé pour une autre version du jeu, un avertissement s'affiche. Le mod peut alors mal fonctionner après une mise à jour du jeu.
+- Si le bigfile d'un mod semble incompatible avec votre jeu, le logiciel vous prévient avant de l'activer.
+
+### 5.4 Les mods de textures (images PNG) 🖼️
+Beaucoup de mods GameBanana sont simplement des **dossiers d'images PNG** qui remplacent des sprites, des portraits, des icônes ou le HUD (par exemple « Axel SoR1 HD », « Nora », « Roo SOR3 »). SOR4 Mod Studio les installe directement.
+
+1. Installez le mod depuis le catalogue, ou importez son archive (bouton ou glisser-déposer).
+2. Un **rapport** s'affiche :
+   - ✅ **reconnues** : images associées à une texture du jeu, elles seront installées ;
+   - ❓ **ambiguës** : le même nom de fichier existe pour plusieurs personnages, elles ne sont pas installées tant que vous n'avez pas choisi ;
+   - ❌ **inconnues** : aucune texture du jeu ne porte ce nom, elles sont ignorées ;
+   - 📄 **ignorés** : lisez-moi et autres fichiers.
+3. Cliquez sur **Oui** pour activer le mod. La barre de progression indique l'avancement. La toute première fois, l'appli lit le gros fichier `data\textures` (2,9 Go) pour en noter l'empreinte : cela peut prendre une ou plusieurs minutes selon le disque.
+
+Dans la bibliothèque, ces mods apparaissent comme **« Textures (n images) »**. Le bouton **📋 Rapport** réaffiche le rapport.
+
+**Choisir le personnage à la main — « 🎯 Remplace quel personnage ? »**
+Certains mods ne précisent pas le personnage : par exemple « Shiva v5 » contient `shiva001.png`… alors que le jeu a une Shiva de SOR2, une de SOR3 et une de SOR3 japonais. Dans ce cas :
+1. cliquez sur **🎯 Remplace quel personnage ?** sous le mod ;
+2. choisissez le dossier du personnage dans la liste (les suggestions ⭐ sont en tête ; `sprsor2shiva` = Shiva de SOR2, `sprsor3shiva` = Shiva de SOR3…) ;
+3. le rapport est recalculé, puis l'appli propose d'activer le mod. Choisissez « Automatique » pour revenir au choix d'après les noms.
+
+Bon à savoir :
+- Plusieurs mods de textures peuvent être actifs ensemble. Si deux mods remplacent la même image, **le plus récent de la bibliothèque l'emporte** et l'appli vous le signale.
+- Ils fonctionnent avec un mod « bigfile » et avec les réglages maison.
+- Le gros fichier `data\textures` n'est jamais réécrit : les nouvelles images sont ajoutées à la fin. Désactiver le mod, ou **↩️ Revenir au jeu d'origine**, remet le fichier à sa taille d'origine et vérifie son empreinte.
+- Les images peuvent avoir une taille différente de l'original : elles sont utilisées telles quelles.
+
+## 6. Les réglages maison 🎛️
+Ouvrez **Réglages**.
+
+### 6.1 Ramasser les armes 🗡️
+- Une case par personnage jouable (21 personnages). Les cases sont pré-remplies selon le jeu : dans le jeu d'origine, **Roo** et **Shiva (SOR3)** ne peuvent pas ramasser d'armes.
+- **✅ Armes pour tous** coche toutes les cases ; **↩️ Comme à l'origine** remet les valeurs du jeu.
+- **🔵 Dr Zan garde les vraies armes** : normalement, Dr Zan transforme les armes ramassées en boule d'énergie. Cochez cette case pour qu'il utilise les vraies armes.
+
+### 6.2 Vie ❤️
+- Le curseur va de **50 %** à **300 %**. À 150 %, par exemple, chaque personnage jouable a 150 de vie au lieu de 100.
+- Les ennemis ne sont pas modifiés.
+- ⚔️ Les dégâts des ennemis arriveront dans une prochaine version.
+
+### 6.3 Appliquer 💾
+Cliquez sur **💾 Appliquer**. Le logiciel :
+1. part du jeu d'origine, ou du mod « bigfile » actif ;
+2. applique vos réglages ;
+3. écrit le fichier, puis le relit pour vérifier.
+
+Les réglages **ne se cumulent pas** : appliquer deux fois « 150 % » donne toujours 150, jamais 225.
+
+## 7. Les joueurs 👥
+Ouvrez **Joueurs** pour préparer une partie de 1 à 4 joueurs.
+
+### 7.1 Les cartes joueurs
+Chaque joueur a sa carte et sa couleur : **J1 bleu**, **J2 rouge**, **J3 vert**, **J4 jaune**. Sur chaque carte :
+- cochez **Joueur N** pour l'activer (le joueur 1 est toujours actif) ;
+- choisissez **🧑 Humain** ou **🤖 Bot** (les bots demandent le mod Rage Bots) ;
+- choisissez son **personnage** ;
+- réglez sa **❤️ vie** (de 50 % à 300 %) ;
+- cochez ou non **🗡️ Peut ramasser les armes**.
+
+> **À savoir :** dans Streets of Rage 4, la vie et les armes sont des réglages **du personnage**, pas du joueur. Si deux joueurs prennent **le même personnage** avec des réglages différents, un message ⚠️ l'indique, et **les réglages du joueur au plus petit numéro s'appliquent** pour ce personnage. Exemple : J1 et J3 prennent Axel, J1 à 150 % et J3 à 300 % : Axel aura 150 % pour les deux. (Le clonage de personnage, prévu plus tard, permettra des réglages différents.)
+
+### 7.2 Appliquer et jouer
+- **▶ Appliquer et jouer** : écrit les réglages des joueurs (et ceux des bots), puis lance le jeu.
+- **💾 Appliquer seulement** : écrit les réglages sans lancer le jeu.
+
+Les réglages des joueurs s'ajoutent à ceux de la page Réglages. Pour les personnages choisis par un joueur, ce sont les réglages du joueur qui comptent.
+
+## 8. Les bots 🤖 (mod « Rage Bots »)
+Les bots ne font pas partie du jeu : ils viennent du mod tiers **Rage Bots**.
+
+### 8.1 Installer Rage Bots
+1. **Mods → 🍌 Catalogue GameBanana**, recherchez **Rage Bots**, puis **⬇️ Installer** et **Activer**.
+2. Si vous aviez déjà Rage Bots, rien à faire : SOR4 Mod Studio le détecte (fichier `x64\SoR4Bots.ini`). Sa configuration actuelle est conservée.
+
+Sans Rage Bots, la partie « Bots » de la page Joueurs est grisée et explique comment l'installer.
+
+### 8.2 Régler les bots
+Sur les cartes J2, J3 et J4, choisissez **🤖 Bot**, puis :
+- le **personnage** ;
+- la **tenue** (« Par défaut » ou une couleur numérotée) ;
+- l'**agressivité** : *Low* (prudent), *Normal* ou *High* (fonce dans le tas).
+
+Dans le cadre **🤖 Bots**, en bas de la page :
+- **Niveau des bots** : *Facile* ou *Normal* ;
+- **🍗 Ramassent les objets** (nourriture, armes) ;
+- **🎯 Lancent leurs armes** ;
+- **✨ Utilisent leurs attaques spéciales** ;
+- **le seuil de vie** sous lequel ils mangent.
+
+À savoir :
+- **Le bot J3 a besoin du bot J2, et le bot J4 du bot J3.** Un message vous prévient sinon.
+- En jeu, appuyez sur **F7** pour faire venir les bots (voir le mode d'emploi de Rage Bots).
+- SOR4 Mod Studio modifie seulement le fichier de réglages `SoR4Bots.ini`, après en avoir fait une sauvegarde. Il ne touche jamais aux fichiers `.dll` de Rage Bots.
+
+## 9. En cas de problème 🧯
+- **« Streets of Rage 4 est en cours d'exécution »** : fermez le jeu, puis recommencez.
+- **Le jeu plante ou s'affiche bizarrement après un mod** : désactivez le mod, ou cliquez sur **↩️ Revenir au jeu d'origine**.
+- **Après une mise à jour du jeu par Steam** : revenez au jeu d'origine, puis réactivez vos mods. Les mods faits pour l'ancienne version peuvent ne plus marcher.
+- **Si Steam a réparé le jeu (« Vérifier l'intégrité des fichiers »)**, vos modifications ont été effacées par Steam. Réappliquez vos réglages.
+- **Le catalogue ne s'affiche pas** : vérifiez votre connexion internet. GameBanana est peut-être momentanément indisponible.
+- **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
+- **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
+
+## 10. Ce que la version 0.1 ne fait pas encore
+- Modifier les dégâts des ennemis, ou reprendre au niveau perdu en mode Survie.
+- Combiner deux mods qui remplacent tous les deux le `bigfile`.
+- Ouvrir directement les liens « Mod Manager Download » de Nexus Mods.
+- Créer un personnage (assistant prévu dans une version suivante).

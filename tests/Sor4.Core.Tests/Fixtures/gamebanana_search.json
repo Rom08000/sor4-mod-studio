@@ -1,0 +1,141 @@
+{
+ "_aMetadata": {
+  "_nRecordCount": 61,
+  "_nPerpage": 15,
+  "_bIsComplete": false
+ },
+ "_aRecords": [
+  {
+   "_idRow": 436856,
+   "_sModelName": "Mod",
+   "_sSingularTitle": "Mod",
+   "_sIconClasses": "SubmissionType Mod",
+   "_sName": "SoR 4 Young Axel Skin Mod",
+   "_sProfileUrl": "https://gamebanana.com/mods/436856",
+   "_tsDateAdded": 1680932945,
+   "_tsDateModified": 1680932945,
+   "_bHasFiles": true,
+   "_aTags": [],
+   "_aPreviewMedia": {
+    "_aImages": [
+     {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "64310041ac367.jpg",
+      "_sFile220": "220-90_64310041ac367.jpg",
+      "_hFile220": 124,
+      "_wFile220": 220,
+      "_sFile530": "530-90_64310041ac367.jpg",
+      "_hFile530": 298,
+      "_wFile530": 530,
+      "_sFile100": "100-90_64310041ac367.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100,
+      "_sFile800": "800-90_64310041ac367.jpg",
+      "_hFile800": 450,
+      "_wFile800": 800
+     }
+    ]
+   },
+   "_aSubmitter": {
+    "_idRow": 2180761,
+    "_sName": "D_D",
+    "_bIsOnline": false,
+    "_bHasRipe": false,
+    "_sProfileUrl": "https://gamebanana.com/members/2180761",
+    "_sAvatarUrl": "https://images.gamebanana.com/static/img/defaults/avatar.gif"
+   },
+   "_aGame": {
+    "_idRow": 8173,
+    "_sName": "Streets of Rage 4",
+    "_sProfileUrl": "https://gamebanana.com/games/8173",
+    "_sIconUrl": "https://images.gamebanana.com/img/ico/games/5eb40183040e1.png"
+   },
+   "_aRootCategory": {
+    "_sName": "Skins",
+    "_sProfileUrl": "https://gamebanana.com/mods/cats/11490",
+    "_sIconUrl": ""
+   },
+   "_aSubCategory": {
+    "_sName": "Axel (SOR4)",
+    "_sProfileUrl": "https://gamebanana.com/mods/cats/11503",
+    "_sIconUrl": ""
+   },
+   "_sVersion": "",
+   "_bIsObsolete": false,
+   "_sInitialVisibility": "show",
+   "_bHasContentRatings": false,
+   "_nLikeCount": 8,
+   "_nPostCount": 2,
+   "_bWasFeatured": false,
+   "_nViewCount": 5633,
+   "_bIsOwnedByAccessor": false
+  },
+  {
+   "_idRow": 253430,
+   "_sModelName": "Mod",
+   "_sSingularTitle": "Mod",
+   "_sIconClasses": "SubmissionType Mod",
+   "_sName": "Black Yellow Skin for Axel",
+   "_sProfileUrl": "https://gamebanana.com/mods/253430",
+   "_tsDateAdded": 1591290628,
+   "_tsDateModified": 1591290628,
+   "_bHasFiles": true,
+   "_aTags": [
+    "Texture: Custom",
+    "Texture: Recolor",
+    "Model: Default"
+   ],
+   "_aPreviewMedia": {
+    "_aImages": [
+     {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5ed92a33e82de.jpg",
+      "_sFile530": "5ed92a33e82de.jpg",
+      "_sFile100": "100-90_5ed92a33e82de.jpg",
+      "_sFile220": "220-90_5ed92a33e82de.jpg",
+      "_hFile220": 330,
+      "_wFile220": 220,
+      "_hFile530": 600,
+      "_wFile530": 530,
+      "_hFile100": 150,
+      "_wFile100": 100
+     }
+    ]
+   },
+   "_aSubmitter": {
+    "_idRow": 1731337,
+    "_sName": "Stevi G",
+    "_bIsOnline": false,
+    "_bHasRipe": false,
+    "_sProfileUrl": "https://gamebanana.com/members/1731337",
+    "_sAvatarUrl": "https://images.gamebanana.com/static/img/defaults/avatar.gif"
+   },
+   "_aGame": {
+    "_idRow": 8173,
+    "_sName": "Streets of Rage 4",
+    "_sProfileUrl": "https://gamebanana.com/games/8173",
+    "_sIconUrl": "https://images.gamebanana.com/img/ico/games/5eb40183040e1.png"
+   },
+   "_aRootCategory": {
+    "_sName": "Skins",
+    "_sProfileUrl": "https://gamebanana.com/mods/cats/11490",
+    "_sIconUrl": ""
+   },
+   "_aSubCategory": {
+    "_sName": "Axel (SOR4)",
+    "_sProfileUrl": "https://gamebanana.com/mods/cats/11503",
+    "_sIconUrl": ""
+   },
+   "_sVersion": "",
+   "_bIsObsolete": false,
+   "_sInitialVisibility": "show",
+   "_bHasContentRatings": false,
+   "_nLikeCount": 5,
+   "_bWasFeatured": false,
+   "_nViewCount": 8278,
+   "_bIsOwnedByAccessor": false
+  }
+ ]
+}

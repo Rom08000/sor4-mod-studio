@@ -1,5 +1,111 @@
 # Journal des modifications
 
+Toutes les évolutions notables de SOR4 Mod Studio sont notées ici, à chaque commit qui change une fonction.
+Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation : [versionnage sémantique](https://semver.org/lang/fr/).
+
 ## [Non publié]
+
 ### Ajouté
-- Création du dépôt, des documents de suivi et de la recherche initiale.
+- **Mods de textures (images PNG)** : les archives GameBanana qui ne contiennent que des dossiers de PNG (prévues pour les explorateurs de textures) s'installent désormais. Avant, l'import échouait avec « Cette archive ne contient aucun fichier du jeu à installer ».
+  - Chaque image est associée à une texture du jeu (`data/texture_table*`) par son chemin dans l'archive, en retirant un à un les dossiers de tête (`SOR3roo/animatedsprites/…`), puis par nom de fichier unique, dossier apparenté (`portrait` ↔ `portraits`, `icon` ↔ `retro_icons`) ou dossier commun aux autres images.
+  - Rapport d'import : textures reconnues, ambiguës (non installées), inconnues et fichiers ignorés (lisez-moi…).
+  - Bouton **« 🎯 Remplace quel personnage ? »** : choix manuel du dossier du jeu (liste des dossiers `animatedsprites/…/spr…`, suggestions en tête) quand les noms ne suffisent pas, par exemple « Shiva v5 » (`shiva001.png` existe pour SOR2, SOR3 et SOR3 japonais).
+  - Les images sont converties au format du jeu (XNB `Texture2D`, RGBA à alpha prémultiplié, compressé en DEFLATE brut). Les dimensions du PNG sont gardées telles quelles.
+  - Installation **par ajout** à la fin de `data/textures*` et mise à jour de la seule table : les 2,9 Go ne sont jamais réécrits. À la première activation, la table est sauvegardée et la longueur + le SHA-256 du gros fichier sont notés.
+  - Plusieurs mods de textures se combinent : tout est reconstruit depuis l'origine, dans l'ordre de la bibliothèque ; si deux mods remplacent la même texture, le plus récent l'emporte et le conflit est signalé.
+  - Désactivation et « Revenir au jeu d'origine » : table restaurée, `textures*` tronqué à la longueur d'origine, puis SHA-256 vérifié (en tâche de fond, avec progression).
+  - Si `textures*` avait déjà été modifié par un autre outil, cet état est pris comme « origine » et l'appli le signale.
+  - Bibliothèque : type « Textures (n images) » et bouton « 📋 Rapport ».
+- Décodage/encodage PNG par **StbImageSharp 2.30.16** (licence « Unlicense OR MIT »).
+- Petite boîte de dialogue au thème de l'appli (OK, Oui/Non, choix dans une liste), à la place des fenêtres Windows blanches.
+
+### Corrigé
+- Listes déroulantes (tri du catalogue, choix des joueurs…) : thème sombre, y compris la liste ouverte, texte lisible.
+- Onglets « Ma bibliothèque » / « Catalogue GameBanana » : thème sombre au lieu du style Windows blanc.
+- Petits boutons ronds (à côté de « Installer ») : l'emoji s'affichait comme un cercle blanc vide. Ils utilisent maintenant un glyphe de Segoe Fluent Icons / Segoe MDL2 Assets, avec une infobulle.
+- Messages d'avertissement et de confirmation : fenêtre sombre de l'appli, centrée sur la fenêtre principale.
+- Contenu des onglets de la page Mods invisible pour l'accessibilité (lecteurs d'écran, automatisation) : le modèle d'onglets nomme maintenant sa zone de contenu.
+- Page Joueurs : texte des listes déroulantes invisible (blanc sur blanc).
+
+### Modifié
+- README : vraies captures Windows à la place des maquettes.
+
+### Connu
+- Seules les images **PNG** sont prises en charge. Les images ambiguës ne sont pas installées tant que le personnage n'est pas choisi.
+- Un mod de textures ne peut pas être actif en même temps qu'un mod qui remplace `texture_table*` ou `textures*` en entier : le second désactive le premier.
+- Chaque (dés)activation réencode toutes les images des mods de textures actifs (≈ 12 ms par image mesurés sous Linux) ; la première activation lit en entier `data/textures` (2,9 Go) pour le SHA-256.
+- Si Steam met à jour ou répare le jeu pendant qu'un mod de textures est actif, la troncature est refusée (fichier plus court qu'attendu) : vérifiez l'intégrité dans Steam puis réactivez le mod.
+- Vérifié sous Windows sur une copie du jeu : thème, dialogues, catalogue, installation du mod « Axel SoR1 HD » (46/46 textures), activation, puis retour au jeu d'origine (empreintes identiques à l'origine). **Pas encore vérifié en jeu.**
+- Page Joueurs : le curseur « Ils mangent quand leur vie descend sous… » est mal aligné (à droite de son libellé).
+
+## [0.1.0] - 2026-12-20
+
+Première version utilisable : mods, réglages maison, joueurs et bots, tout depuis une seule fenêtre.
+
+### Ajouté
+
+#### 🎮 Jeu, sauvegarde et restauration
+- Détection automatique de Streets of Rage 4 dans Steam : registre et toutes les bibliothèques (`libraryfolders.vdf`). La version installée (`buildid`) est lue. Vous pouvez aussi choisir le dossier vous-même ; ce choix est mémorisé.
+- L'Accueil affiche l'état du jeu : *jeu d'origine*, *modifié par SOR4 Mod Studio* ou *modifié par un autre outil*. Le jeu d'origine du build 10813006 est reconnu par son empreinte.
+- Sauvegarde automatique de chaque fichier avant sa première modification, dans `%LOCALAPPDATA%\SOR4ModStudio\sauvegardes\<build>\`. Un manifeste JSON indique pour chaque fichier son chemin, son empreinte SHA-256, sa taille et sa date.
+- Repérage d'une copie du jeu d'origine laissée par un autre outil (`data\bigfile_*backup`). L'appli peut l'utiliser comme référence « jeu d'origine » : elle en fait une copie et ne la modifie jamais.
+- Bouton « Revenir au jeu d'origine » : chaque fichier est recopié puis vérifié par SHA-256, et les fichiers ajoutés par l'appli sont supprimés.
+- Écriture sûre : passage par un fichier temporaire, remplacement atomique, puis relecture de contrôle. L'appli refuse d'écrire tant que `SOR4.exe` tourne.
+
+#### 🧩 Mods
+- Bibliothèque de mods dans `%LOCALAPPDATA%\SOR4ModStudio\mods\`, avec activation, désactivation et désinstallation.
+- Import des archives `.zip`, et aussi `.7z` et `.rar` grâce à SharpCompress (licence MIT). Par bouton ou par glisser-déposer.
+- Classement automatique du contenu : `bigfile`, `texture_table*`, `textures*`, autres fichiers de `data\`, fichiers de `x64\` (par exemple le mod Rage Bots). Les fichiers inutiles (lisez-moi, images) sont ignorés et les chemins dangereux refusés.
+- Un seul mod « bigfile » actif à la fois. Les mods qui ne touchent pas aux mêmes fichiers se combinent.
+- Avertissement si le mod a été importé pour une autre version du jeu. Le bigfile d'un mod est aussi contrôlé (entrées manquantes).
+- Si `SoR4Bots.ini` existe déjà chez vous, il est gardé tel quel quand on installe Rage Bots.
+
+#### 🍌 Catalogue GameBanana
+- Liste des mods de Streets of Rage 4 (jeu 8173), avec vignettes, auteur, catégorie, « j'aime » et nombre de vues.
+- Tri : les plus téléchargés, les plus récents ou les plus aimés. Recherche par mot-clé et pagination.
+- Téléchargement dans l'appli, avec barre de progression et suivi des redirections, puis installation dans la foulée.
+- Choix du fichier quand un mod en propose plusieurs.
+- Nexus Mods : bouton « Ouvrir Nexus Mods », puis import de l'archive téléchargée.
+
+#### 🎛️ Réglages maison
+- « Ramasser les armes », personnage par personnage (cases pré-remplies depuis le jeu), et bouton « Armes pour tous ».
+- Option « Dr Zan garde les vraies armes » : il ne les transforme plus en boule d'énergie.
+- Vie maximale des personnages jouables, de 50 % à 300 %.
+- Les réglages partent toujours du fichier de base (original ou mod actif). Ils ne se cumulent donc jamais.
+
+#### 👥 Joueurs et bots
+- Page Joueurs avec 4 cartes colorées (J1 bleu, J2 rouge, J3 vert, J4 jaune). Pour chacune : humain ou bot, personnage parmi les 21 jouables, vie en %, armes oui ou non.
+- La vie et les armes sont des réglages du personnage, pas du joueur. Si deux joueurs choisissent le même personnage avec des réglages différents, un avertissement s'affiche et les réglages du joueur au plus petit numéro s'appliquent.
+- Prise en charge du mod tiers « Rage Bots » par son fichier `x64\SoR4Bots.ini` uniquement ; les DLL ne sont jamais touchées. Réglages possibles :
+  - bots J2 à J4 : personnage, tenue et agressivité (Low, Normal ou High) ;
+  - niveau des bots (Facile ou Normal) ;
+  - ramassage des objets, lancer d'armes et attaques spéciales ;
+  - seuil de vie pour manger.
+- Modification de l'INI au plus près : commentaires, ordre, fins de ligne CRLF et clés inconnues sont conservés. L'INI est sauvegardé avant la première modification.
+- Bouton « Appliquer et jouer ».
+
+#### 🖥️ Application
+- Interface WPF en français : palette néon (orange, rouge, violet), gros boutons, petites animations.
+- Pages Accueil, Mods, Joueurs, Réglages et Aide (avec le manuel intégré).
+- Bandeau permanent « Campagne solo uniquement ».
+- Bouton ▶ JOUER : lance `steam://rungameid/985890`, ou `x64\SOR4.exe` en secours.
+- Un seul fichier `SOR4ModStudio.exe` autonome (win-x64), avec son icône.
+- Journal des erreurs : `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
+
+#### 🔬 Cœur technique (`Sor4.Core`)
+- Lecture et écriture du `bigfile` : le flux décompressé réécrit est identique à l'octet près.
+- Arbre protobuf générique sans schéma, qui conserve les octets des champs non modifiés.
+- Lecteur des tables de textures (`texture_table`, `02`, `08`).
+- Tests unitaires xUnit. Ceux qui ont besoin des fichiers du jeu sont ignorés quand ces fichiers sont absents.
+
+### Modifié
+- Le script de recherche `docs/bf.py` est déplacé dans `tools/research/bigfile_probe.py`.
+
+### Connu
+- **Rien n'a encore été testé sous Windows ni en jeu** : l'interface et les fichiers produits restent à valider sur un vrai PC.
+- Les captures du README sont des maquettes, pas de vraies captures.
+- Les dégâts des ennemis et la reprise en mode Survie ne sont pas encore disponibles (phase 4).
+- Un seul mod « bigfile » à la fois ; la fusion de plusieurs mods viendra dans une version suivante.
+- La vie et les armes sont communes à tous les joueurs qui prennent le même personnage. Le clonage de personnage viendra avec l'assistant personnage (phase 5).
+- Les liens `nxm://` de Nexus Mods ne sont pas encore gérés (phase 3).
+- Les archives `.7z` et `.rar` protégées par mot de passe sont refusées.

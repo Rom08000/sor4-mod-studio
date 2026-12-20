@@ -7,3 +7,5 @@ game-samples/
 *.bigfile
 bigfile*
 !docs/**
+!tools/research/bigfile_probe.py
+*.zip

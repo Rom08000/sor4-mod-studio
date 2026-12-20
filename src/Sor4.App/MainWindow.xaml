@@ -1,0 +1,69 @@
+<Window x:Class="Sor4.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SOR4 Mod Studio" Width="1240" Height="820" MinWidth="1000" MinHeight="680"
+        Background="{StaticResource Fond}" Foreground="{StaticResource Texte}" WindowStartupLocation="CenterScreen"
+        AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver"
+        Icon="pack://application:,,,/Assets/logo.png">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="230" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <!-- Bandeau permanent -->
+    <Border Grid.ColumnSpan="2" Background="{StaticResource Rouge}" Padding="10,7">
+      <TextBlock HorizontalAlignment="Center" FontWeight="Bold" FontSize="14"
+                 Text="🎮 Campagne solo uniquement — ne jouez pas en ligne avec des mods" />
+    </Border>
+
+    <!-- Navigation -->
+    <Border Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource Panneau}" Padding="14,18">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="4,0,0,22">
+          <Image Source="pack://application:,,,/Assets/logo.png" Width="64" Height="64" HorizontalAlignment="Left" />
+          <TextBlock Text="SOR4 Mod Studio" FontSize="19" FontWeight="Black" Margin="0,8,0,0" />
+          <TextBlock x:Name="VersionText" Style="{StaticResource Discret}" Text="version 0.1.0" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Discret}" FontSize="11" Margin="4,10,0,0"
+                   Text="Projet de fans non officiel. Aucun fichier du jeu n'est distribué." />
+        <StackPanel>
+          <RadioButton x:Name="NavAccueil" Style="{StaticResource Nav}" GroupName="nav" Content="🏠  Accueil" Checked="OnNav" Tag="accueil" />
+          <RadioButton x:Name="NavMods" Style="{StaticResource Nav}" GroupName="nav" Content="🧩  Mods" Checked="OnNav" Tag="mods" />
+          <RadioButton x:Name="NavJoueurs" Style="{StaticResource Nav}" GroupName="nav" Content="👥  Joueurs" Checked="OnNav" Tag="joueurs" />
+          <RadioButton x:Name="NavReglages" Style="{StaticResource Nav}" GroupName="nav" Content="🎛️  Réglages" Checked="OnNav" Tag="reglages" />
+          <RadioButton x:Name="NavAide" Style="{StaticResource Nav}" GroupName="nav" Content="❓  Aide" Checked="OnNav" Tag="aide" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Contenu -->
+    <ContentControl x:Name="PageHost" Grid.Row="1" Grid.Column="1" Margin="26,20,26,10" />
+
+    <!-- Barre d'état -->
+    <Border Grid.Row="2" Grid.Column="1" Padding="26,6,26,10">
+      <TextBlock x:Name="StatusText" Style="{StaticResource Discret}" Text="Prêt." />
+    </Border>
+
+    <!-- Voile « occupé » -->
+    <Grid x:Name="BusyOverlay" Grid.RowSpan="3" Grid.ColumnSpan="2" Background="#C0140D22" Visibility="Collapsed">
+      <Border Style="{StaticResource Carte}" Width="460" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="28">
+        <StackPanel>
+          <TextBlock x:Name="BusyEmoji" Text="🥊" FontSize="44" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+            <TextBlock.RenderTransform>
+              <RotateTransform x:Name="BusyRotate" Angle="0" />
+            </TextBlock.RenderTransform>
+          </TextBlock>
+          <TextBlock x:Name="BusyText" Text="Un instant…" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"
+                     HorizontalAlignment="Center" TextAlignment="Center" Margin="0,12,0,12" />
+          <ProgressBar x:Name="BusyProgress" IsIndeterminate="True" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

@@ -1,0 +1,135 @@
+{
+ "_aMetadata": {
+  "_nRecordCount": 405,
+  "_bIsComplete": false,
+  "_nPerpage": 3
+ },
+ "_aRecords": [
+  {
+   "_idRow": 473047,
+   "_sModelName": "Mod",
+   "_sSingularTitle": "Mod",
+   "_sIconClasses": "SubmissionType Mod",
+   "_sName": "Streets of Rage 4: REIGNITED",
+   "_sProfileUrl": "https://gamebanana.com/mods/473047",
+   "_tsDateAdded": 1696860193,
+   "_tsDateModified": 1797519654,
+   "_bHasFiles": true,
+   "_aTags": [],
+   "_aPreviewMedia": {
+    "_aImages": [
+     {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "68a171bf449db.jpg",
+      "_sFile220": "220-90_68a171bf449db.jpg",
+      "_hFile220": 124,
+      "_wFile220": 220,
+      "_sFile530": "530-90_68a171bf449db.jpg",
+      "_hFile530": 298,
+      "_wFile530": 530,
+      "_sFile100": "100-90_68a171bf449db.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+     }
+    ]
+   },
+   "_aSubmitter": {
+    "_idRow": 2059351,
+    "_sName": "FuzzYD",
+    "_bIsOnline": false,
+    "_bHasRipe": false,
+    "_sProfileUrl": "https://gamebanana.com/members/2059351",
+    "_sAvatarUrl": "https://images.gamebanana.com/img/av/61ff7c901e3ef.png"
+   },
+   "_aGame": {
+    "_idRow": 8173,
+    "_sName": "Streets of Rage 4",
+    "_sProfileUrl": "https://gamebanana.com/games/8173",
+    "_sIconUrl": "https://images.gamebanana.com/img/ico/games/5eb40183040e1.png"
+   },
+   "_aRootCategory": {
+    "_sName": "Other/Misc",
+    "_sProfileUrl": "https://gamebanana.com/mods/cats/4930",
+    "_sIconUrl": "https://images.gamebanana.com/img/ico/ModCategory/6082fe3034585.png"
+   },
+   "_sVersion": "v2.1.0",
+   "_tsDateUpdated": 1797519505,
+   "_bIsObsolete": false,
+   "_sInitialVisibility": "show",
+   "_bHasContentRatings": false,
+   "_nLikeCount": 18,
+   "_nPostCount": 11,
+   "_bWasFeatured": false,
+   "_nViewCount": 59789,
+   "_bIsOwnedByAccessor": false
+  },
+  {
+   "_idRow": 253414,
+   "_sModelName": "Mod",
+   "_sSingularTitle": "Mod",
+   "_sIconClasses": "SubmissionType Mod",
+   "_sName": "SOR4 Shiva",
+   "_sProfileUrl": "https://gamebanana.com/mods/253414",
+   "_tsDateAdded": 1591747617,
+   "_tsDateModified": 1596058034,
+   "_bHasFiles": true,
+   "_aTags": [
+    "Model: Custom"
+   ],
+   "_aPreviewMedia": {
+    "_aImages": [
+     {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5ee01f74f29fb.jpg",
+      "_sFile530": "530-90_5ee01f74f29fb.jpg",
+      "_sFile100": "100-90_5ee01f74f29fb.jpg",
+      "_sFile220": "220-90_5ee01f74f29fb.jpg",
+      "_sFile800": "800-90_5ee01f74f29fb.jpg",
+      "_hFile220": 114,
+      "_wFile220": 220,
+      "_hFile530": 275,
+      "_wFile530": 530,
+      "_hFile100": 51,
+      "_wFile100": 100
+     }
+    ]
+   },
+   "_aSubmitter": {
+    "_idRow": 1734202,
+    "_sName": "ZioTheBlackMagician",
+    "_bIsOnline": false,
+    "_bHasRipe": false,
+    "_sProfileUrl": "https://gamebanana.com/members/1734202",
+    "_sAvatarUrl": "https://images.gamebanana.com/img/av/5ede89c27fe08.png"
+   },
+   "_aGame": {
+    "_idRow": 8173,
+    "_sName": "Streets of Rage 4",
+    "_sProfileUrl": "https://gamebanana.com/games/8173",
+    "_sIconUrl": "https://images.gamebanana.com/img/ico/games/5eb40183040e1.png"
+   },
+   "_aRootCategory": {
+    "_sName": "Skins",
+    "_sProfileUrl": "https://gamebanana.com/mods/cats/11490",
+    "_sIconUrl": ""
+   },
+   "_aSubCategory": {
+    "_sName": "Shiva (SOR3)",
+    "_sProfileUrl": "https://gamebanana.com/mods/cats/11498",
+    "_sIconUrl": ""
+   },
+   "_sVersion": "",
+   "_tsDateUpdated": 1596057929,
+   "_bIsObsolete": false,
+   "_sInitialVisibility": "show",
+   "_bHasContentRatings": false,
+   "_nLikeCount": 15,
+   "_nPostCount": 32,
+   "_bWasFeatured": true,
+   "_nViewCount": 52448,
+   "_bIsOwnedByAccessor": false
+  }
+ ]
+}

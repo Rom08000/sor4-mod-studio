@@ -1,12 +1,140 @@
 # Architecture
 
 ## Choix techniques
-- **C# / .NET 8, WPF**, publié en un seul `.exe` autonome (`win-x64`, `PublishSingleFile`, `SelfContained`). Compilé sur Linux (`EnableWindowsTargeting`).
-- **Cœur** (`Sor4.Core`) sans interface : lecture/écriture du `bigfile`, catalogue, réglages. Testé par tests unitaires sur Linux.
-- **Tests réels** sur le PC Windows par SSH (clé dédiée, pare-feu limité au Dell) : copie du jeu dans un dossier de test, jamais de modification du jeu sans sauvegarde.
+- **C# / .NET 8, WPF**. L'appli est publiée en un seul `.exe` autonome (`win-x64`, `PublishSingleFile`, `SelfContained`) et compilée sur Linux grâce à `EnableWindowsTargeting`.
+- **Cœur** (`Sor4.Core`, `net8.0`, sans interface). Il regroupe les formats, les réglages, la sauvegarde, les mods, le catalogue et les joueurs, et il est testé par des tests unitaires sous Linux.
+- **Interface** (`Sor4.App`, `net8.0-windows`, WPF). Elle ne contient aucune logique de fichiers : tout passe par `ModStudio`.
+- **Tests réels** : à faire sur un PC Windows, dans une copie du jeu, jamais sans sauvegarde.
 
-## Le `bigfile`
-Fichier unique `data/bigfile` : flux DEFLATE contenant des ressources sérialisées en protobuf (personnages, armes, niveaux, menus). Les textures sont dans `data/textures`. Les sons (`*.bnk`) ne sont pas concernés.
+## Structure du code
 
-## Combinaison de mods
-Chaque mod est converti en **liste de modifications** (différence avec le `bigfile` d'origine de la même version du jeu), ce qui permet d'en empiler plusieurs et de signaler les conflits.
+```
+SOR4ModStudio.sln
+├── src/Sor4.Core/
+│   ├── Formats/      BinaryStrings (entier 7 bits + UTF-16LE), Bigfile, ProtoTree, ScaledInt, TextureTable
+│   ├── Tweaks/       CharacterCatalog (jouables, champs connus), Tweaks (ITweak, WeaponPickupTweak,
+│   │                 ZanWeaponTweak, HealthTweak, TweakSettings, TweakEngine)
+│   ├── Game/         GameLocator (Steam, registre, bibliothèques ; abstractions testables), BackupManager,
+│   │                 FileUtil (SHA-256, écriture atomique, builds connus, processus SOR4, AppPaths), GameLauncher
+│   ├── Mods/         ModLibrary (import .zip/.7z/.rar, classement des fichiers, images PNG, compatibilité)
+│   ├── Textures/     TextureCodec (PNG ↔ XNB ↔ DEFLATE), TextureMatcher + TextureIndex (image → texture du jeu)
+│   ├── Catalog/      GameBananaClient (API v11, téléchargement avec progression), NexusMods
+│   ├── Players/      IniDocument (INI préservant les lignes), Roster, PlayerPlanner, RageBotsConfig
+│   └── ModStudio.cs  Orchestration : état, base, application des réglages, mods, joueurs, restauration
+├── src/Sor4.App/     App, MainWindow (navigation, voile « occupé », glisser-déposer), Ui (fabriques),
+│                     ThemedDialog (boîtes de dialogue au thème), Pages/ (Accueil, Mods, Joueurs, Réglages + Aide)
+├── tests/Sor4.Core.Tests/   xUnit ; Fixtures/ (JSON GameBanana réels réduits, SoR4Bots.ini, mod_test.7z,
+│                            mods_textures_chemins.txt = chemins seuls de 4 vrais mods de textures)
+├── tools/research/bigfile_probe.py   sonde Python de recherche
+└── assets/branding/  logo.svg, banner.svg
+```
+
+## Formats constatés (vérifiés sur les vrais fichiers, build Steam 10813006)
+
+### `data/bigfile`
+- Le fichier est un **flux DEFLATE brut**, sans en-tête zlib (`DeflateStream`). Une fois décompressé (74 463 279 octets), il contient :
+  - `int32 LE` nombre d'entrées (24 326) ;
+  - puis, pour chaque entrée : chaîne `typeName`, chaîne `name`, `int32 LE` taille, et `taille` octets de payload protobuf.
+- **Chaîne** : longueur en octets codée en entier 7 bits (style `Write7BitEncodedInt`), suivie du texte en UTF-16LE.
+- 29 types sont présents, dont SpriteData (22 513), CharacterData (237), AnimatedSpriteData, PickupData, LevelData, GameplayConfigData (`gameplayconfig`), SurvivalConfigData, LocalizationData…
+- Certains noms apparaissent en double (même type et même nom) : l'ordre des entrées est donc conservé tel quel.
+- **Garanties testées** :
+  - relire puis réécrire le flux décompressé donne un résultat identique à l'octet ;
+  - après recompression, la relecture est identique (les octets DEFLATE eux-mêmes peuvent différer).
+
+### Payloads protobuf (sans schéma)
+- `ProtoMessage` / `ProtoField` forment un arbre générique (numéro de champ, type de codage, valeur). Les sous-messages sont décodés à la demande, l'ordre des champs est conservé, et un champ non modifié garde ses octets d'origine.
+- Seuls les champs modifiés sont ré-encodés, et la longueur des messages parents est recalculée.
+- Le jeu encode explicitement les valeurs par défaut (par exemple un booléen à 0). L'arbre les conserve.
+- **ScaledInt** : message dont le champ 1 (varint) vaut `valeur × 65536`. Une valeur négative est un int32 en complément à deux étendu sur 64 bits. Exemple : vie 100 → `{1: 6553600}`.
+
+### CharacterData des personnages jouables
+- Noms : `characters/sorN_playables/chrsorN…` (21 personnages). Les entrées contenant `special` ou `ultra` sont exclues : ce sont des sous-personnages.
+- `9.1` = vie max (ScaledInt), 100 pour tous.
+- `134` = peut ramasser les armes (booléen). Il vaut 0 pour Roo et Shiva (SOR3) ; un champ absent compte comme « faux ».
+- `135.1` = arme remplacée au ramassage (référence vers un PickupData) : `objects/pickup_zan_ball` pour Dr Zan, vide pour les autres.
+
+### GameplayConfigData `gameplayconfig`
+- Contient des sous-messages de type « niveau de difficulté » :
+  - 1 = vies en mode histoire ;
+  - 4.1 = multiplicateur de vie de l'IA ;
+  - 6 = étoiles de départ ;
+  - 13 = vies en arcade ;
+  - 18.1 = multiplicateur de dégâts de l'IA.
+- Seuls les sous-messages 151 et 170 correspondent de façon sûre. Les dégâts ne font **pas** partie de la v0.1 (phase 4).
+
+### `texture_table*`
+- C'est une suite d'entrées `{ chaîne nom, int64 LE position, int32 LE taille }`, qui pointent dans `textures*` (même suffixe). Chaîne = longueur en octets (entier 7 bits) + UTF-16LE. Noms sans extension, par exemple `animatedsprites/sor1/playables/sprsor1blaze/sor1_blaze001`. Aucun nom n'est commun à deux tables.
+- La première entrée est `blank`, en position 0, de taille 76.
+- `TextureTable.ToBytes()` réécrit une table à l'identique (aller-retour testé).
+
+  | Table | Nombre d'entrées | Fin de la zone utilisée (`max(position + taille)`) |
+  |---|---|---|
+  | `texture_table` | 13 721 | 2 881 407 807 (= taille de `data/textures`) |
+  | `texture_table02` | 10 772 | 1 149 470 307 |
+  | `texture_table08` | 1 309 | 11 250 355 |
+
+### Textures dans `textures*`
+- Chaque texture est un flux **DEFLATE brut** (sans en-tête zlib) contenant un fichier **XNB** :
+  `"XNB" 'w'`, version 5, drapeaux 0, uint32 taille totale du XNB, entier 7 bits nombre de lecteurs = 1,
+  chaîne 7 bits UTF-8 `Microsoft.Xna.Framework.Content.Texture2DReader`, int32 version 0, 7 bits ressources partagées 0,
+  7 bits index de type 1, int32 format 0 (`Color`), int32 largeur, int32 hauteur, int32 niveaux de mip 1,
+  uint32 taille des données = largeur × hauteur × 4, puis les pixels **RGBA 8 bits à alpha prémultiplié**. En-tête : 85 octets.
+- Exemple vérifié : `sor1_blaze001`, 276 × 366, 61 317 octets compressés, XNB de 404 149 octets ; aucun pixel avec r, g ou b > a.
+- `TextureCodec` : PNG (StbImageSharp) → RGBA → prémultiplication → XNB → DEFLATE, et l'inverse pour l'aperçu et les tests. Relire puis reconstruire le XNB d'une vraie texture redonne exactement les mêmes octets.
+
+### `x64/SoR4Bots.ini` (mod tiers Rage Bots)
+- Section `[Bots]` : `PnBot` (0/1), `PnCharacter` (nom Rage Bots, par exemple `Shiva`, `Roo_SOR3`, `DrZan_SOR3`), `PnColor` (`Default` ou un numéro) et `PnAggression` (`Low`, `Normal` ou `High`), pour n = 2 à 4. Le bot J3 a besoin du bot J2, et le bot J4 du bot J3.
+- Section `[Brain]` : `BotSkill` (0 = Facile, 1 = Normal), `UsePickups`, `WeaponThrows`, `UseSpecials`, `FoodLifePercent`…
+- `IniDocument` garde chaque ligne avec sa propre fin de ligne. Sans modification, l'aller-retour est identique à l'octet ; modifier une clé ne change que sa ligne.
+
+## Dossier du jeu et sécurité
+- **Détection** : `HKCU\Software\Valve\Steam\SteamPath`, puis les chemins par défaut, puis `steamapps\libraryfolders.vdf` (clé `path`), puis `steamapps\common\Streets of Rage 4`. Le build est lu dans `appmanifest_985890.acf`.
+- **Fichiers gérés** : seulement ceux que l'appli écrit (`data\bigfile`, fichiers des mods actifs, `data\texture_table*` et la fin ajoutée de `data\textures*`, `x64\SoR4Bots.ini`). Les autres fichiers ne sont jamais modifiés : `x64\SDL2.dll` (proxy Rage Bots), `SDL2_real.dll`, `data\bigfile_rep8_18163_backup`, etc.
+- **Sauvegarde** : avant la première modification d'un fichier, il est copié dans `%LOCALAPPDATA%\SOR4ModStudio\sauvegardes\<build>\`, avec `manifeste.json` (chemin, sha256, taille, date). Les fichiers ajoutés par l'appli sont aussi notés, pour pouvoir les supprimer à la restauration.
+- **Référence « jeu d'origine »** : une copie `data\bigfile_*backup` laissée par un autre outil est proposée si elle est lisible. Elle est marquée « vérifiée » si son SHA-256 correspond au jeu d'origine connu pour ce build. Elle est copiée, jamais modifiée.
+- **Écriture** : passage par un fichier temporaire `.sor4ms.tmp`, remplacement atomique, puis contrôle SHA-256. L'appli refuse d'écrire si le processus `SOR4` tourne.
+- **Application des réglages** : elle part **toujours** du bigfile de base choisi (sauvegarde d'origine, référence vanilla, ou bigfile du mod actif), applique les réglages, écrit, puis relit le fichier pour vérifier.
+
+## Mods
+- Bibliothèque dans `%LOCALAPPDATA%\SOR4ModStudio\mods\<id>\`, avec un `mod.json` par mod.
+- Import : `.zip` avec `System.IO.Compression`, `.7z` et `.rar` avec **SharpCompress 1.0.0 (licence MIT)**.
+- Classement des fichiers :
+  - `bigfile` ;
+  - `texture_table*` et `textures*` ;
+  - tout ce qui est sous `data/` ;
+  - tout ce qui est sous `x64/`, ainsi que `SDL2.dll`, `SDL2_real.dll` et `SoR4Bots.ini` ;
+  - le reste est ignoré, et les chemins en `..` sont refusés.
+- Un seul mod « bigfile » actif à la fois ; les autres mods se combinent s'ils ne remplacent pas les mêmes fichiers. La fusion par différences est prévue pour une phase suivante.
+- Désactiver un mod restaure ses fichiers depuis les sauvegardes, puis réécrit le bigfile si nécessaire.
+
+## Mods de textures (archives de PNG)
+- **Import** : les `.png` qui ne sont pas des fichiers du jeu sont copiés dans `mods/<id>/images/NNNN.png` (nom neutre), avec leur chemin d'origine et leur SHA-256 dans `mod.json`.
+- **Correspondance** (`TextureMatcher`, `TextureIndex` = noms de toutes les tables) : chemin normalisé (minuscules, `/`, sans extension), puis
+  1. une entrée correspond si son nom se termine par le chemin relatif de l'image, en retirant un à un les dossiers de tête de l'archive ;
+  2. sinon nom de fichier unique dans le jeu ;
+  3. sinon dossier du jeu « apparenté » à un dossier de l'archive (inclusion du nom ou d'un mot significatif, numéros de version ignorés) ;
+  4. sinon même dossier du jeu que les autres images du même dossier de l'archive.
+  Une image encore ambiguë n'est pas installée. Choix manuel : `ModInfo.TextureTarget` = dossier du jeu ; on cherche alors `cible/<chemin relatif>` en retirant les dossiers de tête.
+- **Mesures sur 4 vrais mods GameBanana** (tables du build 10813006) : Nora (`sor4nora.zip`) 53/53 images reconnues (+ 1 lisez-moi ignoré), Axel SoR1 HD (`spsor1axel_-_v8.rar`) 46/46, Roo SOR3 (`sor3roo.rar`) 125/125, Shiva v5 (`shiva_v5.zip`) 0/60 automatiquement (60 ambiguës : `shiva001` existe dans `sprsor2shiva`, `sprsor3shiva` et `sprsor3shiva_jp`) puis 60/60 après choix manuel du dossier.
+- **Installation : ajout + troncature** (`ModStudio.RebuildTextures`).
+  1. Première fois pour une table : `BackupManager.EnsureTextureOrigin` sauvegarde `texture_table*` (quelques Mo) et note dans `manifeste.json` (`TextureOrigins`) la longueur et le SHA-256 de `textures*` (lecture complète avec progression). Si le fichier est plus long que `max(position + taille)` de la table, il a été modifié par un autre outil : cet état devient « l'origine » (`ModifiedBeforeUs`) et c'est signalé.
+  2. Reconstruction : `textures*` est tronqué à la longueur d'origine, puis les textures de **tous** les mods de textures actifs (ordre de la bibliothèque, le plus récent gagne, conflits listés) sont **ajoutées à la fin** ; les positions/tailles sont changées dans la table d'origine, écrite ensuite par fichier temporaire + remplacement atomique. Les données sont écrites avant la table : une interruption laisse une table valide.
+  3. Plus aucun mod sur un fichier : troncature à la longueur d'origine, contrôle du SHA-256, puis restauration de la table.
+  4. « Revenir au jeu d'origine » (`RestoreAll`) tronque tous les `textures*` notés, vérifie leur SHA-256, puis restaure les tables comme les autres fichiers.
+- Les mods de textures n'utilisent pas le bigfile : ils cohabitent avec un mod « bigfile » et les réglages maison. Ils sont exclusifs avec un mod qui remplace `texture_table*`/`textures*` en entier.
+
+## Joueurs
+- La vie et les armes sont stockées par **personnage** dans le bigfile. `PlayerPlanner` transforme les choix des joueurs en réglages par personnage. En cas de conflit, le plus petit numéro de joueur l'emporte, avec un avertissement.
+- `TweakSettings.HealthByCharacter` remplace le multiplicateur global pour les personnages concernés.
+
+## Catalogue
+- **GameBanana API v11**, sans clé ; User-Agent `SOR4ModStudio/0.1.0`.
+  - Liste : `Mod/Index?_nPerpage=20&_nPage=N&_aFilters[Generic_Game]=8173&_sSort=Generic_MostDownloaded|Generic_Newest|Generic_MostLiked`.
+  - Recherche : `Util/Search/Results?_sModelName=Mod&_sOrder=best_match&_idGameRow=8173&_sSearchString=…&_nPage=N` (15 résultats par page). `Mod/Index` ignore `_sSearchString`.
+  - Fiche : `Mod/{id}/ProfilePage` → `_aFiles[]` (`_sFile`, `_nFilesize`, `_sDownloadUrl`).
+  - Téléchargement : `HttpClient` en flux, avec suivi des redirections, progression et fichier `.part`.
+- **Nexus Mods** (sans Premium) : ouverture de la page, puis import manuel de l'archive (glisser-déposer accepté). Les liens `nxm://` viendront en phase 3.
+
+## Combinaison de mods (phase suivante)
+Chaque mod sera converti en **liste de modifications** par rapport au jeu d'origine : entrée par entrée, puis champ par champ grâce à `ProtoTree`. Ces listes seront ensuite fusionnées en signalant les conflits.

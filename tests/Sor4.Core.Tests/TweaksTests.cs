@@ -1,0 +1,136 @@
+using Sor4.Core.Formats;
+using Sor4.Core.Tweaks;
+
+namespace Sor4.Core.Tests;
+
+public class TweaksTests
+{
+    private const string Roo = "characters/sor3_playables/chrsor3roo";
+    private const string Shiva3 = "characters/sor3_playables/chrsor3shiva";
+    private const string Zan = "characters/sor3_playables/chrsor3zan";
+
+    // Le bigfile contient des noms en double (ex. FeedbackData) : instantané par position.
+    private sealed class Snap
+    {
+        public readonly byte[][] Payloads;
+        private readonly Bigfile _bf;
+        public Snap(Bigfile bf) { _bf = bf; Payloads = bf.Entries.Select(e => e.Payload.ToArray()).ToArray(); }
+        public byte[] this[string key]
+        {
+            get
+            {
+                int i = _bf.Entries.FindIndex(e => e.TypeName + "|" + e.Name == key);
+                return Payloads[i];
+            }
+        }
+    }
+
+    private static Snap Snapshot(Bigfile bf) => new(bf);
+
+    private static void AssertNonPlayablesUnchanged(Bigfile bf, Snap before)
+    {
+        for (int i = 0; i < bf.Entries.Count; i++)
+        {
+            var e = bf.Entries[i];
+            if (CharacterCatalog.IsPlayable(e)) continue;
+            Assert.True(before.Payloads[i].AsSpan().SequenceEqual(e.Payload), e.Name);
+        }
+    }
+
+    [SampleFact]
+    public void Vanilla_21_jouables_vie_100_et_armes()
+    {
+        var chars = CharacterCatalog.Read(Samples.Vanilla());
+        Assert.Equal(21, chars.Count);
+        Assert.DoesNotContain(chars, c => c.EntryName.Contains("special") || c.EntryName.Contains("ultra"));
+        Assert.All(chars, c => Assert.Equal(100.0, c.MaxHealth));
+        Assert.False(chars.Single(c => c.EntryName == Roo).CanPickupWeapons);
+        Assert.False(chars.Single(c => c.EntryName == Shiva3).CanPickupWeapons);
+        Assert.All(chars.Where(c => c.EntryName != Roo && c.EntryName != Shiva3), c => Assert.True(c.CanPickupWeapons, c.EntryName));
+        Assert.Equal("objects/pickup_zan_ball", chars.Single(c => c.EntryName == Zan).WeaponReplacement);
+        Assert.All(chars.Where(c => c.EntryName != Zan), c => Assert.Equal("", c.WeaponReplacement));
+        Assert.Equal("Roo (SOR3)", chars.Single(c => c.EntryName == Roo).DisplayName);
+        Assert.Equal("Estel (SOR4)", chars.Single(c => c.EntryName.EndsWith("estel_playable")).DisplayName);
+    }
+
+    [SampleFact]
+    public void Armes_pour_tous()
+    {
+        var bf = Samples.Vanilla();
+        var before = Snapshot(bf);
+        var report = TweakEngine.Apply(bf, TweakSettings.WeaponsForAll(bf));
+        Assert.Equal(new[] { Roo, Shiva3 }.OrderBy(x => x), report.ChangedByTweak["armes"].OrderBy(x => x));
+
+        foreach (var c in CharacterCatalog.Read(bf)) Assert.True(c.CanPickupWeapons, c.EntryName);
+        AssertNonPlayablesUnchanged(bf, before);
+
+        // Pour Roo et Shiva : seul le champ 134 change, tous les autres champs restent identiques à l'octet.
+        foreach (var name in new[] { Roo, Shiva3 })
+        {
+            var oldMsg = ProtoMessage.Parse(before["CharacterData|" + name]);
+            var newMsg = ProtoMessage.Parse(bf.Find("CharacterData", name)!.Payload);
+            var oldOthers = oldMsg.Fields.Where(f => f.Number != 134).Select(Bytes).ToList();
+            var newOthers = newMsg.Fields.Where(f => f.Number != 134).Select(Bytes).ToList();
+            Assert.Equal(oldOthers, newOthers);
+            Assert.Equal(1UL, newMsg.Get(134)!.Varint);
+            Assert.Single(newMsg.GetAll(134));
+        }
+        // Les jouables qui pouvaient déjà ramasser sont strictement inchangés.
+        foreach (var e in CharacterCatalog.Playables(bf).Where(e => e.Name != Roo && e.Name != Shiva3))
+            Assert.True(before[e.TypeName + "|" + e.Name].AsSpan().SequenceEqual(e.Payload), e.Name);
+    }
+
+    [SampleFact]
+    public void Option_Zan_vide_la_reference_de_remplacement()
+    {
+        var bf = Samples.Vanilla();
+        var before = Snapshot(bf);
+        var report = TweakEngine.Apply(bf, new TweakSettings { ZanKeepsRealWeapons = true });
+        Assert.Equal(new[] { Zan }, report.ChangedByTweak["zan-armes"]);
+        var zan = ProtoMessage.Parse(bf.Find("CharacterData", Zan)!.Payload);
+        Assert.Equal("", zan.GetPath("135.1")!.String);
+        Assert.Equal(before["CharacterData|" + Zan].Length - "objects/pickup_zan_ball".Length, bf.Find("CharacterData", Zan)!.Payload.Length);
+        AssertNonPlayablesUnchanged(bf, before);
+    }
+
+    [SampleFact]
+    public void Vie_x1_5_donne_150_pour_tous_les_jouables()
+    {
+        var bf = Samples.Vanilla();
+        var before = Snapshot(bf);
+        var report = TweakEngine.Apply(bf, new TweakSettings { HealthMultiplier = 1.5 });
+        Assert.Equal(21, report.ChangedByTweak["vie"].Count);
+        Assert.All(CharacterCatalog.Read(bf), c => Assert.Equal(150.0, c.MaxHealth));
+        AssertNonPlayablesUnchanged(bf, before);
+        // Les sous-personnages (special/ultra) ne sont pas touchés.
+        Assert.True(before["CharacterData|characters/sor4_playables/chrsor4shivaultra"].AsSpan()
+            .SequenceEqual(bf.Find("CharacterData", "characters/sor4_playables/chrsor4shivaultra")!.Payload));
+    }
+
+    [SampleFact]
+    public void Tous_les_reglages_puis_ecriture_relecture()
+    {
+        var bf = Samples.Vanilla();
+        var s = TweakSettings.WeaponsForAll(bf, zanKeepsRealWeapons: true);
+        s.HealthMultiplier = 3.0;
+        TweakEngine.Apply(bf, s);
+        var back = Bigfile.LoadCompressed(bf.ToCompressed());
+        var chars = CharacterCatalog.Read(back);
+        Assert.All(chars, c => { Assert.True(c.CanPickupWeapons); Assert.Equal(300.0, c.MaxHealth); Assert.Equal("", c.WeaponReplacement); });
+    }
+
+    [Fact]
+    public void Reglage_neutre_et_bornes()
+    {
+        Assert.True(new TweakSettings().IsNeutral);
+        Assert.Empty(TweakEngine.Build(new TweakSettings()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new HealthTweak(5));
+    }
+
+    private static byte[] Bytes(ProtoField f)
+    {
+        using var ms = new MemoryStream();
+        f.WriteTo(ms);
+        return ms.ToArray();
+    }
+}

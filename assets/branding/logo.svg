@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Logo SOR4 Mod Studio">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF8A1F"/><stop offset="0.5" stop-color="#FF3D3D"/><stop offset="1" stop-color="#B04DFF"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="46" fill="#140D22" stroke="url(#g)" stroke-width="12"/>
+  <path d="M60 196 L100 60 L124 60 L96 160 L150 160 L144 196 Z" fill="url(#g)" opacity="0.18"/>
+  <text x="128" y="160" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="112" font-weight="900"
+        fill="#FFB347" filter="url(#glow)" transform="skewX(-8) translate(18 0)">S4</text>
+  <text x="128" y="214" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="24" font-weight="700"
+        fill="#F6F0FF" letter-spacing="6">MOD STUDIO</text>
+</svg>

@@ -1,0 +1,327 @@
+<Application x:Class="Sor4.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml"
+             DispatcherUnhandledException="OnUnhandled">
+  <Application.Resources>
+    <ResourceDictionary>
+      <!-- Palette néon inspirée du jeu -->
+      <Color x:Key="CFond">#140D22</Color>
+      <Color x:Key="CPanneau">#211638</Color>
+      <Color x:Key="CPanneau2">#2C1D4A</Color>
+      <Color x:Key="COrange">#FF8A1F</Color>
+      <Color x:Key="CRouge">#FF3D3D</Color>
+      <Color x:Key="CViolet">#B04DFF</Color>
+      <Color x:Key="CTexte">#F6F0FF</Color>
+      <Color x:Key="CTexte2">#BBAAD6</Color>
+      <SolidColorBrush x:Key="Fond" Color="{StaticResource CFond}" />
+      <SolidColorBrush x:Key="Panneau" Color="{StaticResource CPanneau}" />
+      <SolidColorBrush x:Key="Panneau2" Color="{StaticResource CPanneau2}" />
+      <SolidColorBrush x:Key="Orange" Color="{StaticResource COrange}" />
+      <SolidColorBrush x:Key="Rouge" Color="{StaticResource CRouge}" />
+      <SolidColorBrush x:Key="Violet" Color="{StaticResource CViolet}" />
+      <SolidColorBrush x:Key="Texte" Color="{StaticResource CTexte}" />
+      <SolidColorBrush x:Key="Texte2" Color="{StaticResource CTexte2}" />
+      <SolidColorBrush x:Key="J1" Color="#3D8BFF" />
+      <SolidColorBrush x:Key="J2" Color="#FF4545" />
+      <SolidColorBrush x:Key="J3" Color="#3DDC6B" />
+      <SolidColorBrush x:Key="J4" Color="#FFD23D" />
+      <LinearGradientBrush x:Key="Degrade" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource COrange}" Offset="0" />
+        <GradientStop Color="{StaticResource CRouge}" Offset="0.5" />
+        <GradientStop Color="{StaticResource CViolet}" Offset="1" />
+      </LinearGradientBrush>
+
+      <!-- Pas de couleur imposée ici : elle est héritée de la fenêtre (texte clair) ou du contrôle
+           (listes déroulantes natives en texte sombre), sinon le texte des listes devient invisible. -->
+      <Style TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Emoji" />
+        <Setter Property="FontSize" Value="14" />
+      </Style>
+      <Style x:Key="Titre" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="FontFamily" Value="Segoe UI Black, Segoe UI, Segoe UI Emoji" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontWeight" Value="Black" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+      </Style>
+      <Style x:Key="SousTitre" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource Orange}" />
+        <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Emoji" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Margin" Value="0,10,0,6" />
+      </Style>
+      <Style x:Key="Discret" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource Texte2}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+      <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+      </Style>
+      <Style TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Margin" Value="0,0,14,0" />
+      </Style>
+      <!-- Listes déroulantes au thème sombre (y compris la liste ouverte). -->
+      <Style x:Key="FlecheCombo" TargetType="ToggleButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ClickMode" Value="Press" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <Border x:Name="b" Background="{StaticResource Panneau2}" BorderBrush="{StaticResource Violet}" BorderThickness="1" CornerRadius="8">
+                <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Foreground="{StaticResource Texte2}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Orange}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Orange}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="ComboBox">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Emoji" />
+        <Setter Property="Padding" Value="10,6,30,6" />
+        <Setter Property="MinWidth" Value="150" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Background" Value="{StaticResource Panneau2}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Violet}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ComboBox">
+              <Grid>
+                <ToggleButton Style="{StaticResource FlecheCombo}"
+                              IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
+                <ContentPresenter x:Name="contenu" IsHitTestVisible="False" Margin="{TemplateBinding Padding}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="Left"
+                                  Content="{TemplateBinding SelectionBoxItem}"
+                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                  ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                  TextElement.Foreground="{StaticResource Texte}" />
+                <TextBox x:Name="PART_EditableTextBox" Visibility="Hidden" Margin="2,2,26,2" BorderThickness="0"
+                         Background="Transparent" Foreground="{StaticResource Texte}" Padding="8,4"
+                         IsReadOnly="{TemplateBinding IsReadOnly}" />
+                <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide"
+                       IsOpen="{TemplateBinding IsDropDownOpen}">
+                  <Border Background="{StaticResource Panneau}" BorderBrush="{StaticResource Violet}" BorderThickness="1" CornerRadius="8"
+                          MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                          MaxHeight="{TemplateBinding MaxDropDownHeight}" Margin="0,2,0,0" Padding="2">
+                    <ScrollViewer SnapsToDevicePixels="True">
+                      <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"
+                                  TextElement.Foreground="{StaticResource Texte}" />
+                    </ScrollViewer>
+                  </Border>
+                </Popup>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsEditable" Value="True">
+                  <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="contenu" Property="Visibility" Value="Hidden" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ComboBoxItem">
+              <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="{StaticResource Panneau2}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="#55B04DFF" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Onglets au thème sombre -->
+      <Style TargetType="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0,12,0,0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="TabControl">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Panneau2}" BorderThickness="0,0,0,2">
+                  <TabPanel IsItemsHost="True" />
+                </Border>
+                <!-- Le nom PART_SelectedContentHost est indispensable : sans lui, le contenu des onglets
+                     est invisible pour l'accessibilité (lecteurs d'écran, automatisation UI). -->
+                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="{TemplateBinding Padding}" />
+              </DockPanel>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="TabItem">
+        <Setter Property="Foreground" Value="{StaticResource Texte2}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="TabItem">
+              <Border x:Name="b" Background="Transparent" CornerRadius="10,10,0,0" Padding="16,8" Margin="0,0,6,0">
+                <ContentPresenter ContentSource="Header" TextElement.Foreground="{TemplateBinding Foreground}" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="{StaticResource Panneau}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="{StaticResource Panneau2}" />
+                  <Setter Property="Foreground" Value="{StaticResource Texte}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{StaticResource Panneau2}" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Violet}" />
+      </Style>
+      <Style TargetType="TextBox">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Background" Value="{StaticResource Panneau2}" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Violet}" />
+        <Setter Property="CaretBrush" Value="{StaticResource Texte}" />
+      </Style>
+      <Style TargetType="ProgressBar">
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Foreground" Value="{StaticResource Orange}" />
+        <Setter Property="Background" Value="{StaticResource Panneau2}" />
+        <Setter Property="BorderThickness" Value="0" />
+      </Style>
+
+      <!-- Carte arrondie -->
+      <Style x:Key="Carte" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Panneau}" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="18" />
+        <Setter Property="Margin" Value="0,0,0,14" />
+      </Style>
+
+      <!-- Bouton néon avec petite animation au survol -->
+      <Style x:Key="Bouton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Emoji" />
+        <Setter Property="Background" Value="{StaticResource Panneau2}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Violet}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="16,9" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform">
+          <Setter.Value>
+            <ScaleTransform ScaleX="1" ScaleY="1" />
+          </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="2" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Orange}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="b" Property="Opacity" Value="0.4" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+          <EventTrigger RoutedEvent="MouseEnter">
+            <BeginStoryboard>
+              <Storyboard>
+                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1.04" Duration="0:0:0.12" />
+                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1.04" Duration="0:0:0.12" />
+              </Storyboard>
+            </BeginStoryboard>
+          </EventTrigger>
+          <EventTrigger RoutedEvent="MouseLeave">
+            <BeginStoryboard>
+              <Storyboard>
+                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1" Duration="0:0:0.12" />
+                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1" Duration="0:0:0.12" />
+              </Storyboard>
+            </BeginStoryboard>
+          </EventTrigger>
+        </Style.Triggers>
+      </Style>
+      <Style x:Key="GrosBouton" TargetType="Button" BasedOn="{StaticResource Bouton}">
+        <Setter Property="Background" Value="{StaticResource Degrade}" />
+        <Setter Property="BorderBrush" Value="#FFFFD0A0" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="Black" />
+        <Setter Property="Padding" Value="30,16" />
+      </Style>
+      <Style x:Key="Nav" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="b" CornerRadius="12" Padding="16,12" Background="Transparent">
+                <ContentPresenter />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="{StaticResource Panneau2}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="{StaticResource Degrade}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

@@ -1,0 +1,323 @@
+{
+ "_idRow": 473047,
+ "_nStatus": "0",
+ "_bIsPrivate": false,
+ "_bAccessorIsSubmitter": false,
+ "_bIsTrashed": false,
+ "_bIsWithheld": false,
+ "_sName": "Streets of Rage 4: REIGNITED",
+ "_sFeedbackInstructions": "The primary purpose of this mod page is for the community to have discussions about the mod.<br><br>As at August 2025, work on the mod has come to a close, and we do not intend to make any further changes. REIGNITED 2.0 is our final product, and the team will no longer be entertaining any suggestions as we have our own plans to move on to other projects.<br><br>We hope that the mod makes the experience of the game fresh to you, and that you'll have a lot of fun exploring the new combo possibilities it unlocks. Cheers!",
+ "_sCommentsMode": "open",
+ "_tsDateModified": 1797519654,
+ "_tsDateAdded": 1696860193,
+ "_sProfileUrl": "https://gamebanana.com/mods/473047",
+ "_aPreviewMedia": {
+  "_aImages": [
+   {
+    "_sType": "screenshot",
+    "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+    "_sFile": "68a171bf449db.jpg",
+    "_sFile220": "220-90_68a171bf449db.jpg",
+    "_hFile220": 124,
+    "_wFile220": 220,
+    "_sFile530": "530-90_68a171bf449db.jpg",
+    "_hFile530": 298,
+    "_wFile530": 530,
+    "_sFile100": "100-90_68a171bf449db.jpg",
+    "_hFile100": 56,
+    "_wFile100": 100
+   }
+  ]
+ },
+ "_nUpdatesCount": 5,
+ "_bHasUpdates": true,
+ "_tsDateUpdated": 1797519505,
+ "_nAllTodosCount": 0,
+ "_bHasTodos": false,
+ "_nPostCount": 11,
+ "_aTags": [],
+ "_bCreatedBySubmitter": true,
+ "_bIsPorted": false,
+ "_nThanksCount": 8,
+ "_sInitialVisibility": "show",
+ "_sDownloadUrl": "https://gamebanana.com/mods/download/473047",
+ "_nDownloadCount": 4222,
+ "_aArchivedFiles": [
+  {
+   "_idRow": 1498857,
+   "_sFile": "sor4-reignited-v200.zip",
+   "_nFilesize": 5301338,
+   "_tsDateAdded": 1755411376,
+   "_nDownloadCount": 1737,
+   "_sDownloadUrl": "https://gamebanana.com/dl/1498857",
+   "_sMd5Checksum": "677147e262eddb8ad7523788287897e1",
+   "_sAnalysisState": "done",
+   "_sAnalysisResult": "ok",
+   "_sAnalysisResultVerbose": "File passed preliminary analysis",
+   "_sAvState": "done",
+   "_sAvResult": "clean",
+   "_bIsArchived": true,
+   "_bHasContents": true,
+   "_sVersion": "v2.0.0",
+   "_sDescription": "Update v2.0.0 (complete)"
+  },
+  {
+   "_idRow": 1285160,
+   "_sFile": "sor4-reignited-v170-charnotes.zip",
+   "_nFilesize": 3995173,
+   "_tsDateAdded": 1726993792,
+   "_nDownloadCount": 766,
+   "_sDownloadUrl": "https://gamebanana.com/dl/1285160",
+   "_sMd5Checksum": "e223ae440b41981fd0186f64c4565a1f",
+   "_sAnalysisState": "done",
+   "_sAnalysisResult": "ok",
+   "_sAnalysisResultVerbose": "File passed preliminary analysis",
+   "_sAvState": "done",
+   "_sAvResult": "clean",
+   "_bIsArchived": true,
+   "_bHasContents": true,
+   "_sVersion": "v1.7.0",
+   "_sDescription": "Update v1.7.0 w. detailed char change notes"
+  },
+  {
+   "_idRow": 1150613,
+   "_sFile": "sor4-reignited-v141.zip",
+   "_nFilesize": 3705718,
+   "_tsDateAdded": 1709646398,
+   "_nDownloadCount": 788,
+   "_sDownloadUrl": "https://gamebanana.com/dl/1150613",
+   "_sMd5Checksum": "1f601bb02c98b093d7aadc277e970f05",
+   "_sAnalysisState": "done",
+   "_sAnalysisResult": "ok",
+   "_sAnalysisResultVerbose": "File passed preliminary analysis",
+   "_sAvState": "done",
+   "_sAvResult": "clean",
+   "_bIsArchived": true,
+   "_bHasContents": true,
+   "_sVersion": "v1.4.1",
+   "_sDescription": "Hotfix v1.4.1"
+  },
+  {
+   "_idRow": 1138050,
+   "_sFile": "sor4-reignited-v140.zip",
+   "_nFilesize": 4044717,
+   "_tsDateAdded": 1707736079,
+   "_nDownloadCount": 354,
+   "_sDownloadUrl": "https://gamebanana.com/dl/1138050",
+   "_sMd5Checksum": "78a1f5f16144d1a64b80a85ada69b46d",
+   "_sAnalysisState": "done",
+   "_sAnalysisResult": "ok",
+   "_sAnalysisResultVerbose": "File passed preliminary analysis",
+   "_sAvState": "done",
+   "_sAvResult": "clean",
+   "_bIsArchived": true,
+   "_bHasContents": true,
+   "_sVersion": "v1.4.0",
+   "_sDescription": "Update v1.4.0"
+  },
+  {
+   "_idRow": 1069148,
+   "_sFile": "sor4-reignited-v100.zip",
+   "_nFilesize": 3880679,
+   "_tsDateAdded": 1696859914,
+   "_nDownloadCount": 436,
+   "_sDownloadUrl": "https://gamebanana.com/dl/1069148",
+   "_sMd5Checksum": "41c29599c0836586f5b7b595a315d02b",
+   "_sAnalysisState": "done",
+   "_sAnalysisResult": "ok",
+   "_sAnalysisResultVerbose": "File passed preliminary analysis",
+   "_sAvState": "done",
+   "_sAvResult": "clean",
+   "_bIsArchived": true,
+   "_bHasContents": true,
+   "_sVersion": "v1.0.0",
+   "_sDescription": "Original release"
+  }
+ ],
+ "_aFiles": [
+  {
+   "_idRow": 1940143,
+   "_sFile": "sor4-reignited-v210.zip",
+   "_nFilesize": 5300404,
+   "_tsDateAdded": 1797518614,
+   "_nDownloadCount": 6,
+   "_sDownloadUrl": "https://gamebanana.com/dl/1940143",
+   "_sMd5Checksum": "8df1ca1e96b0c19b79bd30a4e0acde27",
+   "_sAnalysisState": "done",
+   "_sAnalysisResult": "ok",
+   "_sAnalysisResultVerbose": "File passed preliminary analysis",
+   "_sAvState": "done",
+   "_sAvResult": "clean",
+   "_bIsArchived": false,
+   "_bHasContents": true,
+   "_sVersion": "v2.1.0",
+   "_sDescription": "Update v2.1.0 (regression bugfixes)"
+  }
+ ],
+ "_nSubscriberCount": 14,
+ "_aContributingStudios": [],
+ "_sLicense": "REIGNITED was created by the SoulFire team.&nbsp;<br><br>Releases v2.0.0+ are intended to be read-only mods, as we would like to encourage the player-base to experience it how it was designed (without alterations), to fully appreciate the intended balance, challenge and creative vision behind it.<br><br>The legacy releases (1.7.0 and earlier) are free for you to take and mod as you like; but kindly credit us as the original authors, as it was a lot of work to get it working as it is.<br>",
+ "_sDescription": "Deeper combos, smarter enemies, and more!",
+ "_bGenerateTableOfContents": false,
+ "_sText": "<code><img src=\"https://gitlab.com/fuzzyetdeadly/sor4-reignited/-/raw/main/images/SOR4-Reignited-2-0.png\"><br>Streets of Rage 4: REIGNITED</code> is a fan made mod that began as an attempt to improve the gameplay of the latest official patch (v8).However, as development continued, we (The SoulFire Team) realized that the gameplay we envisioned for the product we wanted to create did not fit well within the bounds of the game's original design. Thus, it was decided to deviate from the source material; allowing us full creative freedom to craft a fresh experience for everyone.<br><br>As at August 2025, the work scoped for the Reignited mod v2.0 has been completed, and we are delighted to finally be able to share this with the community as a finished work with the following features.<br><br><ul><li>Revised character move-sets (all characters)</li><li>Reimagined encounters for all stages</li><li>Rebalanced enemy behaviors</li><li>Reworked boss rush</li><li>And more!</li></ul><br>We hope you'll enjoy this as much as we did making it. Have fun lighting the streets on fire!<br><br>Change notes (highlights and details), are available with the mod download package, along with installation instructions.<br><br><span class=\"yt-core-attributed-string--link-inherit-color\"><b>More info</b><br><ul><li>A <u><b>move list errata</b></u> is being maintained <a href=\"https://gitlab.com/fuzzyetdeadly/sor4-reignited/-/blob/main/docs/Reignited-2.0.0-Detailed-Changes-Errata.pdf\" target=\"_blank\">here</a></li><li><span class=\"yt-core-attributed-string--link-inherit-color\"><b>Character guides</b> are available <a href=\"https://youtube.com/playlist?list=PL1IL39ZQCuqH0lVvt4vGo5m3JzpTKkiyo&feature=shared\" target=\"_blank\">here </a></span><br>Mind that they were created for v1.4, but are mostly still relevant.<br>For up-to-date information on character move inputs, please refer to the <b>move list errata</b> above<br></li><li><b>Combo examples</b> for the re-worked main characters can be found <a href=\"https://www.youtube.com/watch?v=pvZiWiht1po&list=PLeB2UPv7hHQapRTmKWoOsIm4uVjLr2Wea\" target=\"_blank\">here</a></li><li>If you'd like to get in touch, we have a Discord server <a href=\"https://discord.gg/UzrMtCD7y9\" target=\"_blank\">here</a><br></li></ul><br><b>Compatibility</b><br><br><ul><li><span class=\"yt-core-attributed-string--link-inherit-color\">Reignited 2.0 was tested on the PC and Linux Steam versions. </span><br>It has been confirmed to work on the Steam deck and GoG versions too too.<br>For Android, it has been verified to be playable with the Windows emulator Winlator.<br>Unfortunately, we do not have the resources to verify if it works on other platforms.</li><li>Reignited 2.0 is a read-only mod, which was developed by <a href=\"https://gamebanana.com/tools/18927\">Pandora's box</a><br>It is allowed to inspect how the mod is configured to learn from it, but not alter it.<br>This was a decision made as the development team would like the player base to experience the mod as it was designed to be played, and without any further alterations.</li><li><span class=\"yt-core-attributed-string--link-inherit-color\">The mod is compatible with texture and sound swaps made via SOR4 Explorer, SOR4 Sound Replacer</span></li><li><span class=\"yt-core-attributed-string--link-inherit-color\">However, it is</span> not compatible with other mods that would require alterations to the game's <b>bigfile</b></li></ul><br><b>Support us!</b><br><br>This mod was brought to you by the <b>SoulFire </b>team:<br><br><ul><li><span class=\"yt-core-attributed-string--link-inherit-color\"><a href=\"https://www.youtube.com/@FuzzYetDeadly\" target=\"_blank\">FuzzYetDeadly</a></span></li><li><span class=\"yt-core-attributed-string--link-inherit-color\"><a href=\"https://www.youtube.com/@moonlightfox930\" target=\"_blank\">MoonlightFox</a></span></li><li><span class=\"yt-core-attributed-string--link-inherit-color\"><a href=\"https://www.twitch.tv/arkhlon_x\" target=\"_blank\">Arkhlon_X</a></span></li><li><span class=\"yt-core-attributed-string--link-inherit-color\"><a href=\"https://www.twitch.tv/rilsy\" target=\"_blank\">Rilsy</a></span></li><li><span class=\"yt-core-attributed-string--link-inherit-color\"><a href=\"https://www.twitch.tv/naddiwolf\" target=\"_blank\">Naddiwolf</a></span></li></ul><br>The Reignited mod took us about 2-3 years to complete development for (part-time).<br>If you enjoyed our work and would like to share your support for the content we have created; we would greatly appreciate any donations via <a href=\"https://www.paypal.me/fuzzyetdeadly\" target=\"_blank\" class=\"SelectedElement\">PayPal </a>:)<br><br><b>Special thanks:</b><br><br>Zacksony, Bragdras, AM and kfcrispy for miscellenous assists provided throughout development.<br><br></span>",
+ "_bIsObsolete": false,
+ "_nLikeCount": 18,
+ "_nViewCount": 59789,
+ "_sVersion": "v2.1.0",
+ "_bAcceptsDonations": true,
+ "_bShowRipePromo": true,
+ "_aSubmitter": {
+  "_idRow": 2059351,
+  "_sName": "FuzzYD",
+  "_sUserTitle": "Bananite",
+  "_sHonoraryTitle": "",
+  "_tsJoinDate": 1641385342,
+  "_sAvatarUrl": "https://images.gamebanana.com/img/av/61ff7c901e3ef.png",
+  "_sSigUrl": "",
+  "_sProfileUrl": "https://gamebanana.com/members/2059351",
+  "_sPointsUrl": "https://gamebanana.com/members/logs/pointslog/2059351",
+  "_sMedalsUrl": "https://gamebanana.com/members/stats/medals/2059351",
+  "_bIsOnline": false,
+  "_sLocation": "<a href=\"https://gamebanana.com\">Home</a> > <a href=\"https://gamebanana.com/games/8173\"><img src=\"https://images.gamebanana.com/img/ico/games/5eb40183040e1.png\"/><span>Streets of Rage 4</span></a> > <a href=\"https://gamebanana.com/tools/games/8173\">Tools</a> > <a href=\"https://gamebanana.com/tools/cats/796\">Other/Misc</a> > <a href=\"https://gamebanana.com/tools/18927\">Pandora's box (an SOR4 & Absolum editor)</a>",
+  "_sOnlineTitle": "",
+  "_sOfflineTitle": "",
+  "_nPoints": 4079,
+  "_nPointsRank": 12858,
+  "_aNormalMedals": [
+   [
+    "m_age_1.png",
+    "One month a member",
+    "normal",
+    567068
+   ],
+   [
+    "m_age_2.png",
+    "6 months a member",
+    "normal",
+    732061
+   ],
+   [
+    "m_age_3.png",
+    "1 year a member",
+    "normal",
+    939393
+   ],
+   [
+    "thanks_recvd_1.png",
+    "Received thanks 5 times",
+    "normal",
+    996669
+   ],
+   [
+    "m_age_4.png",
+    "2 years a member",
+    "normal",
+    1477425
+   ],
+   [
+    "tools1.png",
+    "Submitted 1 Tool",
+    "normal",
+    2691325
+   ],
+   [
+    "m_pr_1.png",
+    "Reached 1,000 Points",
+    "normal",
+    2692878
+   ],
+   [
+    "returns_1.png",
+    "Returned 100 times",
+    "normal",
+    3569860
+   ],
+   [
+    "m_age_5.png",
+    "4 years a member",
+    "normal",
+    4192252
+   ],
+   [
+    "m_pr_2.png",
+    "Reached 2,500 Points",
+    "normal",
+    4579279
+   ]
+  ],
+  "_aRareMedals": [],
+  "_aLegendaryMedals": [],
+  "_bHasRipe": false,
+  "_nBuddyCount": 0,
+  "_nSubscriberCount": 9,
+  "_aDonationMethods": [
+   {
+    "_sTitle": "Buy Me a Coffee Profile",
+    "_sCustomTitle": "Buy Me a Coffee!",
+    "_sValue": "https://www.buymeacoffee.com/fuzzyetdeadly",
+    "_sInputType": "text",
+    "_sInputPlaceholder": "Buy Me a Coffee Profile URL...",
+    "_sIconClasses": "MiscIcon BuyMeACoffeeIcon",
+    "_aValidator": {
+     "_regexValidPattern": "^https?\\:\\/\\/(www\\.)?buymeacoffee\\.com\\/.+$",
+     "_sWarningMessage": "URL looks incorrect - it should look like: https://buymeacoffee.com/USERNAME"
+    },
+    "_sValueTemplate": "<a target=\"_blank\" href=\"%VALUE%\">Buy Me a Coffee Profile</a>",
+    "_bIsUrl": true,
+    "_sFormattedValue": "<a target=\"_blank\" href=\"https://www.buymeacoffee.com/fuzzyetdeadly\">Buy Me a Coffee Profile</a>"
+   },
+   {
+    "_sTitle": "Paypal",
+    "_sValue": "contact-retire@example.invalid",
+    "_sInputType": "text",
+    "_sInputPlaceholder": "Paypal Email...",
+    "_sIconClasses": "MiscIcon PaypalDonateIcon",
+    "_aValidator": {
+     "_regexValidPattern": "@.*?\\.",
+     "_sWarningMessage": "Email looks incorrect"
+    },
+    "_bIsUrl": false
+   }
+  ],
+  "_bAccessorIsBuddy": false,
+  "_bBuddyRequestExistsWithAccessor": false,
+  "_bAccessorIsSubscribed": false,
+  "_aDefaultLicenseChecklist": [
+   "yes",
+   "ask",
+   "ask",
+   "ask",
+   "ask",
+   "ask",
+   "no",
+   "ask"
+  ],
+  "_sDefaultLicense": ""
+ },
+ "_bFollowLinks": true,
+ "_aGame": {
+  "_idRow": 8173,
+  "_sName": "Streets of Rage 4",
+  "_sAbbreviation": "SOR4",
+  "_sProfileUrl": "https://gamebanana.com/games/8173",
+  "_sIconUrl": "https://images.gamebanana.com/img/ico/games/5eb40183040e1.png",
+  "_sBannerUrl": "https://images.gamebanana.com/img/ico/games/5eb40183040e1.png",
+  "_nSubscriberCount": 294,
+  "_bHasSubmissionQueue": false,
+  "_bAccessorIsSubscribed": false
+ },
+ "_aCategory": {
+  "_idRow": 4930,
+  "_sName": "Other/Misc",
+  "_sModelName": "ModCategory",
+  "_sProfileUrl": "https://gamebanana.com/mods/cats/4930",
+  "_sIconUrl": "https://images.gamebanana.com/img/ico/ModCategory/6082fe3034585.png",
+  "_bIsObsolete": false
+ },
+ "_aAlternateFileSources": [
+  {
+   "url": "https://www.nexusmods.com/streetsofrage4/mods/133/",
+   "description": "Nexus Mods"
+  }
+ ]
+}

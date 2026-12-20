@@ -1,19 +1,91 @@
-# SOR4 Mod Studio
+<p align="center">
+  <img src="assets/branding/banner.svg" alt="SOR4 Mod Studio — Prêt à cogner ?" width="100%">
+</p>
 
-Logiciel Windows (un seul `.exe`) pour installer, combiner et créer des mods de **Streets of Rage 4** (version Steam), **en campagne solo uniquement**.
+<p align="center">
+  <img alt="Plateforme Windows" src="https://img.shields.io/badge/plateforme-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white">
+  <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512BD4?style=for-the-badge&logo=dotnet&logoColor=white">
+  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-FF8A1F?style=for-the-badge">
+  <img alt="Statut : pré-version" src="https://img.shields.io/badge/statut-pr%C3%A9--version-B04DFF?style=for-the-badge">
+  <img alt="Licence : à définir" src="https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey?style=for-the-badge">
+  <img alt="Solo uniquement" src="https://img.shields.io/badge/mode-solo%20uniquement-FF3D3D?style=for-the-badge">
+</p>
 
-> Projet de fans, non officiel, sans lien avec Dotemu, Lizardcube ou Guard Crush Games. Aucun fichier du jeu n'est distribué : le logiciel modifie votre propre copie, après une sauvegarde automatique.
+<p align="center">
+  <img src="assets/branding/logo.svg" alt="Logo SOR4 Mod Studio" width="96">
+</p>
 
-## Objectifs
-- **Catalogue de mods existants** : GameBanana (téléchargement automatique) et Nexus Mods (bouton « Mod Manager Download » du site, sans compte Premium).
-- **Réglages maison** par simples curseurs : armes ramassables pour tous les personnages, points de vie, dégâts, reprise du niveau perdu en mode Survie…
-- **Assistant de création de personnage** : recoloriage et assemblage de sprites existants, puis génération par IA locale (gratuite, sur le PC).
-- **Sécurité** : sauvegarde de l'original, restauration en un clic, aucun usage en ligne (le mode en ligne est bloqué tant qu'un mod est actif).
+**SOR4 Mod Studio** est un logiciel Windows en **un seul fichier `.exe`** pour installer des mods de **Streets of Rage 4** (version Steam), régler le jeu à votre goût et préparer des parties à plusieurs, bots compris. Tout se fait dans la même fenêtre : pas de navigateur, pas d'explorateur de fichiers, pas de ligne de commande.
 
-## État
-Voir [PHASES.md](PHASES.md) et [CHANGELOG.md](CHANGELOG.md). Manuel : [docs/MANUEL.md](docs/MANUEL.md).
+> [!WARNING]
+> **Campagne solo uniquement.** Les mods servent à jouer chez soi, seul ou en local. Ne jouez pas en ligne avec un mod actif.
 
-## Documentation
-- [docs/MANUEL.md](docs/MANUEL.md) — manuel utilisateur
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — conception technique
-- [docs/RECHERCHE.md](docs/RECHERCHE.md) — état de l'art du modding SOR4 et crédits
+> [!NOTE]
+> Projet de fans, non officiel, sans lien avec Dotemu, Lizardcube ou Guard Crush Games. **Aucun fichier du jeu n'est distribué** : le logiciel modifie votre propre copie, après une sauvegarde automatique.
+
+---
+
+## ✨ Ce que fait la version 0.1
+
+| | Fonction | Détail |
+|---|---|---|
+| 🔍 | **Détection du jeu** | Trouve Streets of Rage 4 dans toutes vos bibliothèques Steam et lit la version installée (build). Vous pouvez aussi choisir le dossier vous-même. |
+| 🛡️ | **Sauvegarde automatique** | Chaque fichier du jeu est copié avant sa première modification, avec une empreinte SHA-256 vérifiée. |
+| ↩️ | **Revenir au jeu d'origine** | En un clic, tout ce que l'appli a changé est remis en place puis vérifié. Les fichiers des autres outils ne sont jamais touchés. |
+| 🍌 | **Catalogue GameBanana** | Parcourez, recherchez et triez les mods (les plus téléchargés, récents ou aimés), avec vignettes. **Téléchargement et installation dans l'appli**, avec barre de progression. |
+| 📦 | **Archives .zip, .7z, .rar** | Import par bouton ou par **glisser-déposer** (pratique pour les mods de Nexus Mods). |
+| 🧩 | **Bibliothèque de mods** | Activez, désactivez ou désinstallez vos mods. Un seul mod « bigfile » est actif à la fois ; les mods de textures ou d'outils se combinent. |
+| 🖼️ | **Mods de textures (PNG)** | Les mods GameBanana faits de dossiers d'images PNG (sprites, portraits, HUD) s'installent : chaque image est associée à sa texture, avec un rapport (reconnues, ambiguës, ignorées) et un choix « Remplace quel personnage ? » si besoin. Le gros fichier `textures` n'est jamais réécrit : ajout à la fin, puis retour exact à l'origine. |
+| 🗡️ | **Armes pour tous** | Roo, Shiva (SOR3) et les autres peuvent ramasser les armes. En option, Dr Zan garde les vraies armes. |
+| ❤️ | **Vie** | Vie maximale des personnages jouables, de 50 % à 300 %. |
+| 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |
+| 🤖 | **Bots « Rage Bots »** | Si le mod tiers Rage Bots est installé : choix des bots, de leur personnage, tenue, agressivité, niveau et comportement. |
+| ▶️ | **Jouer** | Un gros bouton lance le jeu via Steam, ou directement `SOR4.exe` en secours. |
+
+## 🖼️ Captures d'écran
+
+> Vraies captures prises sous Windows, sur une copie de test du jeu (20/12/2026).
+
+| 🏠 Accueil | 🛒 Catalogue GameBanana |
+|---|---|
+| ![Accueil](docs/images/capture-accueil.png) | ![Catalogue GameBanana](docs/images/capture-catalogue.png) |
+| **📚 Bibliothèque (mod de textures actif)** | **👥 Joueurs et bots** |
+| ![Bibliothèque](docs/images/capture-bibliotheque.png) | ![Joueurs](docs/images/capture-joueurs.png) |
+| **⚙️ Réglages** | |
+| ![Réglages](docs/images/capture-reglages.png) | |
+
+## 🚀 Démarrage rapide
+
+1. **Téléchargez** `SOR4ModStudio.exe` et lancez-le. Rien à installer : .NET est inclus.
+2. **Choisissez** un mod dans l'onglet **Mods → Catalogue GameBanana** et cliquez sur **Installer**. Vous pouvez aussi régler les armes et la vie dans **Réglages** ou **Joueurs**.
+3. **Cliquez sur ▶ JOUER.** Pour tout annuler : **↩️ Revenir au jeu d'origine**.
+
+📖 Le mode d'emploi complet, pas à pas : [**docs/MANUEL.md**](docs/MANUEL.md). Il est aussi lisible dans l'onglet **Aide** de l'appli.
+
+## 🧭 Feuille de route
+
+Voir [PHASES.md](PHASES.md) et le [journal des modifications](CHANGELOG.md). Prochaines étapes :
+- fusion de plusieurs mods « bigfile » ;
+- dégâts des ennemis ;
+- reprise en mode Survie ;
+- liens `nxm://` de Nexus Mods ;
+- assistant de création de personnage.
+
+## 🛠️ Pour les développeurs
+
+```bash
+dotnet test                       # tests du cœur (Linux ou Windows)
+dotnet publish src/Sor4.App -c Release -r win-x64 --self-contained true \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+  -p:EnableCompressionInSingleFile=true -o artifacts/publish
+```
+
+Les tests sur les vrais fichiers du jeu lisent le dossier indiqué par la variable `SOR4_SAMPLES` (ou `game-samples/`). Sans ces fichiers, ils sont ignorés. Ces fichiers ne sont jamais versionnés. Architecture et formats : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## 🙏 Crédits
+
+- La communauté de modding de Streets of Rage 4 : **Pandora's box**, **SOR4 Swapper**, **SOR4Explorer**, **bigfile_tools**, **Sor4 Mod Launcher** et **Rage Bots**. Leurs travaux publics ont servi à recouper les formats. **Aucun code n'en est copié.** Détails dans [docs/RECHERCHE.md](docs/RECHERCHE.md).
+- [GameBanana](https://gamebanana.com/games/8173) pour son API publique, et les auteurs de mods.
+- [SharpCompress](https://github.com/adamhathcock/sharpcompress) (licence MIT) pour les archives .7z et .rar.
+- [StbImageSharp](https://github.com/StbSharp/StbImageSharp) (licence Unlicense OR MIT) pour la lecture des images PNG.
+- Streets of Rage 4 © Dotemu / Lizardcube / Guard Crush Games. Streets of Rage © SEGA.
