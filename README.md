@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Plateforme Windows" src="https://img.shields.io/badge/plateforme-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white">
   <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512BD4?style=for-the-badge&logo=dotnet&logoColor=white">
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-FF8A1F?style=for-the-badge">
+  <img alt="Version 0.1.4" src="https://img.shields.io/badge/version-0.1.4-FF8A1F?style=for-the-badge">
   <img alt="Statut : pré-version" src="https://img.shields.io/badge/statut-pr%C3%A9--version-B04DFF?style=for-the-badge">
   <img alt="Licence : à définir" src="https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey?style=for-the-badge">
   <img alt="Solo uniquement" src="https://img.shields.io/badge/mode-solo%20uniquement-FF3D3D?style=for-the-badge">
@@ -13,6 +13,11 @@
 
 <p align="center">
   <img src="assets/branding/logo.svg" alt="Logo SOR4 Mod Studio" width="96">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.1.4/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.1.4)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.1.4)-2EA44F?style=for-the-badge"></a>
+  <br><sub>Toutes les versions : <a href="https://github.com/Rom08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
 </p>
 
 **SOR4 Mod Studio** est un logiciel Windows en **un seul fichier `.exe`** pour installer des mods de **Streets of Rage 4** (version Steam), régler le jeu à votre goût et préparer des parties à plusieurs, bots compris. Tout se fait dans la même fenêtre : pas de navigateur, pas d'explorateur de fichiers, pas de ligne de commande.
@@ -38,6 +43,12 @@
 | 🖼️ | **Mods de textures (PNG)** | Les mods GameBanana faits de dossiers d'images PNG (sprites, portraits, HUD) s'installent : chaque image est associée à sa texture, avec un rapport (reconnues, ambiguës, ignorées) et un choix « Remplace quel personnage ? » si besoin. Le gros fichier `textures` n'est jamais réécrit : ajout à la fin, puis retour exact à l'origine. |
 | 🗡️ | **Armes pour tous** | Roo, Shiva (SOR3) et les autres peuvent ramasser les armes ; Roo peut aussi frapper et les lancer. En option, Dr Zan garde les vraies armes. |
 | ❤️ | **Vie** | Vie maximale des personnages jouables, de 50 % à 300 %. |
+| 👊 | **Ennemis** | Dégâts de leurs coups (25 % à 200 %) et leur vie (25 % à 300 %), boss compris. |
+| 🍗 | **Nourriture et armes** | Nourriture qui soigne jusqu'à 3 fois plus, armes jusqu'à 5 fois plus solides. |
+| 🎚️ | **Profils en un clic** | Détente, Famille, Difficile ou Jeu d'origine. |
+| 🔁 | **Reprise en Survie** | À chaque mort en Survie, le personnage revient sur place avec les étoiles choisies (jusqu'à 25), autant de fois que vous l'avez réglé. Aucun fichier modifié. |
+| 🗂️ | **Vos parties** | Copie de la sauvegarde du jeu en un clic, et retour à une copie. |
+| 🎨 | **Personnages** | Nouvelles couleurs ou vos propres images pour une tenue d'un personnage, avec aperçu. |
 | 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |
 | 🤖 | **Bots « Rage Bots »** | Si le mod tiers Rage Bots est installé : choix des bots, de leur personnage, tenue, agressivité, niveau et comportement. |
 | ⬆️ | **Mises à jour** | Vérification au démarrage ; un clic télécharge, vérifie l'empreinte et remplace l'exe, puis redémarre. |
@@ -66,11 +77,11 @@
 ## 🧭 Feuille de route
 
 Voir [PHASES.md](PHASES.md) et le [journal des modifications](CHANGELOG.md). Prochaines étapes :
+- reprise en Survie avec une question dans le jeu (« Reprendre ? ») ;
+- personnage entièrement nouveau (nom, place dans le menu, coups) ;
+- mode Histoire avec de nouveaux niveaux et le nombre d'ennemis ;
 - fusion de plusieurs mods « bigfile » ;
-- dégâts des ennemis ;
-- reprise en mode Survie ;
-- liens `nxm://` de Nexus Mods ;
-- assistant de création de personnage.
+- liens `nxm://` de Nexus Mods.
 
 ## 🛠️ Pour les développeurs
 

@@ -5,6 +5,24 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.4] - 2026-12-21
+
+### Ajouté
+- **🔁 Reprise en Survie** (page Réglages) : en mode Survie, à chaque mort, le personnage revient sur place, avec un nombre de reprises par partie (curseur) et un minimum d'étoiles (jusqu'à 25). L'appli agit dans la mémoire du jeu pendant la partie, sans modifier aucun fichier ; elle n'agit qu'en Survie. Pris en compte tout de suite, sans « Appliquer ». Les reprises s'affichent dans la barre du bas. Vérifié en partie le 21/12 (3 réapparitions) ; le retour des étoiles après une mort a été corrigé ensuite et reste à confirmer en partie.
+- **👊 Ennemis** : dégâts de leurs coups (25 % à 200 %) et vie (25 % à 300 %), boss compris. Les projectiles (couteaux lancés, tirs) gardent leurs dégâts.
+- **🍗 Nourriture et 🔨 armes** : soin de la nourriture jusqu'à 300 %, solidité des armes jusqu'à 500 %. Les objets à usage unique ne changent pas.
+- **🎚️ Profils en un clic** : Détente, Famille, Difficile, Jeu d'origine. Ils remplissent les curseurs ; « Appliquer » les écrit dans le jeu.
+- **🗂️ Vos parties** : copie de la sauvegarde du jeu (`Save.bin`) en un clic, et retour à une copie. La sauvegarde actuelle est toujours copiée avant un retour. Jeu fermé obligatoire.
+- **🎨 Page Personnages** : nouvelle apparence pour une tenue d'un personnage jouable, soit en changeant ses couleurs (aperçu avant/après, plusieurs couleurs), soit avec vos propres images retouchées (export, contrôle du nom et de la taille de chaque image). La tenue s'installe comme un mod d'images, limité à cette tenue ; on la retire depuis la page Mods.
+
+### Corrigé
+- Curseurs centrés loin de leur libellé (pages Réglages et Joueurs).
+- Version affichée en haut à gauche restée à « 0.1.0 ».
+
+### Testé
+- Tests automatiques : réglages sur les vrais fichiers du jeu, reprise en Survie sur une fausse mémoire, copies de sauvegarde, tenues.
+- Sur le PC, copie de test du jeu : page Réglages (captures), création d'une tenue d'Axel recoloriée de bout en bout (290 images). **Pas encore vu en partie** : ennemis, nourriture, armes, tenues.
+
 ## [0.1.3] - 2026-12-21
 
 ### Ajouté

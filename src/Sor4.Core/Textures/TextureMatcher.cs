@@ -59,6 +59,13 @@ public sealed class TextureIndex
     public IReadOnlyList<string> TablesOf(string name) =>
         _tablesByName.TryGetValue(name, out var l) ? l : Array.Empty<string>();
 
+    /// <summary>Noms de textures situés sous un dossier (sous-dossiers compris).</summary>
+    public IReadOnlyList<string> NamesUnder(string folder)
+    {
+        string prefix = TextureMatcher.Normalize(folder, stripExtension: false) + "/";
+        return _tablesByName.Keys.Where(n => n.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+    }
+
     public IReadOnlyList<string> NamesWithFile(string fileName) =>
         _namesByFile.TryGetValue(fileName, out var l) ? l : Array.Empty<string>();
 

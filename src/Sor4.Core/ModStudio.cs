@@ -60,6 +60,8 @@ public sealed class StudioState
     public List<PlayerSetup> Players { get; set; } = new();
     /// <summary>Révision du moteur de réglages qui a écrit le bigfile actuel (0 = avant 0.1.1).</summary>
     public int SettingsEngineRevision { get; set; }
+    /// <summary>Reprise en Survie (agit en mémoire pendant la partie, aucun fichier du jeu modifié).</summary>
+    public Sor4.Core.Survival.SurvivalResumeSettings SurvivalResume { get; set; } = new();
 }
 
 public sealed record ApplyResult(TweakReport Report, string WrittenSha256, long WrittenSize, string BasePath);

@@ -7,9 +7,11 @@
 | 2 | Application `.exe` : accueil, gestion des mods installés, activation/désactivation | ✅ fait (v0.1), à valider sous Windows |
 | 2 bis | Mods de textures en PNG (archives GameBanana) : correspondance image → texture, choix manuel du personnage, installation par ajout en fin de `textures*` et retour exact par troncature | ✅ fait (non publié) : testé sous Linux sur faux jeu et sur les 4 archives réelles ; **à valider sous Windows et en jeu** |
 | 3 | Catalogue GameBanana (API publique) et Nexus Mods | 🟡 partiel : GameBanana complet (recherche, tri, téléchargement et installation dans l'appli). Nexus : ouverture de la page et import d'archive. Reste à faire : liens `nxm://` |
-| 4 | Réglages maison : armes ramassables, vie, dégâts, reprise en Survie | 🟡 partiel : **armes et vie faites**, **dégâts et Survie à faire** |
+| 4 | Réglages maison : armes ramassables, vie, dégâts, reprise en Survie | ✅ fait (0.1.4) : armes, vie, ennemis (dégâts, vie), nourriture, solidité des armes, profils, reprise en Survie v1 automatique, copies de sauvegarde. **À valider en partie.** Reste : « Reprendre ? » dans le jeu (v2) |
 | 4 bis | Multijoueur local (1 à 4 joueurs) et bots « Rage Bots » | ✅ fait (v0.1) : réglages par personnage, conflits signalés |
-| 5 | Assistant personnage, étape 1 : recoloriage et assemblage de sprites existants, **clonage de personnage** | à faire |
+| 5 | Assistant personnage, étape 1 : nouvelle apparence d'une tenue (recoloriage, images retouchées) | ✅ fait (0.1.4), à valider en jeu |
+| 5 bis | Assistant personnage, étape 2 : personnage entièrement nouveau (nom, place dans le menu, coups, animations) | à faire, faisabilité à vérifier |
+| 5 ter | Mode Histoire personnalisé : nouveaux niveaux, vagues et nombre d'ennemis | à faire, format des niveaux non étudié |
 | 6 | Assistant personnage, étape 2 : IA locale | à faire |
 | 7 | Manuel complet illustré, installeur, version 1.0 | à faire |
 
@@ -22,7 +24,9 @@ Le clonage de personnage (phase 5) permettra à deux joueurs qui prennent le mê
 - Dégâts : l'interface (`ITweak`) est prête, mais l'emplacement des niveaux de difficulté dans `GameplayConfigData` n'est pas confirmé. Seuls les sous-messages 151 et 170 correspondent de façon sûre. → **Dégâts : phase 4.**
 
 ## Points ouverts
-- Reprise du niveau perdu en Survie : il faudra peut-être modifier `SOR4.exe` (le code du jeu) plutôt que le `bigfile`. Faisabilité à vérifier en phase 4.
+- Reprise du niveau perdu en Survie, sans modifier `SOR4.exe` ni les fichiers de Rage Bots :
+  - **v1 (automatique)** : pendant la partie, l'appli surveille le jeu ; quand le dernier joueur perd sa dernière vie, elle lui rend des vies et des étoiles (curseurs « Vies rendues », par défaut 3, « Étoiles rendues », par défaut 1, nombre de reprises par partie, illimité par défaut). Même niveau, bonus conservés. Notification Windows.
+  - **v2 (question dans le jeu)** : afficher « Reprendre ? » dans le jeu au lieu de reprendre automatiquement (demandé par l'utilisateur, après validation de la v1).
 - **Combinaison de plusieurs mods « bigfile »** : en v0.1, un seul est actif à la fois. Prochaine étape : calculer les différences de chaque mod par rapport au jeu d'origine (entrée par entrée, puis champ par champ grâce à l'arbre protobuf), puis les fusionner en signalant les conflits.
 - Clonage de personnage (phase 5) : dupliquer une entrée `CharacterData` pour qu'un deuxième joueur ait ses propres réglages.
 - Validation sous Windows et en jeu de toutes les fonctions v0.1.

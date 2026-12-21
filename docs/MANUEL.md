@@ -114,8 +114,18 @@ Ouvrez **Réglages**.
 
 ### 6.2 Vie ❤️
 - Le curseur va de **50 %** à **300 %**. À 150 %, par exemple, chaque personnage jouable a 150 de vie au lieu de 100.
-- Les ennemis ne sont pas modifiés.
-- ⚔️ Les dégâts des ennemis arriveront dans une prochaine version.
+- Les ennemis ne sont pas modifiés par ce curseur.
+
+### 6.2 bis Ennemis 👊
+- **Dégâts des ennemis** (25 % à 200 %) : force de leurs coups, boss compris. Les couteaux lancés et les tirs gardent leurs dégâts d'origine.
+- **Vie des ennemis** (25 % à 300 %).
+
+### 6.2 ter Nourriture et armes 🍗🔨
+- **Soin de la nourriture** (100 % à 300 %) : à 200 %, la pomme rend 60 au lieu de 30, le poulet 200 au lieu de 100.
+- **Solidité des armes** (100 % à 500 %) : nombre de coups avant que l'arme casse. Les objets à usage unique (shurikens…) ne changent pas.
+
+### 6.2 quater Profils en un clic 🎚️
+**Détente**, **Famille**, **Difficile** ou **Jeu d'origine** remplissent tous les curseurs d'un coup. Rien n'est écrit dans le jeu avant **💾 Appliquer**.
 
 ### 6.3 Appliquer 💾
 Cliquez sur **💾 Appliquer**. Le logiciel :
@@ -124,6 +134,28 @@ Cliquez sur **💾 Appliquer**. Le logiciel :
 3. écrit le fichier, puis le relit pour vérifier.
 
 Les réglages **ne se cumulent pas** : appliquer deux fois « 150 % » donne toujours 150, jamais 225.
+
+### 6.4 Reprise en Survie 🔁
+- Cochez **Activer la reprise en Survie**, puis choisissez le **nombre de reprises par partie** et le **minimum d'étoiles** (jusqu'à 25). C'est pris en compte tout de suite, sans « Appliquer ».
+- Laissez SOR4 Mod Studio ouvert pendant que vous jouez : il agit dans la partie en cours, sans modifier aucun fichier du jeu.
+- Au début d'une partie de Survie, chaque joueur reçoit les reprises et les étoiles choisies. À chaque mort, le personnage revient sur place et ses étoiles remontent au minimum choisi.
+- Le jeu n'affiche pas ce compteur : les reprises s'affichent dans la barre en bas de l'appli.
+- Le mode Histoire n'est pas touché.
+
+### 6.5 Vos parties 🗂️
+- **Copier ma sauvegarde** garde une copie datée de votre progression (`Save.bin`), avec un nom de votre choix.
+- **Revenir à cette copie** remet la progression de cette copie. Votre sauvegarde actuelle est d'abord copiée elle aussi : rien n'est perdu.
+- Le jeu doit être fermé.
+
+## 6 bis. Les personnages 🎨
+Ouvrez **Personnages** pour donner une nouvelle apparence à un personnage. Les coups et les animations restent les siens : seules les images changent, et elles remplacent **une** de ses tenues. Dans le jeu, choisissez cette tenue à la sélection du personnage.
+
+1. Choisissez le **personnage** et la **tenue à modifier** (de préférence une tenue que vous n'utilisez pas).
+2. **Nouvelles couleurs** : cliquez sur une pastille (couleur à changer), réglez la **nouvelle couleur**, l'**étendue** et la **luminosité**, et regardez l'aperçu « Après ». **➕ Garder et changer une autre couleur** permet d'en changer plusieurs. La peau, le noir et le blanc ne bougent pas. Cliquez enfin sur **🎨 Créer et installer cette tenue**.
+3. **Ou vos propres images** : **📤 Exporter les images à retoucher** ouvre un dossier de PNG. Retouchez-les en gardant **leur nom et leur taille**, puis **📥 Installer mes images retouchées…**. Si une image ne convient pas, rien n'est installé et l'appli indique laquelle.
+4. Pour retirer la tenue : page **Mods**, désactivez « Tenue perso… ».
+
+Pour les personnages de SOR1, SOR2 et SOR3, les tenues 2 à 4 ne sont qu'une palette de couleurs : l'aperçu part des couleurs d'origine et le résultat en jeu peut différer un peu.
 
 ## 7. Les joueurs 👥
 Ouvrez **Joueurs** pour préparer une partie de 1 à 4 joueurs.
@@ -180,8 +212,9 @@ Dans le cadre **🤖 Bots**, en bas de la page :
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 10. Ce que la version 0.1 ne fait pas encore
-- Modifier les dégâts des ennemis, ou reprendre au niveau perdu en mode Survie.
+## 10. Ce que la version 0.1.4 ne fait pas encore
+- Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
+- Changer le nombre d'ennemis, créer de nouveaux niveaux.
 - Combiner deux mods qui remplacent tous les deux le `bigfile`.
 - Ouvrir directement les liens « Mod Manager Download » de Nexus Mods.
-- Créer un personnage (assistant prévu dans une version suivante).
+- Créer un personnage entièrement nouveau, avec son nom et ses coups (pour l'instant : nouvelle apparence d'une tenue).

@@ -25,13 +25,16 @@ public partial class MainWindow : Window
             ["accueil"] = () => new HomePage(),
             ["mods"] = () => new ModsPage(),
             ["joueurs"] = () => new PlayersPage(),
+            ["personnages"] = () => new CharactersPage(),
             ["reglages"] = () => new SettingsPage(),
             ["aide"] = () => new HelpPage(),
         };
         Services.DetectGame();
+        SurvivalMonitor.Start();
         Services.GameChanged += () => { _pages.Clear(); Navigate(CurrentTag ?? "accueil"); };
         NavAccueil.IsChecked = true;
         Title = "SOR4 Mod Studio " + Services.Version;
+        VersionText.Text = "version " + (Sor4.Core.Update.UpdateChecker.ParseVersion(Services.Version)?.ToString() ?? Services.Version);
         Services.Log("SOR4 Mod Studio " + Services.Version);
         Loaded += async (_, _) =>
         {
@@ -128,7 +131,7 @@ public partial class MainWindow : Window
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
         var radio = tag switch
         {
-            "mods" => NavMods, "joueurs" => NavJoueurs, "reglages" => NavReglages, "aide" => NavAide, _ => NavAccueil,
+            "mods" => NavMods, "joueurs" => NavJoueurs, "personnages" => NavPersos, "reglages" => NavReglages, "aide" => NavAide, _ => NavAccueil,
         };
         if (radio.IsChecked != true) radio.IsChecked = true;
     }

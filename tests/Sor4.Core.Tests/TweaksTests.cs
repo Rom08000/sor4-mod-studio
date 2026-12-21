@@ -146,6 +146,44 @@ public class TweaksTests
         Assert.All(chars, c => { Assert.True(c.CanPickupWeapons); Assert.Equal(300.0, c.MaxHealth); Assert.Equal("", c.WeaponReplacement); });
     }
 
+    [SampleFact("bigfile.vanilla.raw")]
+    public void Nourriture_et_solidite_des_armes()
+    {
+        var bf = Samples.Vanilla();
+        var s = new TweakSettings { FoodMultiplier = 2, WeaponDurabilityMultiplier = 3 };
+        var rep = TweakEngine.Apply(bf, s);
+        var back = Bigfile.LoadCompressed(bf.ToCompressed());
+        double Field(string name, string path)
+        {
+            var m = ProtoMessage.Parse(back.Find(PickupTweak.PickupType, "objects/" + name)!.Payload);
+            var f = m.GetPath(path)!;
+            return (int)unchecked((long)f.Varint) / 65536.0;
+        }
+        Assert.Equal(60, Field("pickup_apple", "2.1"));
+        Assert.Equal(200, Field("pickup_chicken", "2.1"));
+        Assert.Equal(450, Field("pickup_lead_pipe", "3.3.1"));
+        Assert.Equal(1, Field("pickup_shuriken", "3.3.1"));          // usage unique : inchangé
+        Assert.Equal(9999, Field("pickup_lead_pipe_invincible", "3.3.1"));
+        Assert.Equal(0, Field("pickup_star", "2.1"));
+        Assert.Contains("objects/pickup_apple", rep.ChangedByTweak["objets"]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PickupTweak(4, 1));
+    }
+
+    [SampleFact("bigfile.vanilla.raw")]
+    public void Degats_et_vie_des_ennemis_sans_toucher_aux_jouables()
+    {
+        var bf = Samples.Vanilla();
+        TweakEngine.Apply(bf, new TweakSettings { EnemyDamageMultiplier = 0.5, EnemyHealthMultiplier = 2 });
+        var back = Bigfile.LoadCompressed(bf.ToCompressed());
+        var galsia = ProtoMessage.Parse(back.Entries.First(e => e.Name.EndsWith("/chrsor4_l0_galsia")).Payload);
+        var jab = galsia.GetAll(99).Select(f => f.AsMessage()!).First(m => System.Text.Encoding.UTF8.GetString(m.Get(1)!.Bytes) == "Jab");
+        Assert.Equal(3, ScaledInt.Read(jab.GetMessage(6)!.GetMessage(1)!));          // 6 → 3
+        Assert.Equal(200.0 * 0 + ScaledInt.Read(ProtoMessage.Parse(Samples.Vanilla().Entries.First(e => e.Name.EndsWith("/chrsor4_l0_galsia")).Payload).GetMessage(9)!) * 2,
+                     ScaledInt.Read(galsia.GetMessage(9)!));
+        Assert.All(CharacterCatalog.Read(back), c => Assert.Equal(100.0, c.MaxHealth)); // jouables intacts
+        Assert.Throws<ArgumentOutOfRangeException>(() => new EnemyTweak(3, 1));
+    }
+
     [Fact]
     public void Reglage_neutre_et_bornes()
     {

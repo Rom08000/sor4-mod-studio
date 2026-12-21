@@ -77,7 +77,7 @@ public sealed class PlayersPage : UserControl, IRefreshable
         _throws = new CheckBox { Content = "🎯 Les bots lancent leurs armes", IsChecked = _bots.WeaponThrows };
         _specials = new CheckBox { Content = "✨ Les bots utilisent leurs attaques spéciales", IsChecked = _bots.UseSpecials };
         var foodLabel = Ui.Muted("");
-        _food = new Slider { Minimum = 0, Maximum = 100, TickFrequency = 5, IsSnapToTickEnabled = true, Value = _bots.FoodLifePercent, Width = 300 };
+        _food = new Slider { HorizontalAlignment = HorizontalAlignment.Left, Minimum = 0, Maximum = 100, TickFrequency = 5, IsSnapToTickEnabled = true, Value = _bots.FoodLifePercent, Width = 300 };
         void Upd() => foodLabel.Text = $"Ils mangent quand leur vie descend sous {_food.Value:0} %";
         _food.ValueChanged += (_, _) => Upd();
         Upd();
@@ -163,7 +163,7 @@ public sealed class PlayersPage : UserControl, IRefreshable
             if (!botsAvailable || s.Number == 1) _bot.ToolTip = s.Number == 1 ? "Le joueur 1 est toujours humain." : "Nécessite le mod Rage Bots.";
             foreach (var c in Roster.All) _char.Items.Add(new ComboBoxItem { Content = c.DisplayName, Tag = c.EntryName });
             _char.SelectedItem = _char.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == s.CharacterEntry) ?? _char.Items[0];
-            _health = new Slider { Minimum = 50, Maximum = 300, TickFrequency = 10, IsSnapToTickEnabled = true, Value = Math.Round(s.HealthMultiplier * 100), Width = 220 };
+            _health = new Slider { HorizontalAlignment = HorizontalAlignment.Left, Minimum = 50, Maximum = 300, TickFrequency = 10, IsSnapToTickEnabled = true, Value = Math.Round(s.HealthMultiplier * 100), Width = 220 };
             _weapons = new CheckBox { Content = "🗡️ Peut ramasser les armes", IsChecked = s.CanPickupWeapons };
             _color.Items.Add(new ComboBoxItem { Content = "Par défaut", Tag = 0 });
             for (int i = 1; i <= 6; i++) _color.Items.Add(new ComboBoxItem { Content = "Couleur " + i, Tag = i });

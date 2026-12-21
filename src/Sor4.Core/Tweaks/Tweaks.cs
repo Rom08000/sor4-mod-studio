@@ -30,11 +30,25 @@ public sealed class TweakSettings
     /// <summary>Multiplicateur de vie propre à un personnage (page Joueurs) ; remplace le multiplicateur global pour lui.</summary>
     public Dictionary<string, double> HealthByCharacter { get; set; } = new();
 
+    /// <summary>Multiplicateur du soin donné par la nourriture (pomme, poulet) : 1 à 3.</summary>
+    public double FoodMultiplier { get; set; } = 1.0;
+
+    /// <summary>Multiplicateur de solidité des armes (coups encaissés avant de casser) : 1 à 5.</summary>
+    public double WeaponDurabilityMultiplier { get; set; } = 1.0;
+
+    /// <summary>Multiplicateur des dégâts des coups des ennemis (0,25 à 2).</summary>
+    public double EnemyDamageMultiplier { get; set; } = 1.0;
+
+    /// <summary>Multiplicateur de la vie des ennemis (0,25 à 3).</summary>
+    public double EnemyHealthMultiplier { get; set; } = 1.0;
+
     public const double MinHealthMultiplier = 0.5;
     public const double MaxHealthMultiplier = 3.0;
 
     public bool IsNeutral => CanPickupWeapons.Count == 0 && !ZanKeepsRealWeapons && Math.Abs(HealthMultiplier - 1.0) < 1e-9
-                             && HealthByCharacter.Values.All(v => Math.Abs(v - 1.0) < 1e-9);
+                             && HealthByCharacter.Values.All(v => Math.Abs(v - 1.0) < 1e-9)
+                             && Math.Abs(FoodMultiplier - 1.0) < 1e-9 && Math.Abs(WeaponDurabilityMultiplier - 1.0) < 1e-9
+                             && Math.Abs(EnemyDamageMultiplier - 1.0) < 1e-9 && Math.Abs(EnemyHealthMultiplier - 1.0) < 1e-9;
 
     public TweakSettings Clone() => new()
     {
@@ -42,6 +56,10 @@ public sealed class TweakSettings
         ZanKeepsRealWeapons = ZanKeepsRealWeapons,
         HealthMultiplier = HealthMultiplier,
         HealthByCharacter = new Dictionary<string, double>(HealthByCharacter),
+        FoodMultiplier = FoodMultiplier,
+        WeaponDurabilityMultiplier = WeaponDurabilityMultiplier,
+        EnemyDamageMultiplier = EnemyDamageMultiplier,
+        EnemyHealthMultiplier = EnemyHealthMultiplier,
     };
 
     /// <summary>Raccourci « Armes pour tous » : coche tous les jouables connus.</summary>
@@ -165,6 +183,102 @@ public sealed class HealthTweak : ITweak
     }
 }
 
+/// <summary>
+/// Objets ramassables (PickupData) : soin de la nourriture (champ 2.1, entrées avec l'effet « fxpickuplife »)
+/// et solidité des armes (champ 3.3.1). Les objets à usage unique (solidité 1) et le tuyau invincible ne changent pas.
+/// </summary>
+public sealed class PickupTweak : ITweak
+{
+    public const string PickupType = "PickupData";
+    private readonly double _food, _durability;
+
+    public PickupTweak(double food, double durability)
+    {
+        if (food < 1 - 1e-9 || food > 3 + 1e-9) throw new ArgumentOutOfRangeException(nameof(food), "Le soin doit être entre 100 % et 300 %.");
+        if (durability < 1 - 1e-9 || durability > 5 + 1e-9) throw new ArgumentOutOfRangeException(nameof(durability), "La solidité doit être entre 100 % et 500 %.");
+        _food = food; _durability = durability;
+    }
+
+    public string Id => "objets";
+    public string DisplayName => "Nourriture et armes";
+
+    public IReadOnlyList<string> Apply(Bigfile bigfile)
+    {
+        var changed = new List<string>();
+        foreach (var e in bigfile.OfType(PickupType))
+        {
+            var msg = ProtoMessage.Parse(e.Payload);
+            if (Math.Abs(_food - 1) > 1e-9 && msg.GetPath("4.1") is { Wire: WireType.LengthDelimited } fx
+                && System.Text.Encoding.UTF8.GetString(fx.Bytes).EndsWith("fxpickuplife") && msg.GetMessage(2) is { } heal)
+            {
+                double v = ScaledInt.Read(heal);
+                if (v > 0) ScaledInt.Write(heal, Math.Round(v * _food));
+            }
+            if (Math.Abs(_durability - 1) > 1e-9 && msg.GetMessage(3)?.GetMessage(3) is { } dur)
+            {
+                double v = ScaledInt.Read(dur);
+                if (v >= 2 && v < 9999) ScaledInt.Write(dur, Math.Min(9998, Math.Round(v * _durability)));
+            }
+            if (!msg.IsModified) continue;
+            e.Payload = msg.ToBytes();
+            changed.Add(e.Name);
+        }
+        return changed;
+    }
+}
+
+/// <summary>
+/// Ennemis (CharacterData sous « _enemies/ ») : dégâts des coups (champ 6.1 de chaque coup 99, même forme que les armes)
+/// et vie max (champ 9.1). Les projectiles (couteaux lancés, balles) ne changent pas.
+/// </summary>
+public sealed class EnemyTweak : ITweak
+{
+    public const int FieldMove = 99, FieldAttack = 6, FieldDamage = 1;
+    private readonly double _damage, _health;
+
+    public EnemyTweak(double damage, double health)
+    {
+        if (damage < 0.25 - 1e-9 || damage > 2 + 1e-9) throw new ArgumentOutOfRangeException(nameof(damage), "Les dégâts des ennemis doivent être entre 25 % et 200 %.");
+        if (health < 0.25 - 1e-9 || health > 3 + 1e-9) throw new ArgumentOutOfRangeException(nameof(health), "La vie des ennemis doit être entre 25 % et 300 %.");
+        _damage = damage; _health = health;
+    }
+
+    public static bool IsEnemy(BigfileEntry e) =>
+        e.TypeName == CharacterCatalog.CharacterType && e.Name.Contains("_enemies/", StringComparison.Ordinal);
+
+    public string Id => "ennemis";
+    public string DisplayName => "Ennemis";
+
+    public IReadOnlyList<string> Apply(Bigfile bigfile)
+    {
+        var changed = new List<string>();
+        foreach (var e in bigfile.Entries.Where(IsEnemy))
+        {
+            var msg = ProtoMessage.Parse(e.Payload);
+            if (Math.Abs(_damage - 1) > 1e-9)
+                foreach (var move in msg.GetAll(FieldMove))
+                {
+                    if (move.Wire != WireType.LengthDelimited || move.AsMessage() is not { } m) continue;
+                    foreach (var atk in m.GetAll(FieldAttack))
+                    {
+                        if (atk.Wire != WireType.LengthDelimited || atk.AsMessage()?.GetMessage(FieldDamage) is not { } dmg) continue;
+                        double v = ScaledInt.Read(dmg);
+                        if (v > 0) ScaledInt.Write(dmg, Math.Max(1, Math.Round(v * _damage)));
+                    }
+                }
+            if (Math.Abs(_health - 1) > 1e-9 && msg.GetMessage(CharacterCatalog.FieldMaxHealth) is { } hp)
+            {
+                double v = ScaledInt.Read(hp);
+                if (v > 0) ScaledInt.Write(hp, Math.Max(1, Math.Round(v * _health)));
+            }
+            if (!msg.IsModified) continue;
+            e.Payload = msg.ToBytes();
+            changed.Add(e.Name);
+        }
+        return changed;
+    }
+}
+
 public sealed record TweakReport(IReadOnlyDictionary<string, IReadOnlyList<string>> ChangedByTweak)
 {
     public int TotalChanges => ChangedByTweak.Values.Sum(v => v.Count);
@@ -180,7 +294,11 @@ public static class TweakEngine
         if (s.ZanKeepsRealWeapons) list.Add(new ZanRealWeaponsTweak());
         if (Math.Abs(s.HealthMultiplier - 1.0) > 1e-9 || s.HealthByCharacter.Values.Any(v => Math.Abs(v - 1.0) > 1e-9))
             list.Add(new HealthTweak(s.HealthMultiplier, s.HealthByCharacter));
-        // Dégâts, Survie : phase 4 (emplacement des niveaux de difficulté non confirmé).
+        if (Math.Abs(s.FoodMultiplier - 1.0) > 1e-9 || Math.Abs(s.WeaponDurabilityMultiplier - 1.0) > 1e-9)
+            list.Add(new PickupTweak(s.FoodMultiplier, s.WeaponDurabilityMultiplier));
+        if (Math.Abs(s.EnemyDamageMultiplier - 1.0) > 1e-9 || Math.Abs(s.EnemyHealthMultiplier - 1.0) > 1e-9)
+            list.Add(new EnemyTweak(s.EnemyDamageMultiplier, s.EnemyHealthMultiplier));
+        // Nombre d'ennemis : demande de modifier les vagues des niveaux (à venir). (emplacement des niveaux de difficulté non confirmé).
         return list;
     }
 

@@ -40,7 +40,7 @@ public static class Services
     {
         var handler = new HttpClientHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 10 };
         var http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(30) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("SOR4ModStudio/0.1.0");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("SOR4ModStudio/" + (Sor4.Core.Update.UpdateChecker.ParseVersion(Version)?.ToString() ?? "0"));
         return http;
     }
 
