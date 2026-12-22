@@ -73,7 +73,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
                 IsChecked = s.ShivaHoldsWeapons, Margin = new Thickness(0, 8, 0, 0),
             };
             weaponsPanel.Children.Add(_shiva);
-            weaponsPanel.Children.Add(Ui.Muted("Essai 2 : son geste de ramassage ne lâche plus l'arme (il garde le geste, sans le lancer). Il peut toujours la lancer avec la touche. Le jeu n'a aucune image de Shiva avec une arme : elle peut flotter près de lui."));
+            weaponsPanel.Children.Add(Ui.Muted("Essai 3 : il ramasse avec le geste ordinaire, comme Axel, au lieu de son geste de lancer. Il peut toujours lancer l'arme avec la touche. Le jeu n'a aucune image de Shiva avec une arme : elle peut flotter près de lui."));
         }
         _root.Children.Add(Ui.Card(weaponsPanel, Ui.Res("Orange")));
 

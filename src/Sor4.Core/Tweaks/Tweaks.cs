@@ -173,6 +173,9 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
         // personnages ramassent avec l'animation « Pickup », sans événement. Shiva a en plus « PickupWeapon » (33 images,
         // à lui seul) dont l'image 20 porte l'événement de lâcher d'arme (champ 24), le même que dans son « WeaponThrow » :
         // c'est le lancer automatique. On retire seulement cet événement ; l'animation et l'effet visuel restent.
+        // Essai 3 (0.1.8) : en 0.1.7, il fait toujours le geste et l'arme tombe à ses pieds. « PickupWeapon » n'est cité
+        // nulle part dans les données : le jeu le cherche par son nom. On le renomme pour que le jeu prenne « Pickup »,
+        // le ramassage ordinaire de Shiva (12 images, sans événement, comme Axel et Roo).
         var sprite = bigfile.Find("AnimatedSpriteData", ShivaSprite);
         if (sprite != null)
         {
@@ -181,6 +184,9 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
             foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()).Where(a => a?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == PickupAnimation))
                 foreach (var frame in anim!.GetAll(3).Select(f => f.AsMessage()))
                     if (frame?.Get(3)?.AsMessage() is { } events) removed += RemoveRelease(events);
+            foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()))
+                if (anim?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == PickupAnimation)
+                { n.Bytes = System.Text.Encoding.UTF8.GetBytes(DisabledPickupAnimation); removed++; }
             if (removed > 0) { sprite.Payload = spr.ToBytes(); changed.Add(sprite.Name); }
         }
         return changed;
@@ -188,6 +194,7 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
 
     public const string ShivaSprite = "animatedsprites/sor4/playables/sprsor4shiva_playable";
     public const string PickupAnimation = "PickupWeapon";
+    public const string DisabledPickupAnimation = "PickupWeaponOff";
     public const int ReleaseEvent = 24;
 
     /// <summary>Retire, dans la liste d'événements d'une image, ceux qui lâchent l'arme (champ 24), à toute profondeur.</summary>

@@ -122,7 +122,12 @@ public class TweaksTests
         // Animation « PickupWeapon » : l'événement de lâcher (24) disparaît de l'image 20, l'effet visuel (26) et le reste restent.
         static ProtoMessage Pick(byte[] payload) => ProtoMessage.Parse(payload).GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "PickupWeapon");
         var pickOld = Pick(before["AnimatedSpriteData|" + ShivaHoldsWeaponsTweak.ShivaSprite]);
-        var pickNew = Pick(bf.Find("AnimatedSpriteData", ShivaHoldsWeaponsTweak.ShivaSprite)!.Payload);
+        var sprNew = ProtoMessage.Parse(bf.Find("AnimatedSpriteData", ShivaHoldsWeaponsTweak.ShivaSprite)!.Payload);
+        var animNames = sprNew.GetAll(1).Select(f => f.AsMessage()!.Get(1)!.String).ToList();
+        Assert.DoesNotContain("PickupWeapon", animNames);   // le jeu doit prendre « Pickup », toujours présent
+        Assert.Contains("Pickup", animNames);
+        Assert.Equal(74, animNames.Count);
+        var pickNew = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "PickupWeaponOff");
         string Hex(ProtoMessage a, int i) => Convert.ToHexString(a.GetAll(3).ElementAt(i).AsMessage()!.ToBytes());
         Assert.Equal(pickOld.GetAll(3).Count(), pickNew.GetAll(3).Count());
         for (int i = 0; i < pickOld.GetAll(3).Count(); i++) if (i != 20) Assert.Equal(Hex(pickOld, i), Hex(pickNew, i));

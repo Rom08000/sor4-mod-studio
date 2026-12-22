@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.8] - 2026-12-22
+
+### Modifié
+- **🧪 Essai Shiva (SOR4), 3e tentative** : en 0.1.7, Shiva faisait toujours son geste de lancer et l'arme tombait à ses pieds (constaté en partie le 22/12). Ce geste, « PickupWeapon », n'est cité nulle part dans les données : le jeu le cherche par son nom. La case le renomme, pour que le jeu utilise le ramassage ordinaire de Shiva (« Pickup », le même type de geste qu'Axel ou Roo). Réglages réécrits automatiquement au démarrage. **Non vérifié en partie.**
+
 ## [0.1.7] - 2026-12-22
 
 ### Modifié
