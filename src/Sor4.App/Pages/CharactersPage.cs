@@ -26,7 +26,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
     private Image? _before, _after;
     private Slider? _tolerance;
     private ColorPicker? _picker;
-    private WrapPanel? _chips, _partsPanel;
+    private WrapPanel? _chips, _partsPanel, _shortcuts;
     private TextBlock? _rulesText, _currentName;
     private Border? _swatch;
 
@@ -70,6 +70,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         _before.MouseLeftButtonUp += (_, e) => PickAt(e.GetPosition(_before));
         _chips = new WrapPanel();
         _partsPanel = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
+        _shortcuts = new WrapPanel { Margin = new Thickness(0, 2, 0, 6) };
         _currentName = Ui.Text("", 14, FontWeights.Bold);
         _swatch = new Border { Width = 36, Height = 24, CornerRadius = new CornerRadius(6), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         _tolerance = HSlider(0, 3, CharacterLook.DefaultSpread);
@@ -80,7 +81,8 @@ public sealed class CharactersPage : UserControl, IRefreshable
         _rulesText = Ui.Muted("");
         _root.Children.Add(Ui.Card(Ui.Stack(
             Ui.Sub("2️⃣ Nouvelles couleurs"),
-            Ui.Text("① Cliquez sur une partie du personnage dans l'image « Avant » : cheveux, veste, pantalon, gants, peau…", 14),
+            Ui.Text("① Choisissez une partie : un raccourci ci-dessous, ou un clic directement sur le personnage dans l'image « Avant » (gants, ceinture, détail…).", 14),
+            _shortcuts,
             Ui.Text("② Choisissez sa nouvelle couleur dans la palette.   ③ Cliquez sur une autre partie : la précédente est gardée.", 14),
             Ui.Muted("La partie choisie reste en couleur dans « Avant », le reste pâlit : c'est exactement ce qui va changer. Les ombres et les reflets sont gardés. " +
                      "Les parties qui ont la même couleur changent ensemble, car le jeu réutilise ses couleurs sur toutes les images du personnage. " +
@@ -131,6 +133,8 @@ public sealed class CharactersPage : UserControl, IRefreshable
         string name = CharacterLook.PreviewName(_index, shown.Folder);
         _preview = await Task.Run(() => CharacterLook.ReadImage(studio.Game.DataDir, name));
         _before!.Source = _preview == null ? null : ToBitmap(_preview);
+        var preview = _preview;
+        BuildShortcuts(preview == null ? new Dictionary<string, Zone>() : await Task.Run(() => CharacterLook.BodyParts(preview)));
         _chips!.Children.Clear();
         if (_preview != null)
             foreach (var (hue, _) in CharacterLook.DominantHues(_preview).Take(6))
@@ -151,6 +155,36 @@ public sealed class CharactersPage : UserControl, IRefreshable
                 _chips.Children.Add(chip);
             }
         UpdateAfter();
+    }
+
+    private static readonly Dictionary<string, string> ShortcutIcons = new()
+    { ["Cheveux"] = "💇", ["Peau"] = "✋", ["Haut"] = "👕", ["Bas"] = "👖", ["Chaussures"] = "👟" };
+
+    /// <summary>Raccourcis Cheveux / Peau / Haut / Bas / Chaussures, repérés automatiquement sur l'aperçu.</summary>
+    private void BuildShortcuts(IReadOnlyDictionary<string, Zone> found)
+    {
+        _shortcuts!.Children.Clear();
+        foreach (var cat in CharacterLook.BodyCategories)
+        {
+            found.TryGetValue(cat, out var zone);
+            var label = new StackPanel { Orientation = Orientation.Horizontal };
+            label.Children.Add(new TextBlock { Text = ShortcutIcons[cat] + " " + cat, FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
+            if (zone?.Rule.Average is { } avg)
+                label.Children.Add(new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Margin = new Thickness(8, 0, 0, 0),
+                                                Background = new SolidColorBrush(ColorPicker.ToWpf(avg)), BorderBrush = Brushes.White, BorderThickness = new Thickness(1) });
+            var b = new Button
+            {
+                Content = label, Margin = new Thickness(0, 4, 8, 4), Padding = new Thickness(12, 6, 12, 6), Cursor = System.Windows.Input.Cursors.Hand,
+                IsEnabled = zone != null,
+                ToolTip = zone == null ? "Pas trouvé sur ce personnage : cliquez directement sur la partie dans « Avant »"
+                        : zone.Rule.Name!.Contains('+') ? $"{zone.Rule.Name} : ces parties ont les mêmes couleurs dans le jeu, elles changent ensemble"
+                        : zone.Rule.Name!.Contains("partagé") ? $"{zone.Rule.Name} : cette couleur sert aussi ailleurs sur le personnage, qui changera avec"
+                        : $"Recolorer : {zone.Rule.Name}",
+            };
+            System.Windows.Automation.AutomationProperties.SetName(b, "Raccourci " + cat);
+            if (zone != null) b.Click += (_, _) => AddOrSelect(zone.Rule);
+            _shortcuts.Children.Add(b);
+        }
     }
 
     /// <summary>Les parties dont la couleur a changé, prêtes à appliquer (dans l'ordre : la dernière choisie l'emporte en cas de recouvrement).</summary>

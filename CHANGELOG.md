@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.19] - 2026-12-23
+
+### Ajouté
+- **Personnages : raccourcis de parties** 💇 Cheveux, ✋ Peau, 👕 Haut, 👖 Bas, 👟 Chaussures, repérés automatiquement sur l'aperçu, avec la couleur actuelle de chaque partie. Le clic direct sur le personnage reste disponible pour les détails (gants, ceinture…). Quand plusieurs parties partagent les mêmes couleurs dans le jeu, le raccourci l'indique (« Bas + Chaussures »).
+
+### Modifié
+- Dans l'image « Avant », le reste du personnage devient aussi transparent : une partie noire ou grise choisie se distingue mieux.
+
 ## [0.1.18] - 2026-12-22
 
 ### Ajouté

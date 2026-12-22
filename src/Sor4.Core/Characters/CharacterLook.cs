@@ -233,34 +233,212 @@ public static class CharacterLook
     /// </summary>
     public static Zone? ZoneAt(RgbaImage image, int x, int y)
     {
-        var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
-        int W = src.Width, H = src.Height;
-        if (x < 0 || y < 0 || x >= W || y >= H) return null;
-        var p = src.Pixels;
-        (double H, double S, double V)? At(int k)
+        var seg = new Segmentation(image);
+        int seed = seg.SeedNear(x, y);
+        return seed < 0 ? null : seg.Grow(seed).Zone;
+    }
+
+    /// <summary>Raccourcis de la page Personnages : les grandes parties du corps reconnues automatiquement.</summary>
+    public static readonly string[] BodyCategories = { "Cheveux", "Peau", "Haut", "Bas", "Chaussures" };
+
+    /// <summary>
+    /// Repère automatiquement les grandes parties du personnage (cheveux, peau, haut, bas, chaussures) sur une image :
+    /// l'image est découpée en parties comme pour un clic, puis chaque catégorie prend la plus grande partie qui lui ressemble
+    /// (position dans la silhouette, couleur de peau). Une catégorie absente (crâne rasé, pieds nus…) n'est pas renvoyée.
+    /// </summary>
+    public static IReadOnlyDictionary<string, Zone> BodyParts(RgbaImage image)
+    {
+        var seg = new Segmentation(image);
+        var result = new Dictionary<string, Zone>();
+        if (seg.Opaque == 0) return result;
+        // Découpe en parties : de la plus grande tache à la plus petite, chaque tache pas encore prise lance une partie.
+        var taken = new bool[seg.Comps.Count];
+        var parts = new List<Grown>();
+        foreach (int c in Enumerable.Range(0, seg.Comps.Count).OrderByDescending(c => seg.Comps[c].N))
         {
-            int i = k * 4; if (p[i + 3] < 64) return null;
+            if (taken[c] || seg.Comps[c].N < Math.Max(8, seg.Opaque / 400)) continue;
+            var g = seg.Grow(seg.FirstPixel[c]);
+            foreach (int k in g.Comps) taken[k] = true;
+            parts.Add(g);
+        }
+        // Les parties de mêmes couleurs (deux bras séparés par le t-shirt, par exemple) forment un seul groupe :
+        // le recoloriage les change ensemble de toute façon.
+        var groups = new List<List<Grown>>();
+        foreach (var g in parts)
+        {
+            var home = groups.FirstOrDefault(gr => gr.Any(o => Jaccard(o.Zone.Rule.RegionBins!, g.Zone.Rule.RegionBins!) >= 0.35 && o.Zone.Rule.Grey == g.Zone.Rule.Grey));
+            if (home != null) home.Add(g); else groups.Add(new() { g });
+        }
+        double top = seg.Top, h = Math.Max(1, seg.Bottom - seg.Top);
+        var info = groups.Select(gr =>
+        {
+            var bins = new HashSet<int>(gr.SelectMany(g => g.Zone.Rule.RegionBins!));
+            var hist = new double[20];
+            foreach (var g in gr) for (int b = 0; b < 20; b++) hist[b] += g.Rows[b];
+            var first = gr.OrderByDescending(g => g.Zone.Pixels).First().Zone;
+            var rule = first.Rule with { RegionBins = bins, Bins = Expand(bins, DefaultSpread) };
+            rule = rule with { Average = AverageColor(seg.Src, rule) };
+            rule = rule with { Target = rule.Average };
+            return (Zone: new Zone(rule, gr.Sum(g => g.Zone.Pixels)), Hist: hist);
+        }).ToList();
+        static bool SkinLike(Hsv c) => c.H >= 5 && c.H <= 45 && c.S >= 0.2 && c.S <= 0.88 && c.V >= 0.25;
+        // Deuxième passe : groupes de même matière (couleurs moyennes presque égales, ex. deux moitiés d'un débardeur),
+        // et tons d'une même peau (teinte voisine, clarté voisine : côté éclairé et côté ombré d'un bras).
+        static bool SameMaterial(Zone a, Zone b)
+        {
+            if (a.Rule.Grey != b.Rule.Grey) return false;
+            Hsv x = a.Rule.Average!.Value, y = b.Rule.Average!.Value;
+            if (a.Rule.Grey) return Math.Abs(x.V - y.V) <= 0.08;
+            double dh = Math.Abs(((x.H - y.H) % 360 + 540) % 360 - 180);
+            if (dh <= 8 && Math.Abs(x.S - y.S) <= 0.1 && Math.Abs(x.V - y.V) <= 0.1) return true;
+            return SkinLike(x) && SkinLike(y) && x.S <= 0.85 && y.S <= 0.85 && dh <= 15 && Math.Abs(x.S - y.S) <= 0.15 && Math.Abs(x.V - y.V) <= 0.2;
+        }
+        for (bool merged = true; merged;)
+        {
+            merged = false;
+            for (int i = 0; i < info.Count && !merged; i++)
+                for (int j = i + 1; j < info.Count && !merged; j++)
+                {
+                    if (!SameMaterial(info[i].Zone, info[j].Zone)) continue;
+                    var bins = new HashSet<int>(info[i].Zone.Rule.RegionBins!); bins.UnionWith(info[j].Zone.Rule.RegionBins!);
+                    var rule = info[i].Zone.Rule with { RegionBins = bins, Bins = Expand(bins, DefaultSpread) };
+                    rule = rule with { Average = AverageColor(seg.Src, rule) }; rule = rule with { Target = rule.Average };
+                    info[i] = (new Zone(rule, info[i].Zone.Pixels + info[j].Zone.Pixels), info[i].Hist.Zip(info[j].Hist, (u, v) => u + v).ToArray());
+                    info.RemoveAt(j); merged = true;
+                }
+        }
+        double In((Zone Zone, double[] Hist) g, double a, double b) =>
+            Enumerable.Range(0, 20).Where(k => (k + 0.5) / 20 >= a && (k + 0.5) / 20 <= b).Sum(k => g.Hist[k]);
+        var used = new HashSet<int>();
+        void Put(string cat, int gi, bool shared)
+        {
+            var z = info[gi].Zone; var avg = z.Rule.Average ?? new Hsv(0, 0, 0.5);
+            string color = z.Rule.Grey ? (avg.V < 0.3 ? "noir" : avg.V > 0.8 ? "blanc" : "gris") : ColorName(avg).ToLowerInvariant();
+            result[cat] = z with { Rule = z.Rule with { Name = shared ? $"{cat} ({color}, partagé)" : $"{cat} ({color})" } };
+            used.Add(gi);
+        }
+        // Peau : partie chaude (teinte rouge-orange) la plus présente juste sous le haut de la tête (visage, cou, épaules).
+        // Les cheveux sont repérés d'abord pour ne pas les prendre pour un visage.
+        int Best(string cat, double a, double b, double min, Func<int, bool> ok)
+        {
+            int best = Enumerable.Range(0, info.Count).Where(g => ok(g) && In(info[g], a, b) >= seg.Opaque * min)
+                .OrderByDescending(g => In(info[g], a, b)).DefaultIfEmpty(-1).First();
+            if (best < 0) return -1;
+            // Une partie libre et surtout dans la bande, si elle pèse au moins le quart de la meilleure (sinon : petit accessoire).
+            int free = Enumerable.Range(0, info.Count).Where(g => ok(g) && !used.Contains(g) && In(info[g], a, b) > 0.5 * info[g].Zone.Pixels
+                                                                && In(info[g], a, b) >= 0.25 * In(info[best], a, b) && In(info[g], a, b) >= seg.Opaque * min)
+                .OrderByDescending(g => In(info[g], a, b) * In(info[g], a, b) / info[g].Zone.Pixels).DefaultIfEmpty(-1).First();
+            int pick = free >= 0 ? free : best;
+            Put(cat, pick, free < 0 && (used.Contains(best) || In(info[best], a, b) < 0.5 * info[best].Zone.Pixels));
+            return pick;
+        }
+        bool Warm(int g) { var c = info[g].Zone.Rule.Average!.Value; return !info[g].Zone.Rule.Grey && (c.H <= 45 || c.H >= 350) && c.S >= 0.2 && c.V >= 0.25; }
+        // Cheveux : la partie la plus présente tout en haut de la silhouette (le front, lui, vient juste en dessous).
+        int hair = Enumerable.Range(0, info.Count).Where(g => In(info[g], 0, 0.14) >= seg.Opaque * 0.004)
+            .OrderByDescending(g => In(info[g], 0, 0.05)).ThenByDescending(g => In(info[g], 0, 0.14)).DefaultIfEmpty(-1).First();
+        if (hair >= 0) Put("Cheveux", hair, In(info[hair], 0, 0.2) < 0.5 * info[hair].Zone.Pixels);
+        int skin = -1;
+        {
+            var cand = Enumerable.Range(0, info.Count).Where(g => g != hair && Warm(g) && info[g].Zone.Pixels >= seg.Opaque * 0.02 && In(info[g], 0.06, 0.3) > 0)
+                .OrderByDescending(g => In(info[g], 0.06, 0.3) + 0.3 * In(info[g], 0.3, 0.6)).DefaultIfEmpty(-1).First();
+            if (cand >= 0) { Put("Peau", cand, false); skin = cand; }
+        }
+        Best("Chaussures", 0.9, 1.0, 0.003, g => g != skin);
+        Best("Bas", 0.55, 0.88, 0.02, g => g != skin);
+        Best("Haut", 0.18, 0.5, 0.02, g => g != skin);
+        // Plusieurs catégories sur les mêmes couleurs (vieux personnages à palette, tenue d'une seule couleur) : elles changent
+        // forcément ensemble, on le dit dans le nom (« Cheveux + Bas (noir) »).
+        foreach (var same in result.GroupBy(kv => kv.Value.Rule.RegionBins).Where(g => g.Count() > 1).ToList())
+        {
+            var cats = same.Select(kv => kv.Key).OrderBy(c => Array.IndexOf(BodyCategories, c)).ToList();
+            string color = same.First().Value.Rule.Name!; color = color[(color.IndexOf('(') + 1)..].Split(',', ')')[0];
+            foreach (var c in cats) result[c] = result[c] with { Rule = result[c].Rule with { Name = $"{string.Join(" + ", cats)} ({color})" } };
+        }
+        return result;
+    }
+
+    private static double Jaccard(IReadOnlySet<int> a, IReadOnlySet<int> b) { int i = a.Count(b.Contains); return i / (double)Math.Max(1, a.Count + b.Count - i); }
+
+    private sealed record Grown(Zone Zone, HashSet<int> Comps, double MinY, double CenterY, double[] Rows);
+
+    /// <summary>Découpage d'une image en aplats (pixels voisins de couleur presque identique) et leurs frontières.</summary>
+    private sealed class Segmentation
+    {
+        public readonly RgbaImage Src; public readonly int W, H;
+        public readonly int[] Label;
+        public readonly List<(double Sx, double Sy, double S, double V, int N, double Y, bool Grey)> Comps = new();
+        public readonly List<int> FirstPixel = new();
+        public readonly Dictionary<int, List<(int Other, int Count)>> Adj = new();
+        /// <summary>Longueur de frontière de chaque aplat avec ses voisins : tous, ou sans les tons presque noirs (contours épais).</summary>
+        public readonly int[] BorderAll, BorderNoDark;
+        public readonly int Opaque, Top, Bottom;
+
+        public Segmentation(RgbaImage image)
+        {
+            Src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
+            W = Src.Width; H = Src.Height;
+            Label = new int[W * H]; Array.Fill(Label, -1);
+            int top = H, bottom = -1;
+            for (int k = 0; k < W * H; k++)
+                if (Src.Pixels[k * 4 + 3] >= 64) { Opaque++; top = Math.Min(top, k / W); bottom = Math.Max(bottom, k / W); }
+            Top = top; Bottom = bottom;
+            var stack = new Stack<int>();
+            for (int k0 = 0; k0 < W * H; k0++)
+            {
+                if (Label[k0] >= 0 || At(k0) is null) continue;
+                int id = Comps.Count; double sx = 0, sy = 0, ss = 0, sv = 0, syy = 0; int n = 0;
+                Label[k0] = id; stack.Push(k0); FirstPixel.Add(k0);
+                bool g0 = At(k0)!.Value.S < MinColorSaturation;
+                while (stack.Count > 0)
+                {
+                    int k = stack.Pop(); var c = At(k)!.Value;
+                    sx += Math.Cos(c.H * Math.PI / 180) * c.S; sy += Math.Sin(c.H * Math.PI / 180) * c.S; ss += c.S; sv += c.V; syy += k / W; n++;
+                    int kx = k % W, ky = k / W;
+                    foreach (var (nx, ny) in new[] { (kx + 1, ky), (kx - 1, ky), (kx, ky + 1), (kx, ky - 1) })
+                    {
+                        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                        int m = ny * W + nx;
+                        if (Label[m] >= 0 || At(m) is not { } mc || !Step(c, mc)) continue;
+                        Label[m] = id; stack.Push(m);
+                    }
+                }
+                Comps.Add((sx, sy, ss / n, sv / n, n, syy, g0));
+            }
+            var touch = new Dictionary<(int, int), int>();
+            BorderAll = new int[Comps.Count]; BorderNoDark = new int[Comps.Count];
+            for (int k = 0; k < W * H; k++)
+            {
+                int a = Label[k]; if (a < 0) continue;
+                int kx = k % W, ky = k / W;
+                foreach (var (nx, ny) in new[] { (kx + 1, ky), (kx, ky + 1) })
+                {
+                    if (nx >= W || ny >= H) continue;
+                    int b = Label[ny * W + nx];
+                    if (b < 0 || b == a) continue;
+                    var key = a < b ? (a, b) : (b, a);
+                    touch[key] = touch.GetValueOrDefault(key) + 1;
+                    BorderAll[a]++; BorderAll[b]++;
+                    if (Comps[b].V >= 0.2) BorderNoDark[a]++;
+                    if (Comps[a].V >= 0.2) BorderNoDark[b]++;
+                }
+            }
+            foreach (var ((a, b), c) in touch)
+            {
+                (Adj.TryGetValue(a, out var la) ? la : Adj[a] = new()).Add((b, c));
+                (Adj.TryGetValue(b, out var lb) ? lb : Adj[b] = new()).Add((a, c));
+            }
+        }
+
+        public (double H, double S, double V)? At(int k)
+        {
+            var p = Src.Pixels; int i = k * 4; if (p[i + 3] < 64) return null;
             RgbToHsv(p[i], p[i + 1], p[i + 2], out var h, out var s, out var v);
             return v < 0.06 ? null : (h, s, v);
         }
-        // Clic de justesse sur un contour : pixel utilisable le plus proche (rayon 4).
-        int seed = -1;
-        for (int r = 0; r <= 4 && seed < 0; r++)
-            for (int dy = -r; dy <= r && seed < 0; dy++)
-                for (int dx = -r; dx <= r && seed < 0; dx++)
-                {
-                    int xx = x + dx, yy = y + dy;
-                    if (xx >= 0 && yy >= 0 && xx < W && yy < H && At(yy * W + xx) != null) seed = yy * W + xx;
-                }
-        if (seed < 0) return null;
-        var s0 = At(seed)!.Value;
-        bool grey = s0.S < MinColorSaturation;
-        static double HueGap(double a, double b) => Math.Abs(((a - b) % 360 + 540) % 360 - 180);
-        // 1) Aplats : pixels voisins de couleur presque identique (variation douce).
-        var label = new int[W * H]; Array.Fill(label, -1);
-        var comps = new List<(double Sx, double Sy, double S, double V, int N, double Y, bool Grey)>();
-        var stack = new Stack<int>();
-        bool Step((double H, double S, double V) a, (double H, double S, double V) b)
+
+        private static double HueGap(double a, double b) => Math.Abs(((a - b) % 360 + 540) % 360 - 180);
+
+        private static bool Step((double H, double S, double V) a, (double H, double S, double V) b)
         {
             bool ga = a.S < MinColorSaturation, gb = b.S < MinColorSaturation;
             if (ga != gb) return false;
@@ -268,89 +446,71 @@ public static class CharacterLook
             double dark = 1 - Math.Min(1, Math.Max(a.S * a.V, b.S * b.V) / 0.3);    // tons très foncés : teinte peu fiable
             return HueGap(a.H, b.H) <= 7 + 30 * dark && Math.Abs(a.S - b.S) <= 0.12 + 0.3 * dark && Math.Abs(a.V - b.V) <= 0.12;
         }
-        for (int k0 = 0; k0 < W * H; k0++)
+
+        /// <summary>Clic de justesse sur un contour : pixel utilisable le plus proche (rayon 4), ou -1.</summary>
+        public int SeedNear(int x, int y)
         {
-            if (label[k0] >= 0 || At(k0) is null) continue;
-            int id = comps.Count; double sx = 0, sy = 0, ss = 0, sv = 0, syy = 0; int n = 0;
-            label[k0] = id; stack.Push(k0);
-            bool g0 = At(k0)!.Value.S < MinColorSaturation;
-            while (stack.Count > 0)
+            if (x < 0 || y < 0 || x >= W || y >= H) return -1;
+            for (int r = 0; r <= 4; r++)
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        int xx = x + dx, yy = y + dy;
+                        if (xx >= 0 && yy >= 0 && xx < W && yy < H && Label[yy * W + xx] >= 0) return yy * W + xx;
+                    }
+            return -1;
+        }
+
+        private double Hue(int c) => (Math.Atan2(Comps[c].Sy, Comps[c].Sx) * 180 / Math.PI + 360) % 360;
+
+        /// <summary>
+        /// La partie : l'aplat de départ, puis les aplats voisins de la même famille (ombres et reflets d'une même pièce).
+        /// Un voisin entre s'il est de teinte proche, d'un ton voisin de l'aplat qu'il touche, et surtout bordé par la partie
+        /// (une autre pièce, elle, touche surtout autre chose).
+        /// </summary>
+        public Grown Grow(int seed)
+        {
+            int start = Label[seed];
+            bool grey = Comps[start].Grey;
+            // Partie claire : les tons presque noirs voisins (contours épais, vêtements noirs) comptent comme un contour.
+            double darkCut = Comps[start].V >= 0.3 ? 0.2 : 0;
+            var border = darkCut > 0 ? BorderNoDark : BorderAll;
+            var inPart = new HashSet<int> { start };
+            double baseHue = Hue(start), baseS = Comps[start].S;
+            bool changed = true;
+            for (int round = 0; changed && round < 40; round++)
             {
-                int k = stack.Pop(); var c = At(k)!.Value;
-                sx += Math.Cos(c.H * Math.PI / 180) * c.S; sy += Math.Sin(c.H * Math.PI / 180) * c.S; ss += c.S; sv += c.V; syy += k / W; n++;
-                int kx = k % W, ky = k / W;
-                foreach (var (nx, ny) in new[] { (kx + 1, ky), (kx - 1, ky), (kx, ky + 1), (kx, ky - 1) })
-                {
-                    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-                    int m = ny * W + nx;
-                    if (label[m] >= 0 || At(m) is not { } mc || !Step(c, mc)) continue;
-                    label[m] = id; stack.Push(m);
-                }
+                changed = false;
+                foreach (int c in inPart.ToList())
+                    foreach (var (o, _) in Adj.GetValueOrDefault(c) ?? new())
+                    {
+                        if (inPart.Contains(o) || Comps[o].Grey != grey) continue;
+                        if (Math.Abs(Comps[o].V - Comps[c].V) > 0.45) continue;                // rampe d'ombre : jusqu'à près d'un demi-ton d'écart (pixel art)
+                        // Les ombres d'une rampe sont souvent plus saturées que le ton clair : plus de marge en saturation vers le foncé.
+                        if (!grey && (HueGap(Hue(o), baseHue) > 22 || Math.Abs(Comps[o].S - baseS) > 0.4 + 0.4 * Math.Max(0, Comps[start].V - Comps[o].V))) continue;
+                        if (grey && Math.Abs(Comps[o].V - Comps[start].V) > 0.4) continue;
+                        int withPart = Adj[o].Where(t => inPart.Contains(t.Other) && Comps[t.Other].V >= darkCut).Sum(t => t.Count);
+                        if (withPart == 0) continue;
+                        if (withPart * 3 < border[o] && Comps[o].N > 6) continue;          // bordé surtout par autre chose : autre pièce
+                        inPart.Add(o); changed = true;
+                    }
             }
-            comps.Add((sx, sy, ss / n, sv / n, n, syy, g0));
-        }
-        // Partie claire cliquée : les tons presque noirs voisins (contours épais, vêtements noirs) comptent comme un contour.
-        double darkCut = comps[label[seed]].V >= 0.3 ? 0.2 : 0;
-        // 2) Frontières entre aplats (nombre de pixels de contact) et frontières avec le contour ou le fond.
-        var touch = new Dictionary<(int, int), int>(); var border = new int[comps.Count];
-        for (int k = 0; k < W * H; k++)
-        {
-            int a = label[k]; if (a < 0) continue;
-            int kx = k % W, ky = k / W;
-            foreach (var (nx, ny) in new[] { (kx + 1, ky), (kx, ky + 1) })
+            var bins = new HashSet<int>(); int count = 0; double sumY = 0, sxh = 0, syh = 0; int minY = H;
+            var rows = new double[20]; double span = Math.Max(1, Bottom - Top);
+            for (int k = 0; k < W * H; k++)
             {
-                if (nx >= W || ny >= H) continue;
-                int b = label[ny * W + nx];
-                if (b < 0 || b == a) continue;
-                var key = a < b ? (a, b) : (b, a);
-                touch[key] = touch.GetValueOrDefault(key) + 1;
-                                if (comps[b].V >= darkCut) border[a]++;
-                if (comps[a].V >= darkCut) border[b]++;
+                if (Label[k] < 0 || !inPart.Contains(Label[k])) continue;
+                var c = At(k)!.Value; count++; bins.Add(Bin(c.H, c.S, c.V)); sumY += k / W; minY = Math.Min(minY, k / W);
+                rows[Math.Clamp((int)((k / W - Top) / span * 20), 0, 19)]++;
+                sxh += Math.Cos(c.H * Math.PI / 180); syh += Math.Sin(c.H * Math.PI / 180);
             }
+            double hue = grey ? 0 : (Math.Atan2(syh, sxh) * 180 / Math.PI + 360) % 360;      // teinte moyenne (moyenne circulaire)
+            var rule = new RecolorRule(hue, hue, DefaultSpread) { Grey = grey, RegionBins = bins, Bins = Expand(bins, DefaultSpread) };
+            var avg = AverageColor(Src, rule);
+            string name = grey ? (avg.V < 0.3 ? "Noir" : avg.V > 0.8 ? "Blanc" : "Gris") : ColorName(avg);
+            double cy = sumY / count;
+            return new Grown(new Zone(rule with { Average = avg, Target = avg, Name = $"{name}, {Where(cy / H)}" }, count), inPart, minY, cy, rows);
         }
-        var adj = new Dictionary<int, List<(int Other, int Count)>>();
-        foreach (var ((a, b), c) in touch) { (adj.TryGetValue(a, out var la) ? la : adj[a] = new()).Add((b, c)); (adj.TryGetValue(b, out var lb) ? lb : adj[b] = new()).Add((a, c)); }
-        double Hue(int c) => (Math.Atan2(comps[c].Sy, comps[c].Sx) * 180 / Math.PI + 360) % 360;
-        // 3) La partie : l'aplat cliqué, puis les aplats voisins de la même famille (ombres et reflets d'une même pièce).
-        //    Un voisin entre s'il est de teinte proche, d'un ton voisin de l'aplat qu'il touche, et surtout bordé par la partie
-        //    (une autre pièce, elle, touche surtout autre chose).
-        int start = label[seed];
-        var inPart = new HashSet<int> { start };
-        double baseHue = Hue(start), baseS = comps[start].S;
-        bool changed = true;
-        for (int round = 0; changed && round < 40; round++)
-        {
-            changed = false;
-            foreach (int c in inPart.ToList())
-                foreach (var (o, _) in adj.GetValueOrDefault(c) ?? new())
-                {
-                    if (inPart.Contains(o) || comps[o].Grey != grey) continue;
-                    if (Math.Abs(comps[o].V - comps[c].V) > 0.45) continue;                // rampe d'ombre : jusqu'à près d'un demi-ton d'écart (pixel art)
-                    // Les ombres d'une rampe sont souvent plus saturées que le ton clair : plus de marge en saturation vers le foncé.
-                    if (!grey && (HueGap(Hue(o), baseHue) > 22 || Math.Abs(comps[o].S - baseS) > 0.4 + 0.4 * Math.Max(0, comps[start].V - comps[o].V))) continue;
-                    if (grey && Math.Abs(comps[o].V - comps[start].V) > 0.4) continue;
-                    int withPart = adj[o].Where(t => inPart.Contains(t.Other) && comps[t.Other].V >= darkCut).Sum(t => t.Count);
-                    if (withPart == 0) continue;
-                    if (withPart * 3 < border[o] && comps[o].N > 6) continue;          // bordé surtout par autre chose : autre pièce
-                    inPart.Add(o); changed = true;
-                }
-        }
-        var bins = new HashSet<int>(); var region = new List<(double H, double S, double V)>(); double sumY = 0;
-        for (int k = 0; k < W * H; k++)
-        {
-            if (label[k] < 0 || !inPart.Contains(label[k])) continue;
-            var c = At(k)!.Value; region.Add(c); bins.Add(Bin(c.H, c.S, c.V)); sumY += k / W;
-        }
-        double hue = grey ? 0 : s0.H;
-        if (!grey)
-        {   // teinte moyenne de la partie (moyenne circulaire)
-            double sx = region.Sum(c => Math.Cos(c.H * Math.PI / 180)), sy = region.Sum(c => Math.Sin(c.H * Math.PI / 180));
-            hue = (Math.Atan2(sy, sx) * 180 / Math.PI + 360) % 360;
-        }
-        var rule = new RecolorRule(hue, hue, DefaultSpread) { Grey = grey, RegionBins = bins, Bins = Expand(bins, DefaultSpread) };
-        var avg = AverageColor(src, rule);
-        string name = grey ? (avg.V < 0.3 ? "Noir" : avg.V > 0.8 ? "Blanc" : "Gris") : ColorName(avg);
-        return new Zone(rule with { Average = avg, Target = avg, Name = $"{name}, {Where(sumY / region.Count / H)}" }, region.Count);
     }
 
     private static string Where(double cy) => cy < 0.3 ? "en haut" : cy < 0.55 ? "au milieu" : "en bas";
@@ -428,6 +588,7 @@ public static class CharacterLook
             byte g = (byte)((px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10);
             byte faded = (byte)(g / 2 + 110);
             px[i] = (byte)(px[i] * w + faded * (1 - w)); px[i + 1] = (byte)(px[i + 1] * w + faded * (1 - w)); px[i + 2] = (byte)(px[i + 2] * w + faded * (1 - w));
+            px[i + 3] = (byte)(px[i + 3] * (0.3 + 0.7 * w));       // le reste devient aussi transparent : une partie noire ou grise reste visible
         }
         return new RgbaImage(src.Width, src.Height, px, premultiplied: false);
     }
