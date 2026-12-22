@@ -142,6 +142,7 @@ public sealed class SurvivalResumeEngine
             _lastContinues = Array.Empty<int>();
             _lastLife = Array.Empty<int>();
             _respawnUntil = Array.Empty<DateTime>();
+            _lastFrame = main.Frames;   // sinon la même nouvelle partie serait redétectée à chaque passage
         }
         _lastFrame = Math.Max(_lastFrame, main.Frames);
         if (main.GameOver || main.Frames < 60) return events;

@@ -5,6 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.6] - 2026-12-22
+
+### Corrigé
+- **Mise à jour en boucle** : la 0.1.5 publiée se présentait encore comme « 0.1.4 ». Après la mise à jour, l'appli proposait donc de nouveau la 0.1.5, sans fin. Le numéro affiché vient maintenant d'un seul endroit.
+- **Reprise en Survie** : après une première partie, l'appli pouvait croire qu'une nouvelle partie commençait plusieurs fois par seconde, et ne plus faire revenir le personnage dans cette partie. Corrigé, avec un test reproduisant le relevé du 22/12.
+
 ## [0.1.5] - 2026-12-21
 
 ### Ajouté

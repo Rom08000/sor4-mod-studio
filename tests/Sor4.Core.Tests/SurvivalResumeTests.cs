@@ -122,6 +122,27 @@ public class SurvivalResumeTests
     }
 
     [Fact]
+    public void Nouvelle_Partie_Detectee_Une_Seule_Fois_Puis_Reprise_Possible()
+    {
+        // Relevé du 22/12 : compteur 2614 -> 2168 sans repartir de zéro ; la partie était redétectée 3 fois par seconde.
+        var m = Game(0, 0, frames: 2614);
+        var e = Engine(m, lives: 2);
+        int nouvelles = 0;
+        e.Diag = d => { if (d.StartsWith("nouvelle partie")) nouvelles++; };
+        e.Tick();
+        m.I32(Gs + 64, 2168); SetPlayer(m, 0, 0, 100 << 16, 0);
+        for (int i = 0; i < 5; i++) { m.I32(Gs + 64, 2168 + i * 10); e.Tick(); }
+        Assert.Equal(1, nouvelles);
+        Assert.Equal(2, Continues(m));
+        // Mort dans cette nouvelle partie : la reprise doit toujours jouer.
+        SetPlayer(m, 0, 1, -5 << 16, 0); m.I32(Gs + 64, 2400);
+        var ev = e.Tick().ToList();
+        SetPlayer(m, 0, 1, 100 << 16, 0); m.I32(Gs + 64, 2500);
+        ev.AddRange(e.Tick());
+        Assert.Contains(ev, x => x.Contains("joueur 1"));
+    }
+
+    [Fact]
     public void Nouvelle_Partie_Redonne_Des_Vies()
     {
         var m = Game(0, 0);
