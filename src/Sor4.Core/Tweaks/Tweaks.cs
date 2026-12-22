@@ -194,6 +194,24 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
                         if (r > 0 && events.Fields.Count == 0) frame.Remove(evField);   // même forme d'image que chez Axel
                         removed += r;
                     }
+            // Essai 5 (0.1.11) : en 0.1.10 il garde l'arme, bien placée debout et en marchant, mais elle se dessine
+            // à ses pieds pendant ses coups (Claw…) et en l'air pendant les coups sautés. Le champ 5 de chaque image
+            // est le point où l'arme tenue est dessinée (position, angle) : Stand, Walk, Jump l'ont, ses coups non.
+            // On donne aux images qui n'en ont pas celui de l'image précédente, à défaut celui de la 1re image de « Stand ».
+            var standAnchor = spr.GetAll(1).Select(f => f.AsMessage()).FirstOrDefault(a => a?.Get(1) is { Wire: WireType.LengthDelimited } sn && sn.String == "Stand")
+                ?.GetAll(3).Select(f => f.AsMessage()?.Get(AnchorField)).FirstOrDefault(a => a != null);
+            if (standAnchor != null)
+                foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()))
+                {
+                    var last = standAnchor;
+                    foreach (var frame in anim?.GetAll(3).Select(f => f.AsMessage()) ?? Enumerable.Empty<ProtoMessage?>())
+                    {
+                        if (frame == null) continue;
+                        if (frame.Get(AnchorField) is { } own) { last = own; continue; }
+                        frame.Insert(ProtoField.CreateBytes(AnchorField, last.Bytes.ToArray()));
+                        removed++;
+                    }
+                }
             foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()))
                 if (anim?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == PickupAnimation)
                 { n.Bytes = System.Text.Encoding.UTF8.GetBytes(DisabledPickupAnimation); removed++; }
@@ -208,6 +226,8 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
     public static readonly string[] ReleaseRemovedFrom =
         { PickupAnimation, "Stand", "Walk", "JumpStart", "Jump", "Land", "Catch", "StandHitMiddle", "StandHitHigh" };
     public const int ReleaseEvent = 24;
+    /// <summary>Champ d'une image d'animation : point où l'arme tenue est dessinée.</summary>
+    public const int AnchorField = 5;
 
     /// <summary>Retire, dans la liste d'événements d'une image, ceux qui lâchent l'arme (champ 24), à toute profondeur.</summary>
     private static int RemoveRelease(ProtoMessage events)

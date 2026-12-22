@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.11] - 2026-12-22
+
+### Modifié
+- **🧪 Essai Shiva (SOR4), 5e étape** : en 0.1.10, Shiva garde enfin l'arme, bien placée dans sa main debout et en marchant (constaté en partie le 22/12). En revanche, pendant ses coups l'arme se dessinait à ses pieds, et pendant les coups sautés elle restait en l'air. Cause : ses images de coups n'ont pas de « point d'arme » (l'endroit où le jeu dessine l'arme tenue). La case leur donne maintenant celui de l'image précédente, à défaut celui de sa position debout : l'arme reste dans sa main, sans suivre le geste. **Non vérifié en partie.**
+
 ## [0.1.10] - 2026-12-22
 
 ### Ajouté

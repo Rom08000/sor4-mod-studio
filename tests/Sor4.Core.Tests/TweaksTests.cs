@@ -137,6 +137,15 @@ public class TweaksTests
         var stand = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "Stand");
         Assert.Null(stand.GetAll(3).First().AsMessage()!.Get(3));
         Assert.Equal(56, stand.GetAll(3).Count());
+        // Point d'arme : toutes les images en ont un ; Claw (16 images, aucun à l'origine) reprend celui de Stand.
+        Assert.All(sprNew.GetAll(1).SelectMany(a => a.AsMessage()!.GetAll(3)), f => Assert.NotNull(f.AsMessage()!.Get(5)));
+        var claw = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "Claw");
+        var standAnchor = Convert.ToHexString(stand.GetAll(3).First().AsMessage()!.Get(5)!.Bytes.ToArray());
+        Assert.All(claw.GetAll(3), f => Assert.Equal(standAnchor, Convert.ToHexString(f.AsMessage()!.Get(5)!.Bytes.ToArray())));
+        var walkOld = ProtoMessage.Parse(before["AnimatedSpriteData|" + ShivaHoldsWeaponsTweak.ShivaSprite]).GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "Walk");
+        var walkNew = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "Walk");
+        for (int i = 1; i < walkOld.GetAll(3).Count(); i++)   // les points existants ne bougent pas
+            Assert.Equal(Convert.ToHexString(walkOld.GetAll(3).ElementAt(i).AsMessage()!.ToBytes()), Convert.ToHexString(walkNew.GetAll(3).ElementAt(i).AsMessage()!.ToBytes()));
         var pickNew = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "PickupWeaponOff");
         string Hex(ProtoMessage a, int i) => Convert.ToHexString(a.GetAll(3).ElementAt(i).AsMessage()!.ToBytes());
         Assert.Equal(pickOld.GetAll(3).Count(), pickNew.GetAll(3).Count());
