@@ -73,7 +73,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
                 IsChecked = s.ShivaHoldsWeapons, Margin = new Thickness(0, 8, 0, 0),
             };
             weaponsPanel.Children.Add(_shiva);
-            weaponsPanel.Children.Add(Ui.Muted("Le jeu n'a aucune image de Shiva avec une arme : il frappe avec son geste habituel et l'arme peut flotter près de lui. Non vérifié en partie."));
+            weaponsPanel.Children.Add(Ui.Muted("Essai 2 : son geste de ramassage ne lâche plus l'arme (il garde le geste, sans le lancer). Il peut toujours la lancer avec la touche. Le jeu n'a aucune image de Shiva avec une arme : elle peut flotter près de lui."));
         }
         _root.Children.Add(Ui.Card(weaponsPanel, Ui.Res("Orange")));
 

@@ -111,7 +111,7 @@ Ouvrez **Réglages**.
 - Après une mise à jour de SOR4 Mod Studio, vos réglages sont réécrits automatiquement au démarrage si la nouvelle version les traite différemment (gardez le jeu fermé).
 - **✅ Armes pour tous** coche toutes les cases ; **↩️ Comme à l'origine** remet les valeurs du jeu.
 - **🔵 Dr Zan garde les vraies armes** : normalement, Dr Zan transforme les armes ramassées en boule d'énergie. Cochez cette case pour qu'il utilise les vraies armes.
-- **🧪 Essai : Shiva (SOR4) garde l'arme en main** : d'origine, Shiva lance l'arme dès qu'il la ramasse. Avec cette case, il la garde et frappe avec son geste habituel. Le jeu n'a aucune image de Shiva tenant une arme : elle peut flotter près de lui. Option expérimentale : si le jeu se comporte mal, décochez-la et cliquez sur « Appliquer ».
+- **🧪 Essai : Shiva (SOR4) garde l'arme en main** : d'origine, Shiva lance l'arme dès qu'il la ramasse. Avec cette case, il la garde et frappe avec son geste habituel. Le jeu n'a aucune image de Shiva tenant une arme : elle peut flotter près de lui. Depuis la 0.1.7, la case retire aussi le « lâcher » de son geste de ramassage, qui provoquait le lancer automatique ; il peut toujours lancer l'arme avec la touche. Option expérimentale : si le jeu se comporte mal, décochez-la et cliquez sur « Appliquer ».
 
 ### 6.2 Vie ❤️
 - Le curseur va de **50 %** à **300 %**. À 150 %, par exemple, chaque personnage jouable a 150 de vie au lieu de 100.

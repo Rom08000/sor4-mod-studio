@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.7] - 2026-12-22
+
+### Modifié
+- **🧪 Essai Shiva (SOR4), 2e tentative** : en 0.1.6, Shiva lançait toujours l'arme aussitôt malgré la case (constaté en partie le 22/12, modification bien présente dans le jeu). En comparant avec Roo (SOR3) : les autres personnages ramassent avec un geste « Pickup » sans événement, alors que Shiva a un geste à lui, « PickupWeapon », dont une image contient l'ordre de lâcher l'arme. La case retire maintenant cet ordre seulement ; ses lancers à la touche restent. Les réglages déjà appliqués sont réécrits automatiquement au démarrage. **Non vérifié en partie.**
+
 ## [0.1.6] - 2026-12-22
 
 ### Corrigé

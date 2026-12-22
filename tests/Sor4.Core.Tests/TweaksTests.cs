@@ -118,13 +118,25 @@ public class TweaksTests
         Assert.Equal(1UL, old.Get(165)!.Varint);
 
         var report = TweakEngine.Apply(bf, new TweakSettings { ShivaHoldsWeapons = true });
-        Assert.Equal(new[] { shiva }, report.ChangedByTweak["shiva-armes"]);
+        Assert.Equal(new[] { shiva, ShivaHoldsWeaponsTweak.ShivaSprite }, report.ChangedByTweak["shiva-armes"]);
+        // Animation « PickupWeapon » : l'événement de lâcher (24) disparaît de l'image 20, l'effet visuel (26) et le reste restent.
+        static ProtoMessage Pick(byte[] payload) => ProtoMessage.Parse(payload).GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "PickupWeapon");
+        var pickOld = Pick(before["AnimatedSpriteData|" + ShivaHoldsWeaponsTweak.ShivaSprite]);
+        var pickNew = Pick(bf.Find("AnimatedSpriteData", ShivaHoldsWeaponsTweak.ShivaSprite)!.Payload);
+        string Hex(ProtoMessage a, int i) => Convert.ToHexString(a.GetAll(3).ElementAt(i).AsMessage()!.ToBytes());
+        Assert.Equal(pickOld.GetAll(3).Count(), pickNew.GetAll(3).Count());
+        for (int i = 0; i < pickOld.GetAll(3).Count(); i++) if (i != 20) Assert.Equal(Hex(pickOld, i), Hex(pickNew, i));
+        var ev = pickNew.GetAll(3).ElementAt(20).AsMessage()!.Get(3)!.AsMessage()!;
+        Assert.Contains("fxhitheavydirectionalshiva", System.Text.Encoding.ASCII.GetString(ev.ToBytes()));
+        Assert.DoesNotContain(Convert.ToHexString(new byte[] { 0xC2, 0x01 }), Convert.ToHexString(ev.ToBytes()));
+        Assert.Contains(Convert.ToHexString(new byte[] { 0xC2, 0x01 }), Convert.ToHexString(pickOld.GetAll(3).ElementAt(20).AsMessage()!.Get(3)!.AsMessage()!.ToBytes()));
         var msg = ProtoMessage.Parse(bf.Find("CharacterData", shiva)!.Payload);
         Assert.Equal(0UL, msg.Get(165)!.Varint);
         Assert.Equal(0UL, msg.Get(166)!.Varint);
         Assert.True(WeaponMoves.HasWeaponAttack(msg));
         var moves = msg.GetAll(99).ToList();
-        Assert.Equal(old.GetAll(99).Count() + 1, moves.Count);
+        var kept = old.GetAll(99).ToList();   // ses lancers restent : il peut toujours lancer l'arme avec la touche
+        Assert.Equal(kept.Count + 1, moves.Count);
         var added = moves[^1].AsMessage()!;
         Assert.Equal("WeaponAttack", added.Get(1)!.String);
         Assert.Equal("Claw", added.Get(5)!.String);
@@ -132,9 +144,9 @@ public class TweaksTests
         Assert.Contains("Claw", WeaponMoves.AnimationNames(bf, msg));
         // Le reste de Shiva est intact, et personne d'autre n'est touché.
         Assert.Equal(old.Fields.Where(f => f.Number is not (99 or 165 or 166)).Select(Bytes), msg.Fields.Where(f => f.Number is not (99 or 165 or 166)).Select(Bytes));
-        Assert.Equal(old.GetAll(99).Select(Bytes), moves.Take(moves.Count - 1).Select(Bytes));
+        Assert.Equal(kept.Select(Bytes), moves.Take(moves.Count - 1).Select(Bytes));
         for (int i = 0; i < bf.Entries.Count; i++)
-            if (bf.Entries[i].Name != shiva) Assert.True(before.Payloads[i].AsSpan().SequenceEqual(bf.Entries[i].Payload), bf.Entries[i].Name);
+            if (bf.Entries[i].Name != shiva && bf.Entries[i].Name != ShivaHoldsWeaponsTweak.ShivaSprite) Assert.True(before.Payloads[i].AsSpan().SequenceEqual(bf.Entries[i].Payload), bf.Entries[i].Name);
         // Le fichier modifié se relit, et réappliquer ne change rien.
         Assert.Empty(TweakEngine.Apply(bf, new TweakSettings { ShivaHoldsWeapons = true }).ChangedByTweak["shiva-armes"]);
     }

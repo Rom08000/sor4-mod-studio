@@ -147,7 +147,8 @@ public sealed class ZanRealWeaponsTweak : ITweak
 /// Expérimental : Shiva (SOR4) garde l'arme ramassée au lieu de la lancer aussitôt.
 /// Constat (build 10813006) : il a les coups de lancer (exigence d'arme 1, commande 3) mais aucun coup de frappe avec arme
 /// (commande 1), ni animation dessinée avec une arme. Les champs 165 et 166 valent 1 chez lui seul, parmi tous les CharacterData.
-/// On ajoute un coup de frappe avec arme qui réutilise son animation de base (« Claw »), et on remet 165 et 166 à 0.
+/// On ajoute un coup de frappe avec arme qui réutilise son animation de base (« Claw »), on remet 165 et 166 à 0,
+/// et on retire l'événement de lâcher d'arme de son animation « PickupWeapon » (essai 2 : le premier ne suffisait pas en partie).
 /// L'arme peut flotter près de lui : ses images n'ont pas de point d'accroche pour une arme.
 /// </summary>
 public sealed class ShivaHoldsWeaponsTweak : ITweak
@@ -165,9 +166,42 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
         foreach (int n in new[] { 165, 166 })
             if (msg.Get(n) is { Wire: WireType.Varint, Varint: not 0 }) { msg.SetVarint(n, 0); modified = true; }
         if (WeaponMoves.AddOwnWeaponAttack(msg) != null) modified = true;
-        if (!modified) return Array.Empty<string>();
-        e.Payload = msg.ToBytes();
-        return new[] { e.Name };
+        var changed = new List<string>();
+        if (modified) { e.Payload = msg.ToBytes(); changed.Add(e.Name); }
+
+        // Essai 2 (0.1.7) : en 0.1.6, avec ce qui précède, il lançait toujours l'arme. Comme Roo (SOR3), les autres
+        // personnages ramassent avec l'animation « Pickup », sans événement. Shiva a en plus « PickupWeapon » (33 images,
+        // à lui seul) dont l'image 20 porte l'événement de lâcher d'arme (champ 24), le même que dans son « WeaponThrow » :
+        // c'est le lancer automatique. On retire seulement cet événement ; l'animation et l'effet visuel restent.
+        var sprite = bigfile.Find("AnimatedSpriteData", ShivaSprite);
+        if (sprite != null)
+        {
+            var spr = ProtoMessage.Parse(sprite.Payload);
+            int removed = 0;
+            foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()).Where(a => a?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == PickupAnimation))
+                foreach (var frame in anim!.GetAll(3).Select(f => f.AsMessage()))
+                    if (frame?.Get(3)?.AsMessage() is { } events) removed += RemoveRelease(events);
+            if (removed > 0) { sprite.Payload = spr.ToBytes(); changed.Add(sprite.Name); }
+        }
+        return changed;
+    }
+
+    public const string ShivaSprite = "animatedsprites/sor4/playables/sprsor4shiva_playable";
+    public const string PickupAnimation = "PickupWeapon";
+    public const int ReleaseEvent = 24;
+
+    /// <summary>Retire, dans la liste d'événements d'une image, ceux qui lâchent l'arme (champ 24), à toute profondeur.</summary>
+    private static int RemoveRelease(ProtoMessage events)
+    {
+        int n = 0;
+        foreach (var f in events.Fields.ToList())
+        {
+            if (f.Number == ReleaseEvent) { if (events.Remove(f)) n++; continue; }
+            if (f.Wire != WireType.LengthDelimited || f.AsMessage() is not { } sub || sub.Fields.Count == 0) continue;
+            if (sub.Fields.Count == 1 && sub.Fields[0].Number == ReleaseEvent) { if (events.Remove(f)) n++; continue; }
+            n += RemoveRelease(sub);
+        }
+        return n;
     }
 }
 
