@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.5] - 2026-12-21
+
+### Ajouté
+- **🧪 Essai : Shiva (SOR4) garde les armes** (Réglages, carte des armes). D'origine, Shiva lance l'arme dès qu'il la ramasse. Avec cette case, il la garde en main et frappe avec son geste d'attaque habituel (le jeu n'a aucune image de lui tenant une arme : l'arme peut flotter près de lui). Deux réglages propres à Shiva sont remis à 0 et un coup « frappe avec arme » lui est ajouté. Désactivé par défaut. **Non vérifié en partie.**
+
+### Corrigé
+- La carte des armes ne disait rien de Shiva (SOR4) : elle indique maintenant qu'il lance les armes d'origine.
+
 ## [0.1.4] - 2026-12-21
 
 ### Ajouté

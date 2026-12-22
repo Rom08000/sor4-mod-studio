@@ -9,7 +9,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
 {
     private readonly StackPanel _root = new();
     private readonly Dictionary<string, CheckBox> _weapons = new();
-    private CheckBox? _zan;
+    private CheckBox? _zan, _shiva;
     private Slider? _health, _food, _durability, _enemyDmg, _enemyHp;
 
     public SettingsPage() => Content = Ui.Scroll(_root);
@@ -42,7 +42,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         // Armes
         var weaponsPanel = Ui.Stack(
             Ui.Sub("🗡️ Ramasser les armes"),
-            Ui.Muted("Cochez les personnages qui peuvent ramasser les armes. Les cases sont pré-remplies avec le jeu d'origine (ou le mod actif). Roo reçoit aussi ses coups avec arme ; Shiva (SOR3) ramasse mais ne peut pas s'en servir (aucune animation dans le jeu)."));
+            Ui.Muted("Cochez les personnages qui peuvent ramasser les armes. Les cases sont pré-remplies avec le jeu d'origine (ou le mod actif). Roo reçoit aussi ses coups avec arme ; Shiva (SOR3) ramasse mais ne peut pas s'en servir (aucune animation dans le jeu). Shiva (SOR4) lance l'arme dès qu'il la ramasse, comme à l'origine : voir l'essai ci-dessous."));
         var grid = new WrapPanel();
         foreach (var c in chars)
         {
@@ -64,6 +64,16 @@ public sealed class SettingsPage : UserControl, IRefreshable
                 IsChecked = s.ZanKeepsRealWeapons, Margin = new Thickness(0, 12, 0, 0),
             };
             weaponsPanel.Children.Add(_zan);
+        }
+        if (chars.Any(c => c.EntryName == Sor4.Core.Tweaks.ShivaHoldsWeaponsTweak.Shiva))
+        {
+            _shiva = new CheckBox
+            {
+                Content = "🧪 Essai : Shiva (SOR4) garde l'arme en main et frappe avec (au lieu de la lancer aussitôt)",
+                IsChecked = s.ShivaHoldsWeapons, Margin = new Thickness(0, 8, 0, 0),
+            };
+            weaponsPanel.Children.Add(_shiva);
+            weaponsPanel.Children.Add(Ui.Muted("Le jeu n'a aucune image de Shiva avec une arme : il frappe avec son geste habituel et l'arme peut flotter près de lui. Non vérifié en partie."));
         }
         _root.Children.Add(Ui.Card(weaponsPanel, Ui.Res("Orange")));
 
@@ -173,6 +183,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
             {
                 foreach (var c in chars) _weapons[c.EntryName].IsChecked = c.CanPickupWeapons;
                 if (_zan != null) _zan.IsChecked = false;
+                if (_shiva != null) _shiva.IsChecked = false;
                 _health.Value = 100; _food.Value = 100; _durability.Value = 100; _enemyDmg.Value = 100; _enemyHp.Value = 100;
             })));
     }
@@ -224,6 +235,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         var s = studio.State.Settings.Clone();
         s.CanPickupWeapons = _weapons.ToDictionary(k => k.Key, k => k.Value.IsChecked == true);
         s.ZanKeepsRealWeapons = _zan?.IsChecked == true;
+        s.ShivaHoldsWeapons = _shiva?.IsChecked == true;
         s.HealthMultiplier = (_health?.Value ?? 100) / 100.0;
         s.FoodMultiplier = (_food?.Value ?? 100) / 100.0;
         s.WeaponDurabilityMultiplier = (_durability?.Value ?? 100) / 100.0;

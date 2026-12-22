@@ -67,6 +67,36 @@ public static class WeaponMoves
         return names;
     }
 
+    public const int MoveInput = 2;    // 1 = attaque, 3 = lancer
+    public const int MoveAirborne = 3; // 0 = au sol
+    public const string OwnWeaponAttack = "WeaponAttack";
+
+    /// <summary>A un coup de frappe au sol avec une vraie arme (pas seulement des lancers).</summary>
+    public static bool HasWeaponAttack(ProtoMessage character) =>
+        Moves(character).Any(m => m.Message != null && IsWeaponMove(m.Message) && V(m.Message, MoveInput) == 1 && V(m.Message, MoveAirborne) == 0);
+
+    private static ulong V(ProtoMessage m, int n) => m.Get(n) is { Wire: WireType.Varint } f ? f.Varint : 0;
+
+    /// <summary>
+    /// Ajoute un coup de frappe avec arme qui copie le premier coup d'attaque au sol sans arme du personnage
+    /// (même animation, mêmes zones de coup), avec l'exigence « tuyau » (1), sur laquelle le jeu se rabat pour les autres armes.
+    /// Renvoie le nom de l'animation réutilisée, ou null si rien à faire.
+    /// </summary>
+    public static string? AddOwnWeaponAttack(ProtoMessage character)
+    {
+        if (HasWeaponAttack(character)) return null;
+        var basic = Moves(character).Select(m => m.Message).FirstOrDefault(m => m != null && V(m, MoveInput) == 1 && V(m, MoveAirborne) == 0
+                                                                       && V(m, 4) == 0 && V(m, MoveWeaponRequirement) == 0 && m.Get(MoveAnimationOverride) == null);
+        if (basic == null) return null;
+        string anim = Name(basic);
+        var clone = ProtoMessage.Parse(basic.ToBytes());
+        clone.Get(MoveName)!.Bytes = System.Text.Encoding.UTF8.GetBytes(OwnWeaponAttack);
+        clone.Insert(ProtoField.CreateBytes(MoveAnimationOverride, System.Text.Encoding.UTF8.GetBytes(anim)));
+        clone.SetVarint(MoveWeaponRequirement, 1);
+        character.Insert(ProtoField.CreateMessage(FieldMove, clone));
+        return anim;
+    }
+
     /// <summary>
     /// Ajoute au personnage les coups d'arme du donneur dont l'animation existe chez lui.
     /// Renvoie les noms des coups ajoutés (vide si rien à faire ou impossible).

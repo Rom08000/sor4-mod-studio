@@ -24,6 +24,9 @@ public sealed class TweakSettings
     /// <summary>Zan garde les vraies armes au lieu de les transformer en boule d'énergie.</summary>
     public bool ZanKeepsRealWeapons { get; set; }
 
+    /// <summary>Expérimental : Shiva (SOR4) garde l'arme en main et frappe avec, au lieu de la lancer aussitôt.</summary>
+    public bool ShivaHoldsWeapons { get; set; }
+
     /// <summary>Multiplicateur de vie des personnages jouables (0,5 à 3).</summary>
     public double HealthMultiplier { get; set; } = 1.0;
 
@@ -45,7 +48,7 @@ public sealed class TweakSettings
     public const double MinHealthMultiplier = 0.5;
     public const double MaxHealthMultiplier = 3.0;
 
-    public bool IsNeutral => CanPickupWeapons.Count == 0 && !ZanKeepsRealWeapons && Math.Abs(HealthMultiplier - 1.0) < 1e-9
+    public bool IsNeutral => CanPickupWeapons.Count == 0 && !ZanKeepsRealWeapons && !ShivaHoldsWeapons && Math.Abs(HealthMultiplier - 1.0) < 1e-9
                              && HealthByCharacter.Values.All(v => Math.Abs(v - 1.0) < 1e-9)
                              && Math.Abs(FoodMultiplier - 1.0) < 1e-9 && Math.Abs(WeaponDurabilityMultiplier - 1.0) < 1e-9
                              && Math.Abs(EnemyDamageMultiplier - 1.0) < 1e-9 && Math.Abs(EnemyHealthMultiplier - 1.0) < 1e-9;
@@ -54,6 +57,7 @@ public sealed class TweakSettings
     {
         CanPickupWeapons = new Dictionary<string, bool>(CanPickupWeapons),
         ZanKeepsRealWeapons = ZanKeepsRealWeapons,
+        ShivaHoldsWeapons = ShivaHoldsWeapons,
         HealthMultiplier = HealthMultiplier,
         HealthByCharacter = new Dictionary<string, double>(HealthByCharacter),
         FoodMultiplier = FoodMultiplier,
@@ -136,6 +140,34 @@ public sealed class ZanRealWeaponsTweak : ITweak
             changed.Add(e.Name);
         }
         return changed;
+    }
+}
+
+/// <summary>
+/// Expérimental : Shiva (SOR4) garde l'arme ramassée au lieu de la lancer aussitôt.
+/// Constat (build 10813006) : il a les coups de lancer (exigence d'arme 1, commande 3) mais aucun coup de frappe avec arme
+/// (commande 1), ni animation dessinée avec une arme. Les champs 165 et 166 valent 1 chez lui seul, parmi tous les CharacterData.
+/// On ajoute un coup de frappe avec arme qui réutilise son animation de base (« Claw »), et on remet 165 et 166 à 0.
+/// L'arme peut flotter près de lui : ses images n'ont pas de point d'accroche pour une arme.
+/// </summary>
+public sealed class ShivaHoldsWeaponsTweak : ITweak
+{
+    public const string Shiva = "characters/sor4_playables/chrsor4shiva";
+    public string Id => "shiva-armes";
+    public string DisplayName => "Shiva (SOR4) garde les armes";
+
+    public IReadOnlyList<string> Apply(Bigfile bigfile)
+    {
+        var e = bigfile.Find(CharacterCatalog.CharacterType, Shiva);
+        if (e == null) return Array.Empty<string>();
+        var msg = ProtoMessage.Parse(e.Payload);
+        bool modified = false;
+        foreach (int n in new[] { 165, 166 })
+            if (msg.Get(n) is { Wire: WireType.Varint, Varint: not 0 }) { msg.SetVarint(n, 0); modified = true; }
+        if (WeaponMoves.AddOwnWeaponAttack(msg) != null) modified = true;
+        if (!modified) return Array.Empty<string>();
+        e.Payload = msg.ToBytes();
+        return new[] { e.Name };
     }
 }
 
@@ -292,6 +324,7 @@ public static class TweakEngine
         var list = new List<ITweak>();
         if (s.CanPickupWeapons.Count > 0) list.Add(new WeaponPickupTweak(s.CanPickupWeapons));
         if (s.ZanKeepsRealWeapons) list.Add(new ZanRealWeaponsTweak());
+        if (s.ShivaHoldsWeapons) list.Add(new ShivaHoldsWeaponsTweak());
         if (Math.Abs(s.HealthMultiplier - 1.0) > 1e-9 || s.HealthByCharacter.Values.Any(v => Math.Abs(v - 1.0) > 1e-9))
             list.Add(new HealthTweak(s.HealthMultiplier, s.HealthByCharacter));
         if (Math.Abs(s.FoodMultiplier - 1.0) > 1e-9 || Math.Abs(s.WeaponDurabilityMultiplier - 1.0) > 1e-9)

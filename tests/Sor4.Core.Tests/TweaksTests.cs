@@ -108,6 +108,38 @@ public class TweaksTests
     }
 
     [SampleFact]
+    public void Essai_Shiva4_garde_les_armes()
+    {
+        var bf = Samples.Vanilla();
+        var before = Snapshot(bf);
+        string shiva = ShivaHoldsWeaponsTweak.Shiva;
+        var old = ProtoMessage.Parse(before["CharacterData|" + shiva]);
+        Assert.False(WeaponMoves.HasWeaponAttack(old));     // d'origine : seulement des lancers
+        Assert.Equal(1UL, old.Get(165)!.Varint);
+
+        var report = TweakEngine.Apply(bf, new TweakSettings { ShivaHoldsWeapons = true });
+        Assert.Equal(new[] { shiva }, report.ChangedByTweak["shiva-armes"]);
+        var msg = ProtoMessage.Parse(bf.Find("CharacterData", shiva)!.Payload);
+        Assert.Equal(0UL, msg.Get(165)!.Varint);
+        Assert.Equal(0UL, msg.Get(166)!.Varint);
+        Assert.True(WeaponMoves.HasWeaponAttack(msg));
+        var moves = msg.GetAll(99).ToList();
+        Assert.Equal(old.GetAll(99).Count() + 1, moves.Count);
+        var added = moves[^1].AsMessage()!;
+        Assert.Equal("WeaponAttack", added.Get(1)!.String);
+        Assert.Equal("Claw", added.Get(5)!.String);
+        Assert.Equal(1UL, added.Get(22)!.Varint);
+        Assert.Contains("Claw", WeaponMoves.AnimationNames(bf, msg));
+        // Le reste de Shiva est intact, et personne d'autre n'est touché.
+        Assert.Equal(old.Fields.Where(f => f.Number is not (99 or 165 or 166)).Select(Bytes), msg.Fields.Where(f => f.Number is not (99 or 165 or 166)).Select(Bytes));
+        Assert.Equal(old.GetAll(99).Select(Bytes), moves.Take(moves.Count - 1).Select(Bytes));
+        for (int i = 0; i < bf.Entries.Count; i++)
+            if (bf.Entries[i].Name != shiva) Assert.True(before.Payloads[i].AsSpan().SequenceEqual(bf.Entries[i].Payload), bf.Entries[i].Name);
+        // Le fichier modifié se relit, et réappliquer ne change rien.
+        Assert.Empty(TweakEngine.Apply(bf, new TweakSettings { ShivaHoldsWeapons = true }).ChangedByTweak["shiva-armes"]);
+    }
+
+    [SampleFact]
     public void Option_Zan_vide_la_reference_de_remplacement()
     {
         var bf = Samples.Vanilla();
