@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.17] - 2026-12-22
+
+### Modifié
+- **🧪 Essai Shiva (SOR4), 11e étape** : en 0.1.16, la frappe touche, s'enchaîne et l'arme est dans la main (constaté en partie, avec une hallebarde). Pendant la préparation (genou levé), l'arme passait en diagonale : elle reste désormais à l'horizontale, à la hanche comme debout, pendant tout le coup. **Non vérifié en partie.**
+
 ## [0.1.16] - 2026-12-22
 
 ### Corrigé

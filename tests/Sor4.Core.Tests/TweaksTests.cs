@@ -146,7 +146,8 @@ public class TweaksTests
             Assert.Equal((ulong)Math.Round(1.4 * 65536), sf[i].GetPath("1.1.1")!.Varint);
             Assert.Equal((ulong)Math.Round(2.6 * 65536), sf[i].GetPath("1.2.1")!.Varint);
         }
-        Assert.NotEqual(0UL, sf[7].GetPath("2.1")!.Varint);   // avant la poussée : angle d'origine
+        for (int i = 0; i < 8; i++)                            // 0.1.17 : préparation à l'horizontale, à la hanche (Stand)
+            Assert.Equal(0UL, sf[i].GetPath("2.1")?.Varint ?? 0UL);
         Assert.Contains(strikeAnim.GetAll(4).Select(b => b.AsMessage()!), b => b.Get(2)!.Varint == 0 && b.Get(3)!.Varint == 8);
         Assert.Contains(strikeAnim.GetAll(4).Select(b => b.AsMessage()!), b => b.Get(2)!.Varint == 3 && b.Get(4)!.Varint == 22);
         var own = ProtoMessage.Parse(bf.Find("CharacterData", shiva)!.Payload).GetAll(99).Select(f => f.AsMessage()!).Single(m => m.Get(1)!.String == "WeaponAttack");

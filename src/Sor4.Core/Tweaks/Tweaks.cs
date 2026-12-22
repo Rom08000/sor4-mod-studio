@@ -350,7 +350,9 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
         var thrust = Horizontal(ProtoMessage.Parse(frames[ThrustFrame]).Get(AnchorField));
         for (int i = StrikeFirstFrame; i < frames.Count; i++)
         {
-            ProtoField? anchor = i < ThrustFrame ? null : i < frames.Count - 1 ? thrust : standAnchor;
+            // 0.1.17 : horizontale aussi pendant la préparation (genou levé) : l'arme reste à la hanche comme debout
+            // (point d'arme de « Stand », angle 0), au lieu de l'angle d'origine en diagonale.
+            ProtoField? anchor = i < ThrustFrame ? standAnchor : i < frames.Count - 1 ? thrust : standAnchor;
             strike.Insert(Frame(frames[i], anchor, dropRelease: true));
         }
         int count = frames.Count - StrikeFirstFrame;
