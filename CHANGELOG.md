@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.13] - 2026-12-22
+
+### Modifié
+- **🧪 Essai Shiva (SOR4), 7e étape** : en 0.1.12, le lancer fonctionne (geste d'origine, constaté en partie) et le premier coup est bien la frappe avec arme, mais les coups suivants de la série redevenaient des coups de main, arme figée à la hanche. Désormais, chaque appui sur la frappe rejoue la frappe avec arme, comme Axel avec un tuyau. Les coups sautés et spéciaux ne changent pas. **Non vérifié en partie.**
+
 ## [0.1.12] - 2026-12-22
 
 ### Modifié

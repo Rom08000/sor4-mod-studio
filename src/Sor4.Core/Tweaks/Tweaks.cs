@@ -175,6 +175,11 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
                 if (mv?.Get(1) is { Wire: WireType.LengthDelimited } mn && mn.String == WeaponMoves.OwnWeaponAttack
                     && mv.Get(WeaponMoves.MoveAnimationOverride) is { } ov && ov.String != StrikeAnimation)
                 { ov.Bytes = System.Text.Encoding.UTF8.GetBytes(StrikeAnimation); modified = true; }
+        // 0.1.13 : la frappe avec arme s'enchaîne sur elle-même (voir ChainStrikeToItself).
+        if (hasPick)
+            foreach (var mv in msg.GetAll(WeaponMoves.FieldMove).Select(f => f.AsMessage()))
+                if (mv?.Get(1) is { Wire: WireType.LengthDelimited } mn && mn.String == WeaponMoves.OwnWeaponAttack && ChainStrikeToItself(mv))
+                    modified = true;
         var changed = new List<string>();
         if (modified) { e.Payload = msg.ToBytes(); changed.Add(e.Name); }
 
@@ -234,6 +239,37 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
     public const string StrikeAnimation = "WeaponStrikeShiva";
     /// <summary>Image de « PickupWeapon » où commence la frappe (genou levé, bras croisés), et image de la poussée.</summary>
     public const int StrikeFirstFrame = 11, ThrustFrame = 19, ReleaseFrame = 20;
+
+    /// <summary>Champ d'un coup : enchaînement {1 = coup suivant, 2 = touche (1 = frappe), 4 = {1 = image (Q16)}}.</summary>
+    public const int MoveLink = 7;
+    /// <summary>Image de la frappe à partir de laquelle un nouvel appui relance la frappe (après la poussée, image 8).</summary>
+    public const int StrikeChainFrame = 12;
+
+    /// <summary>
+    /// Essai 7 (0.1.13) : en 0.1.12, seul le 1er coup de la série était la frappe avec arme ; le coup « WeaponAttack »
+    /// étant une copie de « Claw », un 2e appui enchaînait sur « Claw2 », etc., arme figée à la hanche.
+    /// Ses enchaînements à la touche de frappe sont remplacés par un seul, vers lui-même, comme le fait « Claw »
+    /// d'origine ({1='Claw' 2=1 4={1=10}}) : chaque appui rejoue la frappe avec arme. Les autres enchaînements
+    /// (ex. lancer) sont gardés. Idempotent.
+    /// </summary>
+    public static bool ChainStrikeToItself(ProtoMessage move)
+    {
+        var links = move.GetAll(MoveLink).Select(f => (Field: f, Msg: f.AsMessage())).Where(l => l.Msg != null).ToList();
+        var strikeLinks = links.Where(l => l.Msg!.Get(2) is { Wire: WireType.Varint, Varint: 1 }).ToList();
+        string Target(ProtoMessage l) => l.Get(1) is { Wire: WireType.LengthDelimited } t ? t.String : "";
+        if (strikeLinks.Count == 1 && Target(strikeLinks[0].Msg!) == WeaponMoves.OwnWeaponAttack) return false;
+        if (strikeLinks.Count == 0) return false;
+        // Modèle : l'enchaînement de « Claw » vers lui-même (pas « Claw2 »), à défaut le premier.
+        var model = strikeLinks.FirstOrDefault(l => !Target(l.Msg!).EndsWith("2")).Msg ?? strikeLinks[0].Msg!;
+        var self = ProtoMessage.Parse(model.ToBytes());
+        self.Get(1)!.Bytes = System.Text.Encoding.UTF8.GetBytes(WeaponMoves.OwnWeaponAttack);
+        if (self.Get(4) is { } old) self.Remove(old);
+        var at = new ProtoMessage(); at.SetVarint(1, (ulong)(StrikeChainFrame << 16));
+        self.Insert(ProtoField.CreateMessage(4, at));
+        foreach (var l in strikeLinks) move.Remove(l.Field);
+        move.Insert(ProtoField.CreateMessage(MoveLink, self));
+        return true;
+    }
 
     private static ProtoMessage? FindAnim(ProtoMessage spr, string name) =>
         spr.GetAll(1).Select(f => f.AsMessage()).FirstOrDefault(a => a?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == name);

@@ -142,6 +142,12 @@ public class TweaksTests
         Assert.Contains(strikeAnim.GetAll(4).Select(b => b.AsMessage()!), b => b.Get(2)!.Varint == 3 && b.Get(4)!.Varint == 22);
         var own = ProtoMessage.Parse(bf.Find("CharacterData", shiva)!.Payload).GetAll(99).Select(f => f.AsMessage()!).Single(m => m.Get(1)!.String == "WeaponAttack");
         Assert.Equal(ShivaHoldsWeaponsTweak.StrikeAnimation, own.Get(5)!.String);
+        // 0.1.13 : un seul enchaînement à la touche de frappe, vers lui-même, à l'image 12 (pas Claw2).
+        var strikeLinks = own.GetAll(7).Select(l => l.AsMessage()!).Where(l => l.Get(2)!.Varint == 1).ToList();
+        Assert.Single(strikeLinks);
+        Assert.Equal("WeaponAttack", strikeLinks[0].Get(1)!.String);
+        Assert.Equal(12UL << 16, strikeLinks[0].Get(4)!.AsMessage()!.Get(1)!.Varint);
+        Assert.False(ShivaHoldsWeaponsTweak.ChainStrikeToItself(own));   // idempotent
         // Lâcher d'arme (événement 24) : retiré de Stand, Walk, Jump…, gardé dans les lancers et les coups spéciaux.
         bool Releases(string anim) => sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == anim).GetAll(3)
             .Any(f => f.AsMessage()!.Get(3) is { } ev && Convert.ToHexString(ev.AsMessage()!.ToBytes()).Contains("C201"));
