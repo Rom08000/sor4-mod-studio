@@ -5,6 +5,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.18] - 2026-12-22
+
+### Ajouté
+- **🎨 Personnages : couleurs partie par partie.** Un clic sur une partie du personnage dans l'image « Avant » (cheveux, veste, pantalon, peau…) la sélectionne : elle reste en couleur, le reste pâlit. La palette lui donne sa nouvelle couleur ; un clic sur une autre partie garde la précédente. Liste des parties modifiées (reprendre, ✖ annuler). Les parties noires, grises et blanches se recolorent aussi.
+
+### Modifié
+- **Ombres cohérentes** : le recoloriage suit une courbe de tons. La couleur moyenne de la partie devient la couleur choisie, le noir reste noir, le blanc reste blanc, et chaque ombre ou reflet garde sa place (plus d'aplat ni de reflets écrasés). Bords de zone fondus.
+- La partie est repérée par ses aplats et ses ombres voisines (rampe de couleurs, y compris en pixel art) ; une pièce voisine d'une autre couleur n'est pas prise.
+
 ## [0.1.17] - 2026-12-22
 
 ### Modifié

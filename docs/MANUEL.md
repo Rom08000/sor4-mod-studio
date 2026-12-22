@@ -154,7 +154,14 @@ Les réglages **ne se cumulent pas** : appliquer deux fois « 150 % » donne tou
 Ouvrez **Personnages** pour donner une nouvelle apparence à un personnage. Les coups et les animations restent les siens : seules les images changent, et elles remplacent **une** de ses tenues. Dans le jeu, choisissez cette tenue à la sélection du personnage.
 
 1. Choisissez le **personnage** et la **tenue à modifier** (de préférence une tenue que vous n'utilisez pas).
-2. **Nouvelles couleurs** : cliquez sur une pastille (couleur à changer) : la **palette** part de la couleur d'origine de cette zone. Choisissez la nouvelle couleur dans le grand carré (intensité et clarté) et la barre des teintes, tapez un code Hex (ex. `#9656D6`), cliquez sur une **couleur assortie** ou sur **🎲 Couleur au hasard**. Réglez l'**étendue** et regardez l'aperçu « Après » : la zone prend la couleur choisie, ombres et reflets gardés. **➕ Garder et changer une autre couleur** permet d'en changer plusieurs. La peau, le noir et le blanc ne bougent pas. Cliquez enfin sur **🎨 Créer et installer cette tenue**.
+2. **Nouvelles couleurs**, partie par partie :
+   - **cliquez sur une partie du personnage** dans l'image « Avant » : cheveux, veste, pantalon, gants, peau… La partie choisie reste en couleur, le reste pâlit : c'est exactement ce qui va changer ;
+   - choisissez sa **nouvelle couleur** dans la palette : grand carré (intensité et clarté), barre des teintes, code Hex (ex. `#9656D6`), **couleurs assorties** ou **🎲 Couleur au hasard**. L'aperçu « Après » se met à jour ;
+   - **cliquez sur une autre partie** : la précédente est gardée. Les parties modifiées sont listées (couleur d'origine → nouvelle couleur) : un clic sur l'une la reprend, **✖** l'annule ;
+   - les **ombres et les reflets sont gardés** : la couleur moyenne de la partie devient la couleur choisie, les zones d'ombre restent plus foncées et les reflets plus clairs, dans les mêmes proportions ;
+   - l'**étendue** règle les nuances voisines prises avec la partie (à gauche, seulement ses couleurs exactes ; à droite, plus large si quelques pixels restent d'origine dans d'autres poses) ;
+   - les parties qui ont la même couleur changent ensemble (par exemple deux bandeaux identiques), car le jeu réutilise ses couleurs sur toutes les images du personnage. Les parties noires, grises ou blanches se recolorent aussi ;
+   - vous pouvez aussi partir d'une **pastille** (couleur de la tenue). Cliquez enfin sur **🎨 Créer et installer cette tenue**.
 3. **Ou vos propres images** : **📤 Exporter les images à retoucher** ouvre un dossier de PNG. Retouchez-les en gardant **leur nom et leur taille**, puis **📥 Installer mes images retouchées…**. Si une image ne convient pas, rien n'est installé et l'appli indique laquelle.
 4. Pour retirer la tenue : page **Mods**, désactivez « Tenue perso… ».
 

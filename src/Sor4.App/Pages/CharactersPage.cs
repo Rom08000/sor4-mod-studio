@@ -16,15 +16,18 @@ public sealed class CharactersPage : UserControl, IRefreshable
     private readonly StackPanel _root = new();
     private TextureIndex? _index;
     private IReadOnlyList<Outfit> _outfits = Array.Empty<Outfit>();
-    private readonly List<RecolorRule> _rules = new();
+    /// <summary>Une partie du personnage (vêtement, cheveux, peau…) et la couleur qu'on lui donne.</summary>
+    private sealed class Part { public RecolorRule Zone = null!; public Hsv Color; }
+    private readonly List<Part> _parts = new();
+    private Part? _current;
+    private bool _syncing;
     private RgbaImage? _preview;
     private ComboBox? _character, _target;
     private Image? _before, _after;
     private Slider? _tolerance;
     private ColorPicker? _picker;
-    private double _fromHue = -1;
-    private WrapPanel? _chips;
-    private TextBlock? _rulesText;
+    private WrapPanel? _chips, _partsPanel;
+    private TextBlock? _rulesText, _currentName;
     private Border? _swatch;
 
     public CharactersPage() => Content = Ui.Scroll(_root);
@@ -59,24 +62,35 @@ public sealed class CharactersPage : UserControl, IRefreshable
             Ui.Muted("Conseil : modifiez une tenue que vous n'utilisez pas, pour garder celle d'origine. Les images de chaque tenue ont leurs propres tailles : on part donc toujours de la tenue choisie.")), Ui.Res("Violet")));
 
         // 2. Couleurs
-        _before = new Image { Height = 280, Margin = new Thickness(0, 0, 16, 0) };
-        _after = new Image { Height = 280 };
+        _before = new Image { Height = 380, Margin = new Thickness(0, 0, 16, 0), Cursor = System.Windows.Input.Cursors.Hand,
+                              ToolTip = "Cliquez sur une partie du personnage pour la recolorer" };
+        _after = new Image { Height = 380 };
         RenderOptions.SetBitmapScalingMode(_before, BitmapScalingMode.HighQuality);
+        System.Windows.Automation.AutomationProperties.SetName(_before, "Image Avant : cliquez sur une partie");
+        _before.MouseLeftButtonUp += (_, e) => PickAt(e.GetPosition(_before));
         _chips = new WrapPanel();
+        _partsPanel = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
+        _currentName = Ui.Text("", 14, FontWeights.Bold);
         _swatch = new Border { Width = 36, Height = 24, CornerRadius = new CornerRadius(6), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        _tolerance = HSlider(10, 60, 25);
-        _tolerance.ValueChanged += (_, _) => UpdateAfter();
+        _tolerance = HSlider(0, 3, CharacterLook.DefaultSpread);
+        _tolerance.IsSnapToTickEnabled = true; _tolerance.TickFrequency = 1;
+        _tolerance.ValueChanged += (_, _) => OnToleranceChanged();
         _picker = new ColorPicker { Margin = new Thickness(0, 6, 0, 10) };
-        _picker.ColorChanged += _ => UpdateAfter();
+        _picker.ColorChanged += c => { if (_current != null && !_syncing) { _current.Color = c; UpdateAfter(); } };
         _rulesText = Ui.Muted("");
         _root.Children.Add(Ui.Card(Ui.Stack(
             Ui.Sub("2️⃣ Nouvelles couleurs"),
-            Ui.Row(Ui.Stack(Ui.Muted("Avant"), _before), Ui.Stack(Ui.Muted("Après"), _after)),
-            Ui.Text("Couleur à changer (cliquez sur une pastille) :", 14, FontWeights.Bold), _chips,
-            Ui.Row(Ui.Text("Nouvelle couleur (palette ci-dessous)", 14, FontWeights.Bold), _swatch), _picker,
-            Ui.Text("Étendue (plus large = plus de nuances changées)", 14), _tolerance,
-            Ui.Row(Ui.Button("➕ Garder et changer une autre couleur", (_, _) => KeepRule()),
-                   Ui.Button("↩️ Repartir des couleurs d'origine", (_, _) => { _rules.Clear(); _fromHue = -1; UpdateAfter(); })),
+            Ui.Text("① Cliquez sur une partie du personnage dans l'image « Avant » : cheveux, veste, pantalon, gants, peau…", 14),
+            Ui.Text("② Choisissez sa nouvelle couleur dans la palette.   ③ Cliquez sur une autre partie : la précédente est gardée.", 14),
+            Ui.Muted("La partie choisie reste en couleur dans « Avant », le reste pâlit : c'est exactement ce qui va changer. Les ombres et les reflets sont gardés. " +
+                     "Les parties qui ont la même couleur changent ensemble, car le jeu réutilise ses couleurs sur toutes les images du personnage. " +
+                     "Les parties noires, grises ou blanches (cheveux, pantalon, chemise) se recolorent aussi, avec les autres zones de même ton."),
+            Ui.Row(Ui.Stack(Ui.Muted("Avant (cliquez ici)"), _before), Ui.Stack(Ui.Muted("Après"), _after)),
+            Ui.Text("Parties modifiées (cliquez pour la reprendre, ✖ pour l'annuler) :", 14, FontWeights.Bold), _partsPanel,
+            Ui.Muted("Ou partez d'une couleur de la tenue :"), _chips,
+            Ui.Row(_currentName, _swatch), _picker,
+            Ui.Text("Étendue : à gauche, seulement les couleurs exactes de la partie ; à droite, aussi les nuances voisines (si des pixels restent d'origine)", 14), _tolerance,
+            Ui.Row(Ui.Button("↩️ Repartir des couleurs d'origine", (_, _) => { _parts.Clear(); _current = null; UpdateAfter(); })),
             _rulesText,
             Ui.Row(Ui.Button("🎨 Créer et installer cette tenue", async (_, _) => await CreateRecolorAsync(), big: true))), Ui.Res("Orange")));
 
@@ -111,7 +125,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
     {
         var studio = Services.Studio; var src = Source;
         if (studio == null || src == null || _index == null) return;
-        _rules.Clear(); _fromHue = -1;
+        _parts.Clear(); _current = null;
         // Tenue « palette » (personnages rétro) : l'aperçu montre le personnage de la tenue d'origine, couleurs approximatives.
         var shown = src.IsPalette ? _outfits.FirstOrDefault(o => o.Character == src.Character && o.Variant == 0) ?? src : src;
         string name = CharacterLook.PreviewName(_index, shown.Folder);
@@ -127,44 +141,126 @@ public sealed class CharactersPage : UserControl, IRefreshable
                     Width = 44, Height = 32, Margin = new Thickness(0, 4, 8, 4), Cursor = System.Windows.Input.Cursors.Hand,
                     Background = new SolidColorBrush(FromHsv(h, 0.75, 0.85)), ToolTip = "Changer cette couleur",
                 };
-                chip.Click += (_, _) => { _fromHue = h; _picker!.Color = CurrentAverage(); UpdateAfter(); };
+                chip.Click += (_, _) =>
+                {
+                    var zone = new RecolorRule(h, h, 10 + CharacterLook.DefaultSpread * 10);
+                    var avg = CharacterLook.AverageColor(_preview, zone);
+                    AddOrSelect(zone with { Average = avg, Target = avg, Name = CharacterLook.ColorName(avg) });
+                };
                 System.Windows.Automation.AutomationProperties.SetName(chip, $"Couleur {_chips.Children.Count + 1}");
                 _chips.Children.Add(chip);
             }
         UpdateAfter();
     }
 
-    private List<RecolorRule> AllRules()
+    /// <summary>Les parties dont la couleur a changé, prêtes à appliquer (dans l'ordre : la dernière choisie l'emporte en cas de recouvrement).</summary>
+    private List<RecolorRule> AllRules() =>
+        _parts.AsEnumerable().Reverse().Where(p => ColorMath.ToHex(p.Color) != ColorMath.ToHex(p.Zone.Average ?? p.Color))
+              .Select(p => CharacterLook.WithColor(p.Zone, p.Color)).ToList();
+
+    /// <summary>Clic dans l'image « Avant » : repère la partie sous la souris.</summary>
+    private void PickAt(Point pos)
     {
-        var all = new List<RecolorRule>(_rules);
-        if (_fromHue >= 0) all.Add(CurrentRule());
-        return all;
+        if (_preview == null || _before == null || _before.ActualWidth <= 0) return;
+        int x = (int)(pos.X / _before.ActualWidth * _preview.Width), y = (int)(pos.Y / _before.ActualHeight * _preview.Height);
+        // Déjà une partie choisie à cet endroit : on la reprend.
+        if (x >= 0 && y >= 0 && x < _preview.Width && y < _preview.Height)
+        {
+            int i = (y * _preview.Width + x) * 4;
+            var c = ColorMath.FromRgb(_preview.Pixels[i], _preview.Pixels[i + 1], _preview.Pixels[i + 2]);
+            var hit = _parts.LastOrDefault(p => _preview.Pixels[i + 3] > 0 && c.V >= 0.06 && CharacterLook.Weight(p.Zone, c.H, c.S, c.V) >= 0.5);
+            if (hit != null) { Select(hit); return; }
+        }
+        var zone = CharacterLook.ZoneAt(_preview, x, y);
+        if (zone == null)
+        {
+            MainWindow.Instance.SetStatus("Ici, rien à recolorer : fond, contour, noir, blanc ou gris. Cliquez sur une partie colorée.");
+            return;
+        }
+        AddOrSelect(zone.Rule);
     }
 
-    /// <summary>Couleur moyenne, dans l'aperçu, de la zone de la pastille choisie (point de départ de la palette).</summary>
-    private Hsv CurrentAverage() =>
-        _preview == null ? new Hsv(_fromHue, 0.75, 0.85) : CharacterLook.AverageColor(_preview, _fromHue, _tolerance!.Value);
-
-    private RecolorRule CurrentRule() => CharacterLook.RuleFor(_fromHue, CurrentAverage(), _picker!.Color, _tolerance!.Value);
-
-    private void KeepRule()
+    private void AddOrSelect(RecolorRule zone)
     {
-        if (_fromHue < 0) { MainWindow.ShowInfo("Cliquez d'abord sur une pastille pour choisir la couleur à changer."); return; }
-        _rules.Add(CurrentRule());
-        _fromHue = -1;
+        var same = _parts.FirstOrDefault(p => SameZone(p.Zone, zone));
+        if (same != null) { Select(same); return; }
+        var part = new Part { Zone = zone, Color = zone.Average ?? new Hsv(zone.FromHue, 0.75, 0.85) };
+        _parts.Add(part);
+        Select(part);
+        MainWindow.Instance.SetStatus($"Partie choisie : {zone.Name}. Choisissez sa nouvelle couleur dans la palette 🎨");
+    }
+
+    /// <summary>Même partie déjà choisie (re-clic au même endroit ou sur une pièce de même couleur).</summary>
+    private static bool SameZone(RecolorRule a, RecolorRule b)
+    {
+        if (a.RegionBins != null && b.RegionBins != null)
+            return a.RegionBins.Count(b.RegionBins.Contains) * 2 > Math.Min(a.RegionBins.Count, b.RegionBins.Count);
+        return a.RegionBins == null && b.RegionBins == null && Math.Abs(((a.FromHue - b.FromHue) % 360 + 540) % 360 - 180) < 4;
+    }
+
+    private void Select(Part part)
+    {
+        _current = part;
+        _syncing = true;
+        _picker!.Color = part.Color;
+        _tolerance!.Value = part.Zone.RegionBins != null ? part.Zone.Tolerance : CharacterLook.DefaultSpread;
+        _syncing = false;
+        UpdateAfter();
+    }
+
+    private void OnToleranceChanged()
+    {
+        if (_syncing || _current == null || _preview == null) return;
+        var z = CharacterLook.WithSpread(_current.Zone, (int)Math.Round(_tolerance!.Value));
+        _current.Zone = z with { Average = CharacterLook.AverageColor(_preview, z) };
         UpdateAfter();
     }
 
     private void UpdateAfter()
     {
         if (_swatch == null || _picker == null) return;
-        _swatch.Background = new SolidColorBrush(ColorPicker.ToWpf(_picker.Color));
-        foreach (var c in _chips?.Children.OfType<Button>() ?? Enumerable.Empty<Button>())
-            c.BorderThickness = new Thickness(c.Background is SolidColorBrush b && _fromHue >= 0 && b.Color == FromHsv(_fromHue, 0.75, 0.85) ? 3 : 0);
+        _swatch.Background = new SolidColorBrush(ColorPicker.ToWpf(_current?.Color ?? _picker.Color));
+        _currentName!.Text = _current == null ? "Nouvelle couleur : cliquez d'abord sur une partie dans « Avant »" : $"Nouvelle couleur de « {_current.Zone.Name} »";
+        _picker.IsEnabled = _current != null; _tolerance!.IsEnabled = _current != null;
+        _picker.Opacity = _current == null ? 0.5 : 1;
+        BuildPartsPanel();
         var rules = AllRules();
-        _rulesText!.Text = (rules.Count == 0 ? "Aucune couleur changée pour l'instant." : $"{rules.Count} couleur(s) changée(s).")
+        _rulesText!.Text = (rules.Count == 0 ? "Aucune couleur changée pour l'instant." : $"{rules.Count} partie(s) recolorée(s).")
             + (Source?.IsPalette == true ? "  Personnage rétro : l'aperçu part des couleurs d'origine, le résultat en jeu peut différer un peu." : "");
-        _after!.Source = _preview == null ? null : ToBitmap(rules.Count == 0 ? _preview : CharacterLook.Recolor(_preview, rules));
+        if (_preview == null) { _before!.Source = _after!.Source = null; return; }
+        _before!.Source = ToBitmap(_current == null ? _preview : CharacterLook.Highlight(_preview, _current.Zone));
+        _after!.Source = ToBitmap(rules.Count == 0 ? _preview : CharacterLook.Recolor(_preview, rules));
+    }
+
+    private void BuildPartsPanel()
+    {
+        _partsPanel!.Children.Clear();
+        if (_parts.Count == 0) { _partsPanel.Children.Add(Ui.Muted("Aucune pour l'instant.")); return; }
+        foreach (var part in _parts)
+        {
+            var p = part;
+            Border Dot(Hsv c) => new() { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = new SolidColorBrush(ColorPicker.ToWpf(c)),
+                                         BorderBrush = Brushes.White, BorderThickness = new Thickness(2), VerticalAlignment = VerticalAlignment.Center };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(Dot(p.Zone.Average ?? p.Color));
+            row.Children.Add(new TextBlock { Text = " → ", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
+            row.Children.Add(Dot(p.Color));
+            row.Children.Add(new TextBlock { Text = "  " + p.Zone.Name, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, FontSize = 14, FontWeight = p == _current ? FontWeights.Bold : FontWeights.Normal });
+            var remove = new Button { Content = "✖", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(6, 0, 6, 0), Cursor = System.Windows.Input.Cursors.Hand,
+                                      Background = Brushes.Transparent, Foreground = Brushes.White, BorderThickness = new Thickness(0), ToolTip = "Annuler cette partie" };
+            System.Windows.Automation.AutomationProperties.SetName(remove, $"Annuler {p.Zone.Name}");
+            remove.Click += (_, e) => { _parts.Remove(p); if (_current == p) _current = _parts.LastOrDefault(); if (_current != null) Select(_current); else UpdateAfter(); e.Handled = true; };
+            row.Children.Add(remove);
+            var card = new Button
+            {
+                Content = row, Margin = new Thickness(0, 4, 10, 4), Padding = new Thickness(10, 6, 6, 6), Cursor = System.Windows.Input.Cursors.Hand,
+                BorderThickness = new Thickness(p == _current ? 2 : 1), ToolTip = "Reprendre cette partie",
+                Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
+            };
+            System.Windows.Automation.AutomationProperties.SetName(card, $"Partie {p.Zone.Name}");
+            card.Click += (_, _) => Select(p);
+            _partsPanel.Children.Add(card);
+        }
     }
 
     private string WorkDir(Outfit o) => Path.Combine(Services.Paths.Root, "personnages", o.Folder.Replace('/', '_'));
@@ -184,7 +280,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         var studio = Services.Studio; var src = Source; var dst = Target;
         if (studio == null || src == null || dst == null) return;
         var rules = AllRules();
-        if (rules.Count == 0) { MainWindow.ShowInfo("Choisissez d'abord une couleur à changer (pastilles) et la nouvelle couleur."); return; }
+        if (rules.Count == 0) { MainWindow.ShowInfo("Cliquez d'abord sur une partie du personnage dans l'image « Avant », puis choisissez sa nouvelle couleur."); return; }
         string dir = WorkDir(src);
         string name = $"Tenue perso – {src.Character}, {dst.Label[(dst.Label.IndexOf('–') + 2)..]}";
         string? summary = null;

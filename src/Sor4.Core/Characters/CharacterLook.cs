@@ -18,7 +18,34 @@ public sealed record Outfit(string Folder, string Character, int Variant, int Im
 }
 
 /// <summary>Règle de recoloriage : les pixels d'une teinte proche de <see cref="FromHue"/> prennent la teinte <see cref="ToHue"/>.</summary>
-public sealed record RecolorRule(double FromHue, double ToHue, double Tolerance = 25, double Saturation = 1, double Brightness = 1);
+public sealed record RecolorRule(double FromHue, double ToHue, double Tolerance = 25, double Saturation = 1, double Brightness = 1)
+{
+    /// <summary>Bornes de saturation de la zone (sépare par ex. la peau d'un vêtement orange de même teinte).</summary>
+    public double MinS { get; init; } = CharacterLook.MinColorSaturation;
+    public double MaxS { get; init; } = 1;
+    /// <summary>
+    /// Partie grise, noire ou blanche (cheveux noirs, pantalon gris, chemise blanche) : sans teinte, elle est repérée
+    /// par sa luminosité (<see cref="MinV"/> à <see cref="MaxV"/>) parmi les pixels peu saturés.
+    /// </summary>
+    public bool Grey { get; init; }
+    /// <summary>Couleurs (cases) de la partie cliquée, et les mêmes élargies de l'étendue choisie : seules ces couleurs changent.</summary>
+    public IReadOnlySet<int>? RegionBins { get; init; }
+    public IReadOnlySet<int>? Bins { get; init; }
+    public double MinV { get; init; }
+    public double MaxV { get; init; } = 1;
+    /// <summary>
+    /// Couleur moyenne de la zone et couleur choisie. Quand les deux sont connues, le recoloriage suit une courbe
+    /// de tons : la couleur moyenne devient exactement la couleur choisie, le noir reste noir, le blanc reste blanc,
+    /// et chaque ombre ou reflet garde sa place relative (aucun écrasement dans les clairs ni les foncés).
+    /// </summary>
+    public Hsv? Average { get; init; }
+    public Hsv? Target { get; init; }
+    /// <summary>Nom affiché de la partie (« Bleu, en bas »).</summary>
+    public string? Name { get; init; }
+}
+
+/// <summary>Une partie du personnage repérée par un clic : sa règle (sans couleur cible) et le nombre de pixels qu'elle couvre.</summary>
+public sealed record Zone(RecolorRule Rule, int Pixels);
 
 /// <summary>
 /// Assistant d'apparence : exporte en PNG les images d'une tenue, les recolorie, et prépare un mod d'images
@@ -136,18 +163,286 @@ public static class CharacterLook
         {
             if (px[i + 3] == 0) continue;
             RgbToHsv(px[i], px[i + 1], px[i + 2], out double h, out double s, out double v);
-            if (s < 0.12 || v < 0.06) continue;                                // gris, noir, blanc : peau et contours gardés
+            if (v < 0.06) continue;                                            // noir et contours gardés
             foreach (var r in rules)
             {
-                double d = Math.Abs(((h - r.FromHue) % 360 + 540) % 360 - 180);
-                if (d > r.Tolerance) continue;
-                double nh = (r.ToHue + (h - r.FromHue) * 0.5 + 360) % 360;      // garde un peu de la nuance d'origine
-                HsvToRgb(nh, Math.Clamp(s * r.Saturation, 0, 1), Math.Clamp(v * r.Brightness, 0, 1), out px[i], out px[i + 1], out px[i + 2]);
+                double w = Weight(r, h, s, v);
+                if (w <= 0) continue;
+                double dh = ((h - r.FromHue) % 360 + 540) % 360 - 180;
+                double nh = (r.ToHue + dh * 0.5 + 360) % 360;                    // garde un peu de la nuance d'origine (ombres plus froides, etc.)
+                double ns, nv;
+                if (r.Grey) { if (r.Average is not { } ga || r.Target is not { } gt) continue; nh = gt.H; ns = gt.S; nv = Tone(v, ga.V, gt.V); }
+                else if (r.Average is { } a && r.Target is { } t) { ns = Tone(s, a.S, t.S); nv = Tone(v, a.V, t.V); }
+                else { ns = Math.Clamp(s * r.Saturation, 0, 1); nv = Math.Clamp(v * r.Brightness, 0, 1); }
+                HsvToRgb(nh, ns, nv, out byte nr, out byte ng, out byte nb);
+                if (w >= 1) { px[i] = nr; px[i + 1] = ng; px[i + 2] = nb; }
+                else
+                {   // bord de zone : fondu progressif, pas de liseré
+                    px[i] = (byte)Math.Round(px[i] + (nr - px[i]) * w);
+                    px[i + 1] = (byte)Math.Round(px[i + 1] + (ng - px[i + 1]) * w);
+                    px[i + 2] = (byte)Math.Round(px[i + 2] + (nb - px[i + 2]) * w);
+                }
                 break;
             }
         }
         return new RgbaImage(src.Width, src.Height, px, premultiplied: false);
     }
+
+    /// <summary>En dessous : gris, blanc, noir (contours, yeux, métal) jamais changés.</summary>
+    public const double MinColorSaturation = 0.12;
+    private const double HueFeather = 8, SatFeather = 0.06;
+
+    /// <summary>Appartenance d'un pixel à la zone d'une règle : 1 dedans, fondu sur les bords, 0 dehors.</summary>
+    public static double Weight(RecolorRule r, double h, double s, double v)
+    {
+        if (r.Bins != null) return r.Bins.Contains(Bin(h, s, v)) ? 1 : 0;
+        if (r.Grey)
+        {
+            double wg = s <= MinColorSaturation ? 1 : 1 - (s - MinColorSaturation) / SatFeather;
+            double wv = v < r.MinV ? 1 - (r.MinV - v) / SatFeather : v > r.MaxV ? 1 - (v - r.MaxV) / SatFeather : 1;
+            return Math.Clamp(Math.Min(wg, wv), 0, 1);
+        }
+        return Weight(r, h, s);
+    }
+
+    public static double Weight(RecolorRule r, double h, double s)
+    {
+        if (r.Grey) return 0;
+        if (s < MinColorSaturation) return 0;
+        double d = Math.Abs(((h - r.FromHue) % 360 + 540) % 360 - 180);
+        double wh = d <= r.Tolerance ? 1 : 1 - (d - r.Tolerance) / HueFeather;
+        double ws = s < r.MinS ? 1 - (r.MinS - s) / SatFeather : s > r.MaxS ? 1 - (s - r.MaxS) / SatFeather : 1;
+        return Math.Clamp(Math.Min(wh, ws), 0, 1);
+    }
+
+    /// <summary>
+    /// Courbe de tons : <paramref name="average"/> → <paramref name="target"/>, 0 → 0, 1 → 1, linéaire de part et d'autre.
+    /// Les écarts entre ombres, tons moyens et reflets sont gardés dans le même ordre, sans saturer à 0 ou 1.
+    /// </summary>
+    public static double Tone(double x, double average, double target)
+    {
+        average = Math.Clamp(average, 0.02, 0.98); target = Math.Clamp(target, 0, 1);
+        return Math.Clamp(x <= average ? x * target / average : target + (x - average) * (1 - target) / (1 - average), 0, 1);
+    }
+
+    /// <summary>
+    /// Repère la partie du personnage sous le pixel (x, y) : la sélection s'étend aux pixels voisins tant que la couleur
+    /// varie doucement (dégradé d'ombre) et s'arrête aux changements nets (contour, autre vêtement, peau).
+    /// La partie est ensuite décrite par la liste des couleurs qu'elle contient : dans toutes les images de la tenue,
+    /// seuls les pixels de ces couleurs (à une nuance près) changeront. Null si le pixel est transparent ou noir.
+    /// </summary>
+    public static Zone? ZoneAt(RgbaImage image, int x, int y)
+    {
+        var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
+        int W = src.Width, H = src.Height;
+        if (x < 0 || y < 0 || x >= W || y >= H) return null;
+        var p = src.Pixels;
+        (double H, double S, double V)? At(int k)
+        {
+            int i = k * 4; if (p[i + 3] < 64) return null;
+            RgbToHsv(p[i], p[i + 1], p[i + 2], out var h, out var s, out var v);
+            return v < 0.06 ? null : (h, s, v);
+        }
+        // Clic de justesse sur un contour : pixel utilisable le plus proche (rayon 4).
+        int seed = -1;
+        for (int r = 0; r <= 4 && seed < 0; r++)
+            for (int dy = -r; dy <= r && seed < 0; dy++)
+                for (int dx = -r; dx <= r && seed < 0; dx++)
+                {
+                    int xx = x + dx, yy = y + dy;
+                    if (xx >= 0 && yy >= 0 && xx < W && yy < H && At(yy * W + xx) != null) seed = yy * W + xx;
+                }
+        if (seed < 0) return null;
+        var s0 = At(seed)!.Value;
+        bool grey = s0.S < MinColorSaturation;
+        static double HueGap(double a, double b) => Math.Abs(((a - b) % 360 + 540) % 360 - 180);
+        // 1) Aplats : pixels voisins de couleur presque identique (variation douce).
+        var label = new int[W * H]; Array.Fill(label, -1);
+        var comps = new List<(double Sx, double Sy, double S, double V, int N, double Y, bool Grey)>();
+        var stack = new Stack<int>();
+        bool Step((double H, double S, double V) a, (double H, double S, double V) b)
+        {
+            bool ga = a.S < MinColorSaturation, gb = b.S < MinColorSaturation;
+            if (ga != gb) return false;
+            if (ga) return Math.Abs(a.V - b.V) <= 0.12;
+            double dark = 1 - Math.Min(1, Math.Max(a.S * a.V, b.S * b.V) / 0.3);    // tons très foncés : teinte peu fiable
+            return HueGap(a.H, b.H) <= 7 + 30 * dark && Math.Abs(a.S - b.S) <= 0.12 + 0.3 * dark && Math.Abs(a.V - b.V) <= 0.12;
+        }
+        for (int k0 = 0; k0 < W * H; k0++)
+        {
+            if (label[k0] >= 0 || At(k0) is null) continue;
+            int id = comps.Count; double sx = 0, sy = 0, ss = 0, sv = 0, syy = 0; int n = 0;
+            label[k0] = id; stack.Push(k0);
+            bool g0 = At(k0)!.Value.S < MinColorSaturation;
+            while (stack.Count > 0)
+            {
+                int k = stack.Pop(); var c = At(k)!.Value;
+                sx += Math.Cos(c.H * Math.PI / 180) * c.S; sy += Math.Sin(c.H * Math.PI / 180) * c.S; ss += c.S; sv += c.V; syy += k / W; n++;
+                int kx = k % W, ky = k / W;
+                foreach (var (nx, ny) in new[] { (kx + 1, ky), (kx - 1, ky), (kx, ky + 1), (kx, ky - 1) })
+                {
+                    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                    int m = ny * W + nx;
+                    if (label[m] >= 0 || At(m) is not { } mc || !Step(c, mc)) continue;
+                    label[m] = id; stack.Push(m);
+                }
+            }
+            comps.Add((sx, sy, ss / n, sv / n, n, syy, g0));
+        }
+        // Partie claire cliquée : les tons presque noirs voisins (contours épais, vêtements noirs) comptent comme un contour.
+        double darkCut = comps[label[seed]].V >= 0.3 ? 0.2 : 0;
+        // 2) Frontières entre aplats (nombre de pixels de contact) et frontières avec le contour ou le fond.
+        var touch = new Dictionary<(int, int), int>(); var border = new int[comps.Count];
+        for (int k = 0; k < W * H; k++)
+        {
+            int a = label[k]; if (a < 0) continue;
+            int kx = k % W, ky = k / W;
+            foreach (var (nx, ny) in new[] { (kx + 1, ky), (kx, ky + 1) })
+            {
+                if (nx >= W || ny >= H) continue;
+                int b = label[ny * W + nx];
+                if (b < 0 || b == a) continue;
+                var key = a < b ? (a, b) : (b, a);
+                touch[key] = touch.GetValueOrDefault(key) + 1;
+                                if (comps[b].V >= darkCut) border[a]++;
+                if (comps[a].V >= darkCut) border[b]++;
+            }
+        }
+        var adj = new Dictionary<int, List<(int Other, int Count)>>();
+        foreach (var ((a, b), c) in touch) { (adj.TryGetValue(a, out var la) ? la : adj[a] = new()).Add((b, c)); (adj.TryGetValue(b, out var lb) ? lb : adj[b] = new()).Add((a, c)); }
+        double Hue(int c) => (Math.Atan2(comps[c].Sy, comps[c].Sx) * 180 / Math.PI + 360) % 360;
+        // 3) La partie : l'aplat cliqué, puis les aplats voisins de la même famille (ombres et reflets d'une même pièce).
+        //    Un voisin entre s'il est de teinte proche, d'un ton voisin de l'aplat qu'il touche, et surtout bordé par la partie
+        //    (une autre pièce, elle, touche surtout autre chose).
+        int start = label[seed];
+        var inPart = new HashSet<int> { start };
+        double baseHue = Hue(start), baseS = comps[start].S;
+        bool changed = true;
+        for (int round = 0; changed && round < 40; round++)
+        {
+            changed = false;
+            foreach (int c in inPart.ToList())
+                foreach (var (o, _) in adj.GetValueOrDefault(c) ?? new())
+                {
+                    if (inPart.Contains(o) || comps[o].Grey != grey) continue;
+                    if (Math.Abs(comps[o].V - comps[c].V) > 0.45) continue;                // rampe d'ombre : jusqu'à près d'un demi-ton d'écart (pixel art)
+                    // Les ombres d'une rampe sont souvent plus saturées que le ton clair : plus de marge en saturation vers le foncé.
+                    if (!grey && (HueGap(Hue(o), baseHue) > 22 || Math.Abs(comps[o].S - baseS) > 0.4 + 0.4 * Math.Max(0, comps[start].V - comps[o].V))) continue;
+                    if (grey && Math.Abs(comps[o].V - comps[start].V) > 0.4) continue;
+                    int withPart = adj[o].Where(t => inPart.Contains(t.Other) && comps[t.Other].V >= darkCut).Sum(t => t.Count);
+                    if (withPart == 0) continue;
+                    if (withPart * 3 < border[o] && comps[o].N > 6) continue;          // bordé surtout par autre chose : autre pièce
+                    inPart.Add(o); changed = true;
+                }
+        }
+        var bins = new HashSet<int>(); var region = new List<(double H, double S, double V)>(); double sumY = 0;
+        for (int k = 0; k < W * H; k++)
+        {
+            if (label[k] < 0 || !inPart.Contains(label[k])) continue;
+            var c = At(k)!.Value; region.Add(c); bins.Add(Bin(c.H, c.S, c.V)); sumY += k / W;
+        }
+        double hue = grey ? 0 : s0.H;
+        if (!grey)
+        {   // teinte moyenne de la partie (moyenne circulaire)
+            double sx = region.Sum(c => Math.Cos(c.H * Math.PI / 180)), sy = region.Sum(c => Math.Sin(c.H * Math.PI / 180));
+            hue = (Math.Atan2(sy, sx) * 180 / Math.PI + 360) % 360;
+        }
+        var rule = new RecolorRule(hue, hue, DefaultSpread) { Grey = grey, RegionBins = bins, Bins = Expand(bins, DefaultSpread) };
+        var avg = AverageColor(src, rule);
+        string name = grey ? (avg.V < 0.3 ? "Noir" : avg.V > 0.8 ? "Blanc" : "Gris") : ColorName(avg);
+        return new Zone(rule with { Average = avg, Target = avg, Name = $"{name}, {Where(sumY / region.Count / H)}" }, region.Count);
+    }
+
+    private static string Where(double cy) => cy < 0.3 ? "en haut" : cy < 0.55 ? "au milieu" : "en bas";
+
+    // ---------- Couleurs d'une partie ----------
+    // Une couleur est rangée dans une case : teinte par pas de 6°, saturation et luminosité par pas de 0,07.
+    // Les gris (sans teinte) ont leur propre rangée de cases.
+    private const int HueBins = 60, SvBins = 15, GreyRow = HueBins;
+    /// <summary>Étendue par défaut d'une partie : nombre de nuances voisines ajoutées autour de ses couleurs.</summary>
+    public const int DefaultSpread = 1;
+
+    public static int Bin(double h, double s, double v)
+    {
+        int hb = s < MinColorSaturation ? GreyRow : (int)(((h % 360) + 360) % 360 / 6) % HueBins;
+        return (hb * SvBins + Math.Min(SvBins - 1, (int)(s / 0.07))) * SvBins + Math.Min(SvBins - 1, (int)(v / 0.07));
+    }
+
+    /// <summary>Ajoute à un ensemble de cases leurs voisines jusqu'à <paramref name="spread"/> pas (teinte, saturation, luminosité).</summary>
+    public static IReadOnlySet<int> Expand(IReadOnlySet<int> bins, int spread)
+    {
+        var all = new HashSet<int>();
+        foreach (int b in bins)
+        {
+            int vb = b % SvBins, sb = b / SvBins % SvBins, hb = b / (SvBins * SvBins);
+            int hs = Math.Max(0, spread - 1);                 // la teinte ne s'élargit qu'à partir de 2 : sinon une pièce voisine de teinte proche (cheveux roux / t-shirt orange) suivrait
+            for (int dh = -hs; dh <= hs; dh++)
+            {
+                if (hb == GreyRow && dh != 0) continue;
+                int h2 = hb == GreyRow ? GreyRow : ((hb + dh) % HueBins + HueBins) % HueBins;
+                for (int ds = -spread; ds <= spread; ds++)
+                    for (int dv = -2 * spread; dv <= 2 * spread; dv++)     // surtout en luminosité : ombres et reflets des autres poses
+                    {
+                        int s2 = sb + ds, v2 = vb + dv;
+                        if (s2 < 0 || v2 < 0 || s2 >= SvBins || v2 >= SvBins) continue;
+                        all.Add((h2 * SvBins + s2) * SvBins + v2);
+                    }
+            }
+        }
+        // Une partie colorée ne déborde pas sur les gris, et inversement.
+        return all;
+    }
+
+    /// <summary>Change l'étendue d'une partie repérée par un clic (0 = ses couleurs exactes, 3 = très large).</summary>
+    public static RecolorRule WithSpread(RecolorRule zone, int spread) =>
+        zone.RegionBins == null ? zone with { Tolerance = 10 + spread * 10 } : zone with { Tolerance = spread, Bins = Expand(zone.RegionBins, spread) };
+
+    /// <summary>Couleur moyenne des pixels d'une zone (pondérée par leur appartenance).</summary>
+    public static Hsv AverageColor(RgbaImage image, RecolorRule rule)
+    {
+        var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
+        double ss = 0, sv = 0, n = 0;
+        for (int i = 0; i < src.Pixels.Length; i += 4)
+        {
+            if (src.Pixels[i + 3] == 0) continue;
+            RgbToHsv(src.Pixels[i], src.Pixels[i + 1], src.Pixels[i + 2], out double h, out double s, out double v);
+            if (v < 0.06) continue;
+            double w = Weight(rule, h, s, v);
+            if (w <= 0) continue;
+            ss += s * w; sv += v * w; n += w;
+        }
+        return n == 0 ? new Hsv(rule.FromHue, 0.75, 0.85) : new Hsv(rule.FromHue, ss / n, sv / n);
+    }
+
+    /// <summary>Aperçu « zone choisie » : la zone garde ses couleurs, le reste est pâli et grisé.</summary>
+    public static RgbaImage Highlight(RgbaImage image, RecolorRule rule)
+    {
+        var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
+        var px = (byte[])src.Pixels.Clone();
+        for (int i = 0; i < px.Length; i += 4)
+        {
+            if (px[i + 3] == 0) continue;
+            RgbToHsv(px[i], px[i + 1], px[i + 2], out double h, out double s, out double v);
+            double w = v < 0.06 ? 0 : Weight(rule, h, s, v);
+            if (w >= 1) continue;
+            byte g = (byte)((px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10);
+            byte faded = (byte)(g / 2 + 110);
+            px[i] = (byte)(px[i] * w + faded * (1 - w)); px[i + 1] = (byte)(px[i + 1] * w + faded * (1 - w)); px[i + 2] = (byte)(px[i + 2] * w + faded * (1 - w));
+        }
+        return new RgbaImage(src.Width, src.Height, px, premultiplied: false);
+    }
+
+    /// <summary>Nom simple d'une couleur (« Bleu foncé »).</summary>
+    public static string ColorName(Hsv c)
+    {
+        double h = c.H;
+        string n = h < 12 || h >= 345 ? "Rouge" : h < 40 ? "Orange" : h < 68 ? "Jaune" : h < 160 ? "Vert" : h < 195 ? "Turquoise" : h < 255 ? "Bleu" : h < 290 ? "Violet" : "Rose";
+        if (n == "Orange" && c.V < 0.6) n = "Marron";
+        return c.V < 0.4 ? n + " foncé" : c.S < 0.35 && c.V > 0.7 ? n + " clair" : n;
+    }
+
+    /// <summary>Règle finale d'une zone : sa couleur moyenne devient <paramref name="chosen"/>.</summary>
+    public static RecolorRule WithColor(RecolorRule zone, Hsv chosen) => zone with { ToHue = chosen.H, Target = chosen };
 
     /// <summary>Recolorie tous les PNG d'un dossier (sous-dossiers compris) vers un autre dossier.</summary>
     public static int RecolorFolder(string srcDir, string destDir, IReadOnlyList<RecolorRule> rules, IProgress<double>? progress = null)
@@ -169,26 +464,12 @@ public static class CharacterLook
     /// Couleur moyenne (saturation, luminosité) des pixels que changerait une règle de teinte <paramref name="fromHue"/>.
     /// Sert à traduire la couleur choisie dans la palette en réglages relatifs : les ombres et reflets sont gardés.
     /// </summary>
-    public static Hsv AverageColor(RgbaImage image, double fromHue, double tolerance)
-    {
-        var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
-        double ss = 0, sv = 0; int n = 0;
-        for (int i = 0; i < src.Pixels.Length; i += 4)
-        {
-            if (src.Pixels[i + 3] == 0) continue;
-            RgbToHsv(src.Pixels[i], src.Pixels[i + 1], src.Pixels[i + 2], out double h, out double s, out double v);
-            if (s < 0.12 || v < 0.06) continue;
-            if (Math.Abs(((h - fromHue) % 360 + 540) % 360 - 180) > tolerance) continue;
-            ss += s; sv += v; n++;
-        }
-        return n == 0 ? new Hsv(fromHue, 0.75, 0.85) : new Hsv(fromHue, ss / n, sv / n);
-    }
+    public static Hsv AverageColor(RgbaImage image, double fromHue, double tolerance) =>
+        AverageColor(image, new RecolorRule(fromHue, fromHue, tolerance));
 
     /// <summary>Règle qui amène la zone de teinte <paramref name="fromHue"/> (couleur moyenne <paramref name="average"/>) vers la couleur choisie.</summary>
     public static RecolorRule RuleFor(double fromHue, Hsv average, Hsv chosen, double tolerance) =>
-        new(fromHue, chosen.H, tolerance,
-            Math.Clamp(chosen.S / Math.Max(average.S, 0.05), 0, 4),
-            Math.Clamp(chosen.V / Math.Max(average.V, 0.05), 0.05, 4));
+        new(fromHue, chosen.H, tolerance) { Average = average, Target = chosen };
 
     public static IReadOnlyList<(double Hue, int Pixels)> DominantHues(RgbaImage image, int buckets = 12)
     {
