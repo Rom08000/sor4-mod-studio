@@ -276,12 +276,22 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
 
     /// <summary>Champ « angle » d'un point d'arme ({1 = angle en radians, Q16}) ; 0 = arme horizontale, pointe vers l'avant.</summary>
     public const int AnchorAngleField = 2;
+    /// <summary>Position de la main tendue pendant la poussée (unités du jeu, origine aux pieds).</summary>
+    public const double StrikeHandX = 1.7, StrikeHandY = 3.0;
 
     private static ProtoField? Horizontal(ProtoField? anchor)
     {
         if (anchor?.AsMessage() is not { } m) return anchor;
         var copy = ProtoMessage.Parse(m.ToBytes());
         if (copy.Get(AnchorAngleField) is { } old) copy.Remove(old);
+        // 0.1.15 : le point d'arme est le centre de l'arme ; celui d'origine (arme verticale) était au-dessus de la main.
+        // Mesuré sur la vidéo de la 0.1.14 : arme trop haute d'environ 0,9 et un peu trop en avant ; recalé sur la main tendue.
+        if (copy.Get(1) is { } oldPos) copy.Remove(oldPos);
+        ProtoMessage Coord(double v) { var c = new ProtoMessage(); c.SetVarint(1, (ulong)(uint)(int)Math.Round(v * 65536)); return c; }
+        var pos = new ProtoMessage();
+        pos.Insert(ProtoField.CreateMessage(1, Coord(StrikeHandX)));
+        pos.Insert(ProtoField.CreateMessage(2, Coord(StrikeHandY)));
+        copy.Insert(ProtoField.CreateMessage(1, pos));
         var angle = new ProtoMessage(); angle.SetVarint(1, 0);
         copy.Insert(ProtoField.CreateMessage(AnchorAngleField, angle));
         return ProtoField.CreateMessage(AnchorField, copy);

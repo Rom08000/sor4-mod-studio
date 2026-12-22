@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.15] - 2026-12-22
+
+### Corrigé
+- **🧪 Essai Shiva (SOR4), 9e étape** : en 0.1.14, la frappe horizontale fonctionne, mais l'arme était dessinée un peu au-dessus et en avant de la main (constaté en partie). Elle est recalée sur la main tendue. **Non vérifié en partie.**
+
 ## [0.1.14] - 2026-12-22
 
 ### Ajouté
