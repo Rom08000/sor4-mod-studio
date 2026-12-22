@@ -16,6 +16,8 @@ SOR4 Mod Studio range ses fichiers (sauvegardes, mods, journal) dans `%LOCALAPPD
 ### Mises à jour ⬆️
 À chaque démarrage, l'appli regarde sur GitHub s'il existe une version plus récente. Si oui, un bouton **⬆️ Mettre à jour** apparaît en bas à droite. Un clic télécharge la nouvelle version, vérifie qu'elle est identique à celle publiée (taille et empreinte), remplace l'ancienne et redémarre l'appli. Vos mods et réglages sont conservés ; si la nouvelle version traite les réglages autrement, ils sont réécrits automatiquement (gardez le jeu fermé). Sans connexion Internet, rien ne s'affiche et l'appli fonctionne normalement.
 
+Pour vérifier sans fermer l'appli, cliquez sur **🔄 Vérifier les mises à jour**, sous le numéro de version, en haut à gauche. Si une nouvelle version existe, l'appli propose aussitôt de l'installer ; sinon, la barre du bas indique « Vous avez la dernière version » (ou qu'il n'y a pas de connexion).
+
 ## 2. Premier lancement : l'Accueil 🏠
 - Le logiciel cherche **Streets of Rage 4** dans Steam, y compris sur vos autres disques.
 - S'il ne le trouve pas, cliquez sur **📁 Choisir le dossier du jeu**, puis sélectionnez le dossier `Streets of Rage 4` (celui qui contient `data` et `x64`).

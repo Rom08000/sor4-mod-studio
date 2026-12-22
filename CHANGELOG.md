@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.10] - 2026-12-22
+
+### Ajouté
+- **🔄 Bouton « Vérifier les mises à jour »** sous le numéro de version, à gauche : cherche tout de suite une nouvelle version sans fermer l'appli. Si une version existe, l'appli propose aussitôt de l'installer ; sinon elle indique « Vous avez la dernière version » ou l'absence de connexion. (Jusqu'ici, la vérification ne se faisait qu'au démarrage.)
+
 ## [0.1.9] - 2026-12-22
 
 ### Modifié

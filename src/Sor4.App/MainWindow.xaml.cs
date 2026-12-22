@@ -45,12 +45,38 @@ public partial class MainWindow : Window
 
     private UpdateInfo? _update;
 
-    /// <summary>Vérifie en silence s'il existe une version plus récente ; sans réseau, rien ne s'affiche.</summary>
-    private async Task CheckForUpdateAsync()
+    /// <summary>
+    /// Bouton « Vérifier les mises à jour » : même vérification qu'au démarrage, sans fermer l'appli.
+    /// Le résultat s'affiche toujours (à jour, nouvelle version, ou pas de réseau) ; si une version existe,
+    /// la question « Passer à la version… ? » est posée tout de suite.
+    /// </summary>
+    private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
+    {
+        CheckUpdateButton.IsEnabled = false;
+        CheckUpdateButton.Content = "🔄  Recherche…";
+        SetStatus("Recherche d'une nouvelle version…");
+        try
+        {
+            var result = await CheckForUpdateAsync();
+            if (result == UpdateCheck.Available) OnUpdateClick(sender, e);
+            else if (result == UpdateCheck.UpToDate) SetStatus($"Vous avez la dernière version ({Services.Version}) ✅");
+            else SetStatus("Impossible de vérifier les mises à jour (pas de connexion ?). Réessayez plus tard.");
+        }
+        finally
+        {
+            CheckUpdateButton.IsEnabled = true;
+            CheckUpdateButton.Content = "🔄  Vérifier les mises à jour";
+        }
+    }
+
+    private enum UpdateCheck { UpToDate, Available, Failed }
+
+    /// <summary>Vérifie s'il existe une version plus récente ; sans réseau, rien ne s'affiche au démarrage.</summary>
+    private async Task<UpdateCheck> CheckForUpdateAsync()
     {
         if (Environment.ProcessPath is { } exe) UpdateChecker.CleanupOld(exe);
         var current = UpdateChecker.ParseVersion(Services.Version);
-        if (current == null) return;
+        if (current == null) return UpdateCheck.Failed;
         try
         {
             _update = await new UpdateChecker(currentVersion: current.ToString()).CheckAsync(current);
@@ -58,13 +84,14 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Services.Log("Vérification des mises à jour impossible : " + ex.Message);
-            return;
+            return UpdateCheck.Failed;
         }
-        if (_update == null) { Services.Log("Mises à jour : version à jour."); return; }
+        if (_update == null) { Services.Log("Mises à jour : version à jour."); return UpdateCheck.UpToDate; }
         Services.Log($"Mise à jour disponible : {_update.Version}");
         UpdateButton.Content = $"⬆️  Mettre à jour ({_update.Version})";
         UpdateButton.Visibility = Visibility.Visible;
         SetStatus($"Une nouvelle version ({_update.Version}) est disponible 🎉");
+        return UpdateCheck.Available;
     }
 
     private async void OnUpdateClick(object sender, RoutedEventArgs e)
