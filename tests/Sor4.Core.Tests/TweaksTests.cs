@@ -143,8 +143,8 @@ public class TweaksTests
         for (int i = 8; i < sf.Count - 1; i++)
         {
             Assert.Equal(0UL, sf[i].GetPath("2.1")!.Varint);
-            Assert.Equal((ulong)Math.Round(1.7 * 65536), sf[i].GetPath("1.1.1")!.Varint);
-            Assert.Equal(3UL << 16, sf[i].GetPath("1.2.1")!.Varint);
+            Assert.Equal((ulong)Math.Round(1.4 * 65536), sf[i].GetPath("1.1.1")!.Varint);
+            Assert.Equal((ulong)Math.Round(2.6 * 65536), sf[i].GetPath("1.2.1")!.Varint);
         }
         Assert.NotEqual(0UL, sf[7].GetPath("2.1")!.Varint);   // avant la poussée : angle d'origine
         Assert.Contains(strikeAnim.GetAll(4).Select(b => b.AsMessage()!), b => b.Get(2)!.Varint == 0 && b.Get(3)!.Varint == 8);

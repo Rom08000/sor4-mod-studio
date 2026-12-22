@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.16] - 2026-12-22
+
+### Corrigé
+- **🧪 Essai Shiva (SOR4), 10e étape** : en 0.1.15, l'arme passait encore un peu au-dessus de la paume et n'était tenue que par son extrémité (constaté en partie). Elle est descendue et reculée pour être dans la main. **Non vérifié en partie.**
+
 ## [0.1.15] - 2026-12-22
 
 ### Corrigé
