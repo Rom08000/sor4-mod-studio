@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.12] - 2026-12-22
+
+### Modifié
+- **🧪 Essai Shiva (SOR4), 6e étape** : en 0.1.11, Shiva tenait bien l'arme, mais (1) il frappait avec la main (« Claw ») sans que l'arme bouge, et (2) en lançant l'arme, il ne faisait plus aucun geste : son animation de lancer n'a que 2 images immobiles. Son vrai geste de lancer d'origine est celui du ramassage (genou levé puis poussée de paume), avec des points d'arme dessinés par les auteurs du jeu. (1) La frappe avec arme reprend ce geste sans lâcher l'arme : elle suit sa main jusqu'à la poussée. (2) Le lancer reprend le geste d'origine complet. **Non vérifié en partie.**
+
 ## [0.1.11] - 2026-12-22
 
 ### Modifié

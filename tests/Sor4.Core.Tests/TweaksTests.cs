@@ -126,7 +126,22 @@ public class TweaksTests
         var animNames = sprNew.GetAll(1).Select(f => f.AsMessage()!.Get(1)!.String).ToList();
         Assert.DoesNotContain("PickupWeapon", animNames);   // le jeu doit prendre « Pickup », toujours présent
         Assert.Contains("Pickup", animNames);
-        Assert.Equal(74, animNames.Count);
+        Assert.Equal(75, animNames.Count);
+        Assert.Contains(ShivaHoldsWeaponsTweak.StrikeAnimation, animNames);
+        // Lancer : 33 images de « PickupWeapon » d'origine, lâcher (24) à l'image 20, aucun point d'arme à 0.
+        var thrNew = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "WeaponThrow");
+        var thrFrames = thrNew.GetAll(3).Select(f => f.AsMessage()!).ToList();
+        Assert.Equal(33, thrFrames.Count);
+        Assert.Equal(new[] { 20 }, thrFrames.Select((f, i) => (f, i)).Where(x => x.f.Get(3) is { } ev && Convert.ToHexString(ev.Bytes.ToArray()).Contains("C201")).Select(x => x.i));
+        Assert.All(thrFrames, f => Assert.NotEqual(0UL, f.Get(5)!.AsMessage()!.GetPath("1.2.1")!.Varint));
+        // Frappe : 22 images, aucun lâcher, zone de frappe à partir de la poussée (image 8).
+        var strikeAnim = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == ShivaHoldsWeaponsTweak.StrikeAnimation);
+        Assert.Equal(22, strikeAnim.GetAll(3).Count());
+        Assert.DoesNotContain("C201", Convert.ToHexString(strikeAnim.ToBytes()));
+        Assert.Contains(strikeAnim.GetAll(4).Select(b => b.AsMessage()!), b => b.Get(2)!.Varint == 0 && b.Get(3)!.Varint == 8);
+        Assert.Contains(strikeAnim.GetAll(4).Select(b => b.AsMessage()!), b => b.Get(2)!.Varint == 3 && b.Get(4)!.Varint == 22);
+        var own = ProtoMessage.Parse(bf.Find("CharacterData", shiva)!.Payload).GetAll(99).Select(f => f.AsMessage()!).Single(m => m.Get(1)!.String == "WeaponAttack");
+        Assert.Equal(ShivaHoldsWeaponsTweak.StrikeAnimation, own.Get(5)!.String);
         // Lâcher d'arme (événement 24) : retiré de Stand, Walk, Jump…, gardé dans les lancers et les coups spéciaux.
         bool Releases(string anim) => sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == anim).GetAll(3)
             .Any(f => f.AsMessage()!.Get(3) is { } ev && Convert.ToHexString(ev.AsMessage()!.ToBytes()).Contains("C201"));
@@ -163,7 +178,7 @@ public class TweaksTests
         Assert.Equal(kept.Count + 1, moves.Count);
         var added = moves[^1].AsMessage()!;
         Assert.Equal("WeaponAttack", added.Get(1)!.String);
-        Assert.Equal("Claw", added.Get(5)!.String);
+        Assert.Equal(ShivaHoldsWeaponsTweak.StrikeAnimation, added.Get(5)!.String);   // 0.1.12 : poussée de paume
         Assert.Equal(1UL, added.Get(22)!.Varint);
         Assert.Contains("Claw", WeaponMoves.AnimationNames(bf, msg));
         // Le reste de Shiva est intact, et personne d'autre n'est touché.

@@ -166,6 +166,15 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
         foreach (int n in new[] { 165, 166 })
             if (msg.Get(n) is { Wire: WireType.Varint, Varint: not 0 }) { msg.SetVarint(n, 0); modified = true; }
         if (WeaponMoves.AddOwnWeaponAttack(msg) != null) modified = true;
+        // 0.1.12 : sa frappe avec arme prend la poussée de paume (voir StrikeAnimation plus bas) au lieu de « Claw ».
+        var sprite0 = bigfile.Find("AnimatedSpriteData", ShivaSprite);
+        bool hasPick = sprite0 != null && FindAnim(ProtoMessage.Parse(sprite0.Payload), PickupAnimation) != null
+                       || sprite0 != null && FindAnim(ProtoMessage.Parse(sprite0.Payload), StrikeAnimation) != null;
+        if (hasPick)
+            foreach (var mv in msg.GetAll(WeaponMoves.FieldMove).Select(f => f.AsMessage()))
+                if (mv?.Get(1) is { Wire: WireType.LengthDelimited } mn && mn.String == WeaponMoves.OwnWeaponAttack
+                    && mv.Get(WeaponMoves.MoveAnimationOverride) is { } ov && ov.String != StrikeAnimation)
+                { ov.Bytes = System.Text.Encoding.UTF8.GetBytes(StrikeAnimation); modified = true; }
         var changed = new List<string>();
         if (modified) { e.Payload = msg.ToBytes(); changed.Add(e.Name); }
 
@@ -186,6 +195,7 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
         {
             var spr = ProtoMessage.Parse(sprite.Payload);
             int removed = 0;
+            removed += BuildThrowAndStrike(spr);
             foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()).Where(a => a?.Get(1) is { Wire: WireType.LengthDelimited } n && ReleaseRemovedFrom.Contains(n.String)))
                 foreach (var frame in anim!.GetAll(3).Select(f => f.AsMessage()))
                     if (frame?.Get(3) is { } evField && evField.AsMessage() is { } events)
@@ -221,6 +231,77 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
     }
 
     public const string ShivaSprite = "animatedsprites/sor4/playables/sprsor4shiva_playable";
+    public const string StrikeAnimation = "WeaponStrikeShiva";
+    /// <summary>Image de « PickupWeapon » où commence la frappe (genou levé, bras croisés), et image de la poussée.</summary>
+    public const int StrikeFirstFrame = 11, ThrustFrame = 19, ReleaseFrame = 20;
+
+    private static ProtoMessage? FindAnim(ProtoMessage spr, string name) =>
+        spr.GetAll(1).Select(f => f.AsMessage()).FirstOrDefault(a => a?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == name);
+
+    private static bool IsZeroAnchor(ProtoField? a) =>
+        a?.AsMessage() is { } m && m.GetPath("1.1.1") is { Varint: 0 } && m.GetPath("1.2.1") is { Varint: 0 };
+
+    /// <summary>
+    /// Essai 6 (0.1.12), vidéo du 22/12 : il garde l'arme, mais (1) sa frappe « Claw » laisse l'arme à la hanche,
+    /// et (2) en lançant, il ne fait plus de geste : son animation « WeaponThrow » n'a que 2 images immobiles.
+    /// Le vrai geste de lancer d'origine est « PickupWeapon » (genou levé, poussée de paume, lâcher à l'image 20),
+    /// avec des points d'arme dessinés par les auteurs du jeu pour chaque image.
+    /// (1) « WeaponThrow » reçoit les 33 images d'origine de « PickupWeapon » (lâcher compris) : le geste revient.
+    /// (2) Nouvelle animation de frappe : images 11 à 32 de « PickupWeapon », sans le lâcher ; l'arme suit la main
+    ///     jusqu'à la poussée (image 19), y reste, puis revient à la hanche. Zones de coup reprises de « Claw »,
+    ///     fenêtre de frappe calée sur la poussée.
+    /// Idempotent : ne fait rien si l'animation de frappe existe déjà.
+    /// </summary>
+    private static int BuildThrowAndStrike(ProtoMessage spr)
+    {
+        if (FindAnim(spr, StrikeAnimation) != null) return 0;
+        var pick = FindAnim(spr, PickupAnimation);
+        var thr = FindAnim(spr, "WeaponThrow");
+        var claw = FindAnim(spr, "Claw");
+        var stand = FindAnim(spr, "Stand");
+        var standAnchor = stand?.GetAll(3).Select(f => f.AsMessage()?.Get(AnchorField)).FirstOrDefault(a => a != null);
+        if (pick == null || thr == null || claw == null || standAnchor == null) return 0;
+        var frames = pick.GetAll(3).Select(f => f.Bytes.ToArray()).ToList();
+        if (frames.Count <= ReleaseFrame + 1) return 0;
+
+        ProtoField Frame(byte[] bytes, ProtoField? anchor, bool dropRelease)
+        {
+            var fr = ProtoMessage.Parse(bytes);
+            if (anchor != null || IsZeroAnchor(fr.Get(AnchorField)))
+            {
+                if (fr.Get(AnchorField) is { } old) fr.Remove(old);
+                fr.Insert(ProtoField.CreateBytes(AnchorField, (anchor ?? standAnchor).Bytes.ToArray()));
+            }
+            if (dropRelease && fr.Get(3) is { } evField && evField.AsMessage() is { } events
+                && RemoveRelease(events) > 0 && events.Fields.Count == 0) fr.Remove(evField);
+            return ProtoField.CreateMessage(3, fr);
+        }
+
+        // (1) Lancer : mêmes images que « PickupWeapon », point d'arme de « Stand » là où il valait 0 (au sol).
+        foreach (var f in thr.GetAll(3).ToList()) thr.Remove(f);
+        foreach (var b in frames) thr.Insert(Frame(b, null, dropRelease: false));
+
+        // (2) Frappe.
+        var strike = new ProtoMessage();
+        strike.Insert(ProtoField.CreateBytes(1, System.Text.Encoding.UTF8.GetBytes(StrikeAnimation)));
+        var thrust = ProtoMessage.Parse(frames[ThrustFrame]).Get(AnchorField);
+        for (int i = StrikeFirstFrame; i < frames.Count; i++)
+        {
+            ProtoField? anchor = i <= ThrustFrame ? null : i < frames.Count - 1 ? thrust : standAnchor;
+            strike.Insert(Frame(frames[i], anchor, dropRelease: true));
+        }
+        int count = frames.Count - StrikeFirstFrame;
+        foreach (var box in claw.GetAll(4).Select(f => f.AsMessage()).Where(b => b != null))
+        {
+            var nb = ProtoMessage.Parse(box!.ToBytes());
+            if (nb.Get(2) is { Varint: 0 }) nb.SetVarint(3, (ulong)(ThrustFrame - StrikeFirstFrame));   // fenêtre de frappe
+            else { nb.SetVarint(3, 0); nb.SetVarint(4, (ulong)count); }                                // corps : toute l'animation
+            strike.Insert(ProtoField.CreateMessage(4, nb));
+        }
+        if (pick.Get(5) is { Wire: WireType.Varint } five) strike.Insert(ProtoField.CreateVarint(5, five.Varint));
+        spr.Insert(ProtoField.CreateMessage(1, strike));
+        return 1;
+    }
     public const string PickupAnimation = "PickupWeapon";
     public const string DisabledPickupAnimation = "PickupWeaponOff";
     public static readonly string[] ReleaseRemovedFrom =
