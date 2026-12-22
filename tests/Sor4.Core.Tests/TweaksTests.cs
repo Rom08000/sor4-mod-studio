@@ -127,6 +127,16 @@ public class TweaksTests
         Assert.DoesNotContain("PickupWeapon", animNames);   // le jeu doit prendre « Pickup », toujours présent
         Assert.Contains("Pickup", animNames);
         Assert.Equal(74, animNames.Count);
+        // Lâcher d'arme (événement 24) : retiré de Stand, Walk, Jump…, gardé dans les lancers et les coups spéciaux.
+        bool Releases(string anim) => sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == anim).GetAll(3)
+            .Any(f => f.AsMessage()!.Get(3) is { } ev && Convert.ToHexString(ev.AsMessage()!.ToBytes()).Contains("C201"));
+        foreach (var a in new[] { "Stand", "Walk", "JumpStart", "Jump", "Land", "Catch", "StandHitMiddle", "StandHitHigh", "PickupWeaponOff" })
+            Assert.False(Releases(a), a);
+        foreach (var a in new[] { "WeaponThrow", "Ultra", "UltraAlt", "GrabFront", "GrabBack" })
+            Assert.True(Releases(a), a);
+        var stand = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "Stand");
+        Assert.Null(stand.GetAll(3).First().AsMessage()!.Get(3));
+        Assert.Equal(56, stand.GetAll(3).Count());
         var pickNew = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == "PickupWeaponOff");
         string Hex(ProtoMessage a, int i) => Convert.ToHexString(a.GetAll(3).ElementAt(i).AsMessage()!.ToBytes());
         Assert.Equal(pickOld.GetAll(3).Count(), pickNew.GetAll(3).Count());

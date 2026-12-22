@@ -176,14 +176,24 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
         // Essai 3 (0.1.8) : en 0.1.7, il fait toujours le geste et l'arme tombe à ses pieds. « PickupWeapon » n'est cité
         // nulle part dans les données : le jeu le cherche par son nom. On le renomme pour que le jeu prenne « Pickup »,
         // le ramassage ordinaire de Shiva (12 images, sans événement, comme Axel et Roo).
+        // Essai 4 (0.1.9) : en 0.1.8, il ramasse en s'accroupissant puis l'arme retombe devant lui (vidéo du 22/12).
+        // L'événement 24 est le « lâcher d'arme » : chez Axel il n'apparaît que dans les lancers et les coups spéciaux,
+        // alors que chez Shiva il est aussi à la 1re image de Stand, Walk, Jump, Land, Catch et des coups reçus légers.
+        // Il lâchait donc l'arme dès qu'il se remettait debout. On le retire de ces animations-là ; les lancers,
+        // les coups spéciaux (Ultra) et les saisies le gardent, comme chez Axel.
         var sprite = bigfile.Find("AnimatedSpriteData", ShivaSprite);
         if (sprite != null)
         {
             var spr = ProtoMessage.Parse(sprite.Payload);
             int removed = 0;
-            foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()).Where(a => a?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == PickupAnimation))
+            foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()).Where(a => a?.Get(1) is { Wire: WireType.LengthDelimited } n && ReleaseRemovedFrom.Contains(n.String)))
                 foreach (var frame in anim!.GetAll(3).Select(f => f.AsMessage()))
-                    if (frame?.Get(3)?.AsMessage() is { } events) removed += RemoveRelease(events);
+                    if (frame?.Get(3) is { } evField && evField.AsMessage() is { } events)
+                    {
+                        int r = RemoveRelease(events);
+                        if (r > 0 && events.Fields.Count == 0) frame.Remove(evField);   // même forme d'image que chez Axel
+                        removed += r;
+                    }
             foreach (var anim in spr.GetAll(1).Select(f => f.AsMessage()))
                 if (anim?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == PickupAnimation)
                 { n.Bytes = System.Text.Encoding.UTF8.GetBytes(DisabledPickupAnimation); removed++; }
@@ -195,6 +205,8 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
     public const string ShivaSprite = "animatedsprites/sor4/playables/sprsor4shiva_playable";
     public const string PickupAnimation = "PickupWeapon";
     public const string DisabledPickupAnimation = "PickupWeaponOff";
+    public static readonly string[] ReleaseRemovedFrom =
+        { PickupAnimation, "Stand", "Walk", "JumpStart", "Jump", "Land", "Catch", "StandHitMiddle", "StandHitHigh" };
     public const int ReleaseEvent = 24;
 
     /// <summary>Retire, dans la liste d'événements d'une image, ceux qui lâchent l'arme (champ 24), à toute profondeur.</summary>

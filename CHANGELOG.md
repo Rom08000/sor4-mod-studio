@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.9] - 2026-12-22
+
+### Modifié
+- **🧪 Essai Shiva (SOR4), 4e tentative** : en 0.1.8, Shiva ramassait bien l'arme en s'accroupissant, mais elle retombait devant lui dès qu'il se relevait (vidéo du 22/12). Cause trouvée : ses animations debout, marche, saut, atterrissage, rattrapage et coups reçus commencent par un ordre « lâcher l'arme » ; chez Axel, cet ordre n'existe que dans les lancers et les coups spéciaux. La case le retire de ces animations-là. Les lancers, les coups spéciaux et les saisies le gardent, comme chez Axel. Réglages réécrits automatiquement au démarrage. **Non vérifié en partie.**
+
 ## [0.1.8] - 2026-12-22
 
 ### Modifié
