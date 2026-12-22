@@ -20,7 +20,8 @@ public sealed class CharactersPage : UserControl, IRefreshable
     private RgbaImage? _preview;
     private ComboBox? _character, _target;
     private Image? _before, _after;
-    private Slider? _toHue, _tolerance, _bright;
+    private Slider? _tolerance;
+    private ColorPicker? _picker;
     private double _fromHue = -1;
     private WrapPanel? _chips;
     private TextBlock? _rulesText;
@@ -63,16 +64,17 @@ public sealed class CharactersPage : UserControl, IRefreshable
         RenderOptions.SetBitmapScalingMode(_before, BitmapScalingMode.HighQuality);
         _chips = new WrapPanel();
         _swatch = new Border { Width = 36, Height = 24, CornerRadius = new CornerRadius(6), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        _toHue = HSlider(0, 359, 220); _tolerance = HSlider(10, 60, 25); _bright = HSlider(50, 150, 100);
-        _toHue.ValueChanged += (_, _) => UpdateAfter(); _tolerance.ValueChanged += (_, _) => UpdateAfter(); _bright.ValueChanged += (_, _) => UpdateAfter();
+        _tolerance = HSlider(10, 60, 25);
+        _tolerance.ValueChanged += (_, _) => UpdateAfter();
+        _picker = new ColorPicker { Margin = new Thickness(0, 6, 0, 10) };
+        _picker.ColorChanged += _ => UpdateAfter();
         _rulesText = Ui.Muted("");
         _root.Children.Add(Ui.Card(Ui.Stack(
             Ui.Sub("2️⃣ Nouvelles couleurs"),
             Ui.Row(Ui.Stack(Ui.Muted("Avant"), _before), Ui.Stack(Ui.Muted("Après"), _after)),
             Ui.Text("Couleur à changer (cliquez sur une pastille) :", 14, FontWeights.Bold), _chips,
-            Ui.Row(Ui.Text("Nouvelle couleur", 14, FontWeights.Bold), _swatch), _toHue,
+            Ui.Row(Ui.Text("Nouvelle couleur (palette ci-dessous)", 14, FontWeights.Bold), _swatch), _picker,
             Ui.Text("Étendue (plus large = plus de nuances changées)", 14), _tolerance,
-            Ui.Text("Luminosité", 14), _bright,
             Ui.Row(Ui.Button("➕ Garder et changer une autre couleur", (_, _) => KeepRule()),
                    Ui.Button("↩️ Repartir des couleurs d'origine", (_, _) => { _rules.Clear(); _fromHue = -1; UpdateAfter(); })),
             _rulesText,
@@ -125,7 +127,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
                     Width = 44, Height = 32, Margin = new Thickness(0, 4, 8, 4), Cursor = System.Windows.Input.Cursors.Hand,
                     Background = new SolidColorBrush(FromHsv(h, 0.75, 0.85)), ToolTip = "Changer cette couleur",
                 };
-                chip.Click += (_, _) => { _fromHue = h; UpdateAfter(); };
+                chip.Click += (_, _) => { _fromHue = h; _picker!.Color = CurrentAverage(); UpdateAfter(); };
                 System.Windows.Automation.AutomationProperties.SetName(chip, $"Couleur {_chips.Children.Count + 1}");
                 _chips.Children.Add(chip);
             }
@@ -135,22 +137,28 @@ public sealed class CharactersPage : UserControl, IRefreshable
     private List<RecolorRule> AllRules()
     {
         var all = new List<RecolorRule>(_rules);
-        if (_fromHue >= 0) all.Add(new RecolorRule(_fromHue, _toHue!.Value, _tolerance!.Value, 1, _bright!.Value / 100));
+        if (_fromHue >= 0) all.Add(CurrentRule());
         return all;
     }
+
+    /// <summary>Couleur moyenne, dans l'aperçu, de la zone de la pastille choisie (point de départ de la palette).</summary>
+    private Hsv CurrentAverage() =>
+        _preview == null ? new Hsv(_fromHue, 0.75, 0.85) : CharacterLook.AverageColor(_preview, _fromHue, _tolerance!.Value);
+
+    private RecolorRule CurrentRule() => CharacterLook.RuleFor(_fromHue, CurrentAverage(), _picker!.Color, _tolerance!.Value);
 
     private void KeepRule()
     {
         if (_fromHue < 0) { MainWindow.ShowInfo("Cliquez d'abord sur une pastille pour choisir la couleur à changer."); return; }
-        _rules.Add(new RecolorRule(_fromHue, _toHue!.Value, _tolerance!.Value, 1, _bright!.Value / 100));
+        _rules.Add(CurrentRule());
         _fromHue = -1;
         UpdateAfter();
     }
 
     private void UpdateAfter()
     {
-        if (_swatch == null || _toHue == null) return;
-        _swatch.Background = new SolidColorBrush(FromHsv(_toHue.Value, 0.75, 0.85 * (_bright?.Value ?? 100) / 100));
+        if (_swatch == null || _picker == null) return;
+        _swatch.Background = new SolidColorBrush(ColorPicker.ToWpf(_picker.Color));
         foreach (var c in _chips?.Children.OfType<Button>() ?? Enumerable.Empty<Button>())
             c.BorderThickness = new Thickness(c.Background is SolidColorBrush b && _fromHue >= 0 && b.Color == FromHsv(_fromHue, 0.75, 0.85) ? 3 : 0);
         var rules = AllRules();

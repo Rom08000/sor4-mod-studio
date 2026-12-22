@@ -274,6 +274,19 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
     private static ProtoMessage? FindAnim(ProtoMessage spr, string name) =>
         spr.GetAll(1).Select(f => f.AsMessage()).FirstOrDefault(a => a?.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == name);
 
+    /// <summary>Champ « angle » d'un point d'arme ({1 = angle en radians, Q16}) ; 0 = arme horizontale, pointe vers l'avant.</summary>
+    public const int AnchorAngleField = 2;
+
+    private static ProtoField? Horizontal(ProtoField? anchor)
+    {
+        if (anchor?.AsMessage() is not { } m) return anchor;
+        var copy = ProtoMessage.Parse(m.ToBytes());
+        if (copy.Get(AnchorAngleField) is { } old) copy.Remove(old);
+        var angle = new ProtoMessage(); angle.SetVarint(1, 0);
+        copy.Insert(ProtoField.CreateMessage(AnchorAngleField, angle));
+        return ProtoField.CreateMessage(AnchorField, copy);
+    }
+
     private static bool IsZeroAnchor(ProtoField? a) =>
         a?.AsMessage() is { } m && m.GetPath("1.1.1") is { Varint: 0 } && m.GetPath("1.2.1") is { Varint: 0 };
 
@@ -320,10 +333,12 @@ public sealed class ShivaHoldsWeaponsTweak : ITweak
         // (2) Frappe.
         var strike = new ProtoMessage();
         strike.Insert(ProtoField.CreateBytes(1, System.Text.Encoding.UTF8.GetBytes(StrikeAnimation)));
-        var thrust = ProtoMessage.Parse(frames[ThrustFrame]).Get(AnchorField);
+        // 0.1.14 : arme horizontale pendant la poussée et tant que le bras est tendu, comme le coup de couteau d'Axel
+        // (angle 0, pointe vers l'avant) ; position : la main tendue (point d'arme d'origine de l'image 19).
+        var thrust = Horizontal(ProtoMessage.Parse(frames[ThrustFrame]).Get(AnchorField));
         for (int i = StrikeFirstFrame; i < frames.Count; i++)
         {
-            ProtoField? anchor = i <= ThrustFrame ? null : i < frames.Count - 1 ? thrust : standAnchor;
+            ProtoField? anchor = i < ThrustFrame ? null : i < frames.Count - 1 ? thrust : standAnchor;
             strike.Insert(Frame(frames[i], anchor, dropRelease: true));
         }
         int count = frames.Count - StrikeFirstFrame;

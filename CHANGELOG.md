@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.14] - 2026-12-22
+
+### Ajouté
+- **🎨 Palette de couleurs** dans la page Personnages, à la place des curseurs « teinte » et « luminosité » : grand carré (intensité et clarté), barre des teintes, code Hex à taper ou copier, grand aperçu, **couleurs assorties** (analogues, complémentaire, complémentaires divisées, triadiques) et **couleur au hasard**. En cliquant sur une pastille, la palette part de la couleur d'origine de cette zone ; la tenue prend ensuite exactement la couleur choisie, ombres et reflets gardés.
+
+### Modifié
+- **🧪 Essai Shiva (SOR4), 8e étape** : la frappe avec arme fonctionne (constaté en partie en 0.1.13). L'arme est désormais tenue **à l'horizontale**, pointe vers l'avant, pendant la poussée, comme le coup de couteau d'Axel, au lieu d'être verticale. **Non vérifié en partie.**
+
 ## [0.1.13] - 2026-12-22
 
 ### Modifié

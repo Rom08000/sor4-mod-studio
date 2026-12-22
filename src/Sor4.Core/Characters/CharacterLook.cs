@@ -165,6 +165,31 @@ public static class CharacterLook
     }
 
     /// <summary>Teinte dominante (0-360) des pixels colorés d'une image, pour proposer la couleur à remplacer.</summary>
+    /// <summary>
+    /// Couleur moyenne (saturation, luminosité) des pixels que changerait une règle de teinte <paramref name="fromHue"/>.
+    /// Sert à traduire la couleur choisie dans la palette en réglages relatifs : les ombres et reflets sont gardés.
+    /// </summary>
+    public static Hsv AverageColor(RgbaImage image, double fromHue, double tolerance)
+    {
+        var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
+        double ss = 0, sv = 0; int n = 0;
+        for (int i = 0; i < src.Pixels.Length; i += 4)
+        {
+            if (src.Pixels[i + 3] == 0) continue;
+            RgbToHsv(src.Pixels[i], src.Pixels[i + 1], src.Pixels[i + 2], out double h, out double s, out double v);
+            if (s < 0.12 || v < 0.06) continue;
+            if (Math.Abs(((h - fromHue) % 360 + 540) % 360 - 180) > tolerance) continue;
+            ss += s; sv += v; n++;
+        }
+        return n == 0 ? new Hsv(fromHue, 0.75, 0.85) : new Hsv(fromHue, ss / n, sv / n);
+    }
+
+    /// <summary>Règle qui amène la zone de teinte <paramref name="fromHue"/> (couleur moyenne <paramref name="average"/>) vers la couleur choisie.</summary>
+    public static RecolorRule RuleFor(double fromHue, Hsv average, Hsv chosen, double tolerance) =>
+        new(fromHue, chosen.H, tolerance,
+            Math.Clamp(chosen.S / Math.Max(average.S, 0.05), 0, 4),
+            Math.Clamp(chosen.V / Math.Max(average.V, 0.05), 0.05, 4));
+
     public static IReadOnlyList<(double Hue, int Pixels)> DominantHues(RgbaImage image, int buckets = 12)
     {
         var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;

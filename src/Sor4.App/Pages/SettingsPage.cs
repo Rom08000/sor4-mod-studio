@@ -73,7 +73,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
                 IsChecked = s.ShivaHoldsWeapons, Margin = new Thickness(0, 8, 0, 0),
             };
             weaponsPanel.Children.Add(_shiva);
-            weaponsPanel.Children.Add(Ui.Muted("Essai 7 : il ramasse avec le geste ordinaire, garde l'arme, frappe toujours avec (poussée de paume) et la lance avec son geste d'origine. Il peut toujours lancer l'arme avec la touche. Le jeu n'a aucune image de Shiva avec une arme : elle peut flotter près de lui."));
+            weaponsPanel.Children.Add(Ui.Muted("Essai 8 : il ramasse avec le geste ordinaire, garde l'arme, frappe avec (poussée de paume, arme à l'horizontale) et la lance avec son geste d'origine. Il peut toujours lancer l'arme avec la touche. Le jeu n'a aucune image de Shiva avec une arme : elle peut flotter près de lui."));
         }
         _root.Children.Add(Ui.Card(weaponsPanel, Ui.Res("Orange")));
 

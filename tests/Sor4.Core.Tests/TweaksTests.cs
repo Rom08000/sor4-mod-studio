@@ -138,6 +138,14 @@ public class TweaksTests
         var strikeAnim = sprNew.GetAll(1).Select(f => f.AsMessage()!).Single(a => a.Get(1)?.String == ShivaHoldsWeaponsTweak.StrikeAnimation);
         Assert.Equal(22, strikeAnim.GetAll(3).Count());
         Assert.DoesNotContain("C201", Convert.ToHexString(strikeAnim.ToBytes()));
+        // 0.1.14 : arme horizontale (angle 0) de la poussée (image 8) à l'avant-dernière image, à la main tendue (x ≈ 2,1).
+        var sf = strikeAnim.GetAll(3).Select(f => f.AsMessage()!.Get(5)!.AsMessage()!).ToList();
+        for (int i = 8; i < sf.Count - 1; i++)
+        {
+            Assert.Equal(0UL, sf[i].GetPath("2.1")!.Varint);
+            Assert.Equal(139264UL, sf[i].GetPath("1.1.1")!.Varint);
+        }
+        Assert.NotEqual(0UL, sf[7].GetPath("2.1")!.Varint);   // avant la poussée : angle d'origine
         Assert.Contains(strikeAnim.GetAll(4).Select(b => b.AsMessage()!), b => b.Get(2)!.Varint == 0 && b.Get(3)!.Varint == 8);
         Assert.Contains(strikeAnim.GetAll(4).Select(b => b.AsMessage()!), b => b.Get(2)!.Varint == 3 && b.Get(4)!.Varint == 22);
         var own = ProtoMessage.Parse(bf.Find("CharacterData", shiva)!.Payload).GetAll(99).Select(f => f.AsMessage()!).Single(m => m.Get(1)!.String == "WeaponAttack");
