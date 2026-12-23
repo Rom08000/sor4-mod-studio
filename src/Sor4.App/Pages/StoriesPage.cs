@@ -102,12 +102,12 @@ public sealed class StoriesPage : UserControl, IRefreshable
                 Ui.Button("➕ Seconde histoire (origine + chapitres en plus)", (_, _) => StartEdit(new CustomStory
                 {
                     Name = NewName("Seconde histoire"),
-                    Chapters = _origin.Select(c => c.ToList()).Append(new List<string> { _levels[0].Path }).ToList(),
+                    Chapters = _origin.Select(c => c.ToList()).Append(new List<string> { (_levels.FirstOrDefault(l => l.EndsChapter) ?? _levels[0]).Path }).ToList(),
                 }, null)),
                 Ui.Button("➕ Histoire entièrement nouvelle", (_, _) => StartEdit(new CustomStory
                 {
                     Name = NewName("Nouvelle histoire"),
-                    Chapters = new() { new() { _levels[0].Path } },
+                    Chapters = new() { new() { (_levels.FirstOrDefault(l => l.EndsChapter) ?? _levels[0]).Path } },
                 }, null)))), Ui.Res("Orange")));
 
         _editor = new StackPanel();
@@ -209,6 +209,8 @@ public sealed class StoriesPage : UserControl, IRefreshable
         if (string.IsNullOrWhiteSpace(st.Name)) { MainWindow.ShowWarning("Donnez un nom à l'histoire."); return; }
         if (studio.State.Stories.Any(s => s.Name == st.Name && s.Name != _editOriginalName))
         { MainWindow.ShowWarning($"Une histoire s'appelle déjà « {st.Name} »."); return; }
+        var endings = StoryCampaign.CheckEndings(st.Chapters.Select(c => (IReadOnlyList<string>)c).ToList(), _levels);
+        if (endings.Count > 0) { MainWindow.ShowWarning(string.Join("\n\n", endings.Distinct())); return; }
         var stories = studio.State.Stories;
         int idx = stories.FindIndex(s => s.Name == _editOriginalName);
         if (idx >= 0) stories[idx] = st.Clone(); else stories.Add(st.Clone());

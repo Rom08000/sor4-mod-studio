@@ -102,6 +102,10 @@ public static class NewMapBuilder
     public const string TexturesFolder = "decors/mes_niveaux/";
     public const string TemplateLevel = "levels/main_campaign/lvl_stage1_1";
     public const string TemplateExit = "levels/main_campaign/lvl_stage1_2";
+    /// <summary>Fin de chapitre du jeu (« Boss Clear » du niveau 1-3) : « Stage clear », fin de chapitre, niveau suivant.</summary>
+    public const string TemplateChapterEnd = "levels/main_campaign/lvl_stage1_3";
+    /// <summary>Id de la timeline de fin dans la section de sortie (l'id 0 est la musique).</summary>
+    private const string EndTimelineId = "5";
     public const string TemplateDecor = "decors/main_campaign/stage_1/lvl_1/dcr_stage1_1";
     public const string TemplateSprite = "decors/main_campaign/stage_1/lvl_1/png/ul1";
     public const string CacheType = "AssetDependencyCacheData", CacheName = "dependencies";
@@ -222,6 +226,11 @@ public static class NewMapBuilder
     /// <summary>Bord gauche de la dernière zone de caméra, et position de la sortie dans cette zone.</summary>
     public static double ExitArenaX(NewMapSpec s) => Right(s) - 2.5 - ExitArenaWidth;
     public static double ExitTriggerX(NewMapSpec s) => ExitArenaX(s) + 13.5;
+
+    /// <summary>Vrai si ce niveau est une carte neuve (son décor est dans « mes_niveaux »).</summary>
+    public static bool IsNewMap(Bigfile bf, string levelPath) =>
+        bf.Find("LevelData", levelPath) is { } e && ProtoMessage.Parse(e.Payload).GetMessage(1)?.Get(1)?.String is { } d
+        && d.StartsWith("decors/mes_niveaux/", StringComparison.Ordinal);
     public static double Top(NewMapSpec s) => Bottom + s.HeightPx / PxPerUnit;
 
     /// <summary>
@@ -420,7 +429,7 @@ public static class NewMapBuilder
     private sealed class Models
     {
         public required ProtoMessage Init, CameraTrigger, Arena, SpawnTimeline, Transition, Exit;
-        public required ProtoMessage Spawn, Count, Activate, Crate;
+        public required ProtoMessage Spawn, Count, Activate, Crate, ChapterEnd;
     }
 
     private static IEnumerable<ProtoMessage> Groups(ProtoMessage level) =>
@@ -439,6 +448,9 @@ public static class NewMapBuilder
         ProtoMessage Section(ProtoMessage l, string name) =>
             l.GetAll(101).Select(f => f.AsMessage()!).First(s => s.GetMessage(13)?.Get(1)?.String == name);
         var init = Section(lvl, "Init");
+        var endLvl = ProtoMessage.Parse((bf.Find("LevelData", TemplateChapterEnd) ?? throw new InvalidDataException("Niveau modèle introuvable.")).Payload);
+        var bossClear = Groups(endLvl).SelectMany(Nodes).First(n => n.Get(20)?.String == "Boss Clear" && n.GetMessage(9) is { } t
+            && Functions(t).Any(f => f.Get(84) != null) && Functions(t).Any(f => f.Get(11) != null));
         var wave = Section(lvl, "Wave1").GetMessage(13)!;
         var nodes = Nodes(wave).ToList();
         var spawnTl = nodes.First(n => n.GetMessage(9) is { } t && Functions(t).Any(f => f.Get(44) != null) && Functions(t).Any(f => f.Get(19) != null));
@@ -457,6 +469,7 @@ public static class NewMapBuilder
             // Objet cassable le plus courant du jeu : un objet, un contenu (champs 4, 5, 7 = 0, 1, 0).
             Crate = Groups(lvl).SelectMany(Nodes).First(n => n.GetMessage(11) is { } d && d.GetAll(2).Count() == 1
                 && d.Get(4)?.Varint == 0 && d.Get(5)?.Varint == 1 && d.Get(7)?.Varint == 0),
+            ChapterEnd = bossClear,
         };
     }
 
@@ -659,6 +672,25 @@ public static class NewMapBuilder
             }
             else if (n.Get(6) != null) SetPosition(n, ExitArenaX(s), y);
         }
+        // Comme toutes les fins de chapitre du jeu (1-3, 2-3… 12-3, Boss Rush) : la sortie lance « Stage clear »,
+        // la fin de chapitre (fonction 84), puis le niveau suivant. Un simple « niveau suivant » fait chercher au jeu
+        // un 2e niveau dans le chapitre, et il plante quand il n'y en a pas (IndexOutOfRange dans on_next).
+        var trigNode = Nodes(group).First(n => n.Get(8) != null);
+        var holder = trigNode.GetMessage(8)!.GetMessage(3)!.GetMessage(3)!;
+        SetMessage(holder, 1, ActivateFn(md, EndTimelineId));
+        var end = Copy(md.ChapterEnd);
+        SetId(end, long.Parse(EndTimelineId));
+        SetPosition(end, ExitTriggerX(s), y + 4);
+        var tl = end.GetMessage(9)!;
+        foreach (var k in tl.GetAll(1).ToList())
+        {
+            var fn = k.AsMessage()?.GetMessage(2);
+            if (fn == null || (fn.Get(83) == null && fn.Get(84) == null && fn.Get(11) == null)) tl.Remove(k);
+        }
+        tl.SetVarint(3, 0); // inactive : c'est la sortie qui la lance
+        SetMessage(end, 9, tl);
+        int last = group.Fields.FindLastIndex(f => f.Number == 6);
+        group.Fields.Insert(last + 1, ProtoField.CreateMessage(6, end));
         return sec;
     }
 
@@ -740,8 +772,9 @@ public static class NewMapBuilder
         var characters = s.Stops.SelectMany(st => st.Enemies).Where(e => e.Count > 0).Select(e => (e.Character, "CharacterData"))
             .Concat(s.Stops.SelectMany(st => CratePlaces(s, st)).SelectMany(c =>
                 c.Pickup == null ? new[] { (c.Object, "DestroyableObjectData") } : new[] { (c.Object, "DestroyableObjectData"), (c.Pickup, "PickupData") }))
+            .Append(("gui/gui_stage_clear", "GuiNodeData")) // « Stage clear » de la fin de chapitre (comme 1-3)
             .Distinct();
-        // Dépendances du modèle de départ (Init) et de la sortie : rien d'autre que le décor et les personnages.
+        // Dépendances du modèle de départ (Init) et de la sortie : le décor, les personnages, les objets et l'écran de fin.
         RegisterDependencies(bf, new (string, string, IEnumerable<(string, string)>)[]
         {
             (SpritePath(id), "SpriteData", Tiles(s.WidthPx, s.HeightPx).Select(t => (TextureName(id, t.Index), "TextureProxy"))),

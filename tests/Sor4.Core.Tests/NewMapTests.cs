@@ -119,6 +119,7 @@ public class NewMapTests
             .GetAll(2).Select(d => d.AsMessage()!.Get(1)!.String).ToList();
         Assert.Contains("objects/object_barrel_blue", levelDeps);
         Assert.Contains("objects/pickup_apple", levelDeps);
+        Assert.Contains("gui/gui_stage_clear", levelDeps);
 
         // Sortie : bien à l'intérieur de la dernière zone, haute, sans temps de marche minimal.
         var exitNodes = Nodes(sections[3].GetMessage(13)!).ToList();
@@ -126,6 +127,19 @@ public class NewMapTests
         double tx = (long)trig.GetMessage(2)!.GetMessage(1)!.Get(1)!.Varint / 65536.0;
         Assert.InRange(tx, NewMapBuilder.ExitArenaX(s) + 5, NewMapBuilder.ExitArenaX(s) + NewMapBuilder.ExitArenaWidth - 4);
         Assert.Equal(0UL, trig.GetMessage(8)!.GetMessage(5)!.Get(1)!.Varint);
+
+        // La sortie termine le chapitre comme le jeu : elle lance une timeline « Stage clear », fin de chapitre (84), niveau suivant (11).
+        var act = trig.GetMessage(8)!.GetMessage(3)!.GetMessage(3)!.GetMessage(1)!;
+        Assert.Null(act.Get(11));
+        var target = act.GetMessage(19)!.GetMessage(1)!.Get(1)!.String;
+        var endTl = exitNodes.First(n => n.GetMessage(9) != null && n.Get(1)!.Varint.ToString() == target).GetMessage(9)!;
+        Assert.Equal(0UL, endTl.Get(3)!.Varint);
+        var endFns = endTl.GetAll(1).Select(k => k.AsMessage()!.GetMessage(2)!).ToList();
+        Assert.Contains(endFns, f => f.Get(83) != null);
+        Assert.Contains(endFns, f => f.Get(84) != null);
+        Assert.Contains(endFns, f => f.Get(11) != null);
+        Assert.True(Sor4.Core.Story.StoryCampaign.EndsChapter(back, LevelPath));
+        Assert.True(NewMapBuilder.IsNewMap(back, LevelPath));
 
         // Le jeu (protobuf-net) exige le champ de sous-type AVANT les champs communs, sinon il plante au démarrage.
         void DecorFirst(ProtoMessage o)

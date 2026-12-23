@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.30] - 2026-12-23
+
+### Corrigé
+- **Plantage du jeu à la sortie d'une carte neuve** (« IndexOutOfRangeException … ChallengeOrCampaign.on_next ») : la sortie demandait seulement « niveau suivant », et le jeu cherchait alors un 2e niveau dans le chapitre. Elle fait maintenant comme toutes les fins de chapitre du jeu (1-3, 2-3… Boss Rush) : « Stage clear », fin de chapitre, puis suite. Les cartes installées sont réécrites automatiquement. À confirmer en jeu (🧪).
+
+### Ajouté
+- **Histoires** : les niveaux qui terminent un chapitre sont marqués 🏁. Un chapitre doit finir par l'un d'eux (sinon le jeu planterait à la sortie) et une carte neuve se place en dernier : le logiciel l'explique et refuse d'enregistrer sinon. Une nouvelle histoire commence par un niveau 🏁.
+
 ## [0.1.29] - 2026-12-23
 
 ### Ajouté

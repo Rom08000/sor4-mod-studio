@@ -14,7 +14,9 @@ public sealed class CustomStory
 }
 
 /// <summary>Un niveau proposé dans l'éditeur d'histoire.</summary>
-public sealed record StoryLevel(string Path, string Label, string Group, bool Experimental);
+/// <param name="EndsChapter">Le niveau termine un chapitre (🏁) : seul ce genre de niveau peut finir un chapitre.</param>
+/// <param name="MustBeLast">Carte neuve : elle termine toujours son chapitre.</param>
+public sealed record StoryLevel(string Path, string Label, string Group, bool Experimental, bool EndsChapter = false, bool MustBeLast = false);
 
 /// <summary>
 /// Liste des chapitres du mode Histoire : MetaGameConfigData, champ 14 (1re occurrence), champ 1 répété = chapitres.
@@ -64,11 +66,14 @@ public static class StoryCampaign
         {
             string p = e.Name;
             if (where.TryGetValue(p, out var w))
-                list.Add(new(p, $"{w.ch + 1}-{w.idx + 1}  {ChapterName(w.ch)} ({w.idx + 1}/{w.count})", "Histoire", false));
+            {
+                bool ends = EndsChapter(bf, p);
+                list.Add(new(p, $"{w.ch + 1}-{w.idx + 1}  {ChapterName(w.ch)} ({w.idx + 1}/{w.count})" + (ends ? "  🏁" : ""), "Histoire", false, ends));
+            }
             else if (p.StartsWith("levels/main_campaign/lvl_bonus", StringComparison.Ordinal))
                 list.Add(new(p, "Niveau bonus " + p[^1], "Niveaux bonus (rétro)", false));
             else if (p.StartsWith("levels/challenges/", StringComparison.Ordinal))
-                list.Add(new(p, "Boss Rush (tous les boss)", "Défis", true));
+                list.Add(new(p, "Boss Rush (tous les boss)  🏁", "Défis", true, EndsChapter(bf, p)));
             else if (p.StartsWith("levels/survival/", StringComparison.Ordinal))
                 list.Add(new(p, "Arène de Survie : " + p["levels/survival/lvl_biome_".Length..].Replace('_', ' '), "Survie (essai)", true));
         }
@@ -79,11 +84,14 @@ public static class StoryCampaign
             // Carte neuve : un seul niveau, qui contient toutes ses étapes.
             if (lv.Map != null)
             {
-                sorted.Add(new(lv.StagePath(0), $"🛠️ {lv.Name} (carte neuve, {lv.Map.Stops.Count} étape(s))", "Mes niveaux", false));
+                sorted.Add(new(lv.StagePath(0), $"🛠️ {lv.Name} (carte neuve, {lv.Map.Stops.Count} étape(s))  🏁", "Mes niveaux", false, true, true));
                 continue;
             }
             for (int i = 0; i < lv.Stages.Count; i++)
-                sorted.Add(new(lv.StagePath(i), $"🛠️ {lv.Name} (étape {i + 1}/{lv.Stages.Count})", "Mes niveaux", false));
+            {
+                bool ends = EndsChapter(bf, lv.Stages[i]);
+                sorted.Add(new(lv.StagePath(i), $"🛠️ {lv.Name} (étape {i + 1}/{lv.Stages.Count})" + (ends ? "  🏁" : ""), "Mes niveaux", false, ends));
+            }
         }
         return sorted;
     }
@@ -101,8 +109,57 @@ public static class StoryCampaign
             if (chapters[c].Count > MaxLevelsPerChapter) errors.Add($"Le chapitre {c + 1} a plus de {MaxLevelsPerChapter} niveaux.");
             foreach (var l in chapters[c])
                 if (!levels.Contains(l)) errors.Add($"Niveau inconnu dans le chapitre {c + 1} : {l}");
+            if (chapters[c].Count == 0 || chapters[c].Any(l => !levels.Contains(l))) continue;
+            // Le jeu ne termine un chapitre que sur un niveau de fin (« Stage clear » puis fin de chapitre) ;
+            // sinon, à la sortie, il cherche un niveau de plus dans le chapitre et plante.
+            var last = chapters[c][^1];
+            if (!EndsChapter(bf, last))
+                errors.Add($"Le chapitre {c + 1} se termine par un niveau qui ne termine pas de chapitre dans le jeu ({Short(last)}) : le jeu planterait à la sortie. Terminez-le par un niveau de fin (1-3, 2-3, 3-2…) ou par une carte neuve.");
+            for (int i = 0; i < chapters[c].Count - 1; i++)
+                if (Sor4.Core.Levels.NewMapBuilder.IsNewMap(bf, chapters[c][i]))
+                    errors.Add($"Chapitre {c + 1} : une carte neuve termine toujours son chapitre ; placez-la en dernier.");
         }
         return errors;
+    }
+
+    /// <summary>Contrôle rapide pour l'éditeur (sans le jeu) : chaque chapitre finit sur un niveau 🏁, les cartes neuves en dernier.</summary>
+    public static List<string> CheckEndings(IReadOnlyList<IReadOnlyList<string>> chapters, IEnumerable<StoryLevel> levels)
+    {
+        var info = levels.GroupBy(l => l.Path).ToDictionary(g => g.Key, g => g.First());
+        var errors = new List<string>();
+        for (int c = 0; c < chapters.Count; c++)
+        {
+            if (chapters[c].Count == 0) continue;
+            if (info.TryGetValue(chapters[c][^1], out var last) && !last.EndsChapter)
+                errors.Add($"Le chapitre {c + 1} doit se terminer par un niveau marqué 🏁 (fin de chapitre du jeu, Boss Rush ou carte neuve) : sinon le jeu plante à la sortie.");
+            for (int i = 0; i < chapters[c].Count - 1; i++)
+                if (info.TryGetValue(chapters[c][i], out var l) && l.MustBeLast)
+                    errors.Add($"Chapitre {c + 1} : une carte neuve termine toujours son chapitre ; placez-la en dernier.");
+        }
+        return errors;
+    }
+
+    private static string Short(string path) => path[(path.LastIndexOf('/') + 1)..];
+
+    /// <summary>Vrai si le niveau termine un chapitre comme le jeu (une timeline contient la fonction 84 « fin de chapitre »).</summary>
+    public static bool EndsChapter(Bigfile bf, string levelPath)
+    {
+        if (bf.Find(LevelType, levelPath) is not { } e) return false;
+        var lvl = ProtoMessage.Parse(e.Payload);
+        return lvl.GetAll(101).Any(sec => sec.AsMessage()?.GetMessage(13) is { } g && GroupEnds(g, 0));
+    }
+
+    // Les sections peuvent contenir des sous-groupes (nœud 13), eux-mêmes porteurs de timelines.
+    private static bool GroupEnds(ProtoMessage group, int depth)
+    {
+        foreach (var f in group.GetAll(6))
+        {
+            var node = f.AsMessage();
+            if (node == null) continue;
+            if (node.GetMessage(9) is { } tl && tl.GetAll(1).Any(k => k.AsMessage()?.GetMessage(2)?.Get(84) != null)) return true;
+            if (depth < 6 && node.GetMessage(13) is { } sub && GroupEnds(sub, depth + 1)) return true;
+        }
+        return false;
     }
 
     /// <summary>Écrit les chapitres dans le bigfile. Un chapitre ajouté reprend les seuils de score du dernier chapitre d'origine.</summary>

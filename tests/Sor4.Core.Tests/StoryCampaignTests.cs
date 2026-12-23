@@ -7,7 +7,7 @@ namespace Sor4.Core.Tests;
 public class StoryCampaignTests
 {
     private const string L11 = "levels/main_campaign/lvl_stage1_1", L21 = "levels/main_campaign/lvl_stage2_1";
-    private const string Bonus = "levels/main_campaign/lvl_bonus1";
+    private const string Bonus = "levels/main_campaign/lvl_bonus1", L13 = "levels/main_campaign/lvl_stage1_3";
 
     [SampleFact]
     public void Reads_the_twelve_original_chapters()
@@ -19,6 +19,22 @@ public class StoryCampaignTests
         var levels = StoryCampaign.AvailableLevels(Samples.Vanilla());
         Assert.Contains(levels, l => l.Path == Bonus && !l.Experimental);
         Assert.DoesNotContain(levels, l => l.Path.Contains("/tests/") || l.Path.Contains("/versus/") || l.Path.Contains("/training/"));
+    }
+
+    [SampleFact]
+    public void A_chapter_must_end_on_a_level_that_ends_a_chapter()
+    {
+        var bf = Samples.Vanilla();
+        Assert.True(StoryCampaign.EndsChapter(bf, "levels/main_campaign/lvl_stage1_3"));
+        Assert.False(StoryCampaign.EndsChapter(bf, "levels/main_campaign/lvl_stage1_1"));
+        Assert.Empty(StoryCampaign.Validate(bf, StoryCampaign.ReadChapters(bf)));
+        var errs = StoryCampaign.Validate(bf, new[] { new[] { "levels/main_campaign/lvl_stage1_1" } });
+        Assert.Contains(errs, e => e.Contains("planterait"));
+        var levels = StoryCampaign.AvailableLevels(bf);
+        Assert.True(levels.First(l => l.Path == "levels/main_campaign/lvl_stage1_3").EndsChapter);
+        Assert.Contains("🏁", levels.First(l => l.Path == "levels/main_campaign/lvl_stage1_3").Label);
+        Assert.NotEmpty(StoryCampaign.CheckEndings(new[] { new[] { "levels/main_campaign/lvl_stage1_1" } }, levels));
+        Assert.Empty(StoryCampaign.CheckEndings(new[] { new[] { "levels/main_campaign/lvl_stage1_1", "levels/main_campaign/lvl_stage1_3" } }, levels));
     }
 
     [SampleFact]
@@ -39,17 +55,17 @@ public class StoryCampaignTests
         var before = bf.Entries.Select(e => e.Payload).ToArray();
         var origin = StoryCampaign.ReadChapters(bf);
         var story = new CustomStory { Name = "Essai", Chapters = origin.Select(c => c.ToList()).ToList() };
-        story.Chapters[0] = new() { L21, Bonus };
-        story.Chapters.Add(new() { L11 });                 // 13e chapitre
+        story.Chapters[0] = new() { L21, Bonus, L13 };
+        story.Chapters.Add(new() { L11, L13 });                 // 13e chapitre
         var report = TweakEngine.Apply(bf, new TweakSettings { Story = story });
         Assert.Equal(new[] { StoryCampaign.MetaType }, report.ChangedByTweak["histoire"]);
 
         var reread = Bigfile.ParseRaw(bf.ToRaw());
         var ch = StoryCampaign.ReadChapters(reread);
         Assert.Equal(13, ch.Count);
-        Assert.Equal(new[] { L21, Bonus }, ch[0]);
+        Assert.Equal(new[] { L21, Bonus, L13 }, ch[0]);
         Assert.Equal(origin[1], ch[1]);
-        Assert.Equal(new[] { L11 }, ch[12]);
+        Assert.Equal(new[] { L11, L13 }, ch[12]);
         // Seuils de score repris : chapitre 1 garde les siens, le 13e reprend ceux du 12e.
         var meta = ProtoMessage.Parse(reread.OfType(StoryCampaign.MetaType).First().Payload);
         var chapters = meta.GetAll(14).First().AsMessage()!.GetAll(1).Select(f => f.AsMessage()!).ToList();

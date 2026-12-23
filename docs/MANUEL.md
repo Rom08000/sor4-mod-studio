@@ -175,12 +175,13 @@ Le menu du jeu ne peut pas recevoir de nouvelle entrée : c'est le contenu du **
    - **➕ Seconde histoire (origine + chapitres en plus)** : l'histoire d'origine est reprise, avec un 13e chapitre à remplir. Vous pouvez aussi changer les niveaux des 12 chapitres ;
    - ou **➕ Histoire entièrement nouvelle** : un seul chapitre pour commencer.
 2. Pour chaque chapitre, choisissez ses niveaux dans l'ordre où ils seront joués : niveaux de l'histoire (« 2-1 Le commissariat »), niveaux bonus rétro, Boss Rush et arènes de Survie (🧪 essai). **➕ Ajouter un niveau**, **↑** pour monter un niveau, **🗑️** pour le retirer, **↩️ Comme à l'origine** pour retrouver le chapitre du jeu.
+   - **Chaque chapitre doit se terminer par un niveau marqué 🏁** : une fin de chapitre du jeu (1-3, 2-3, 3-2…), le Boss Rush ou une carte neuve. Le jeu ne sait clore un chapitre que sur ce genre de niveau ; sans cela il plante à la sortie. Le logiciel refuse d'enregistrer une histoire qui ne respecte pas cette règle. Une carte neuve termine toujours son chapitre : placez-la en dernier.
 3. Donnez un nom, puis **💾 Enregistrer et utiliser**.
 4. Dans le jeu : **Histoire**, puis choisissez le chapitre. Le chapitre 1 joue les niveaux que vous avez mis dans le chapitre 1, et ainsi de suite.
 
 Pour changer d'histoire avant de jouer : Accueil, liste **📖 Histoire jouée**, puis **JOUER**. « 📕 Histoire d'origine » remet l'histoire du jeu.
 
-Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les niveaux entièrement nouveaux (nouvelles cartes, vagues d'ennemis) viendront plus tard.
+Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les cartes neuves se créent dans 🛠️ Niveaux (voir plus bas).
 
 ## 6 quater. Créer un niveau 🛠️
 Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des niveaux du jeu (ni décor, ni ennemis). Ouvrez **Niveaux**, puis **➕ Créer un niveau**. Un niveau de 3 étapes (calme, normal, intense) est proposé tout de suite : il se joue tel quel ou se retouche.
