@@ -87,7 +87,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 18; // 18 = cartes neuves : sortie dessinée (portail) et plus proche du dernier combat (0.1.32)
+    public const int TweakEngineRevision = 19; // 19 = cartes neuves : portail du mode Survie à la sortie, plus de dessin sur la carte (0.1.33)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>
@@ -478,7 +478,7 @@ public sealed class ModStudio
         {
             string file = LevelImagePath(lv.Id);
             if (!File.Exists(file)) { report.Warnings.Add($"Niveau « {lv.Name} » : image de la carte introuvable ({file})."); continue; }
-            try { all.AddRange(Sor4.Core.Levels.NewMapBuilder.BuildTextures(lv.Id, TextureCodec.DecodePng(File.ReadAllBytes(file)), lv.Map)); }
+            try { all.AddRange(Sor4.Core.Levels.NewMapBuilder.BuildTextures(lv.Id, TextureCodec.DecodePng(File.ReadAllBytes(file)))); }
             catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
             {
                 report.Warnings.Add($"Niveau « {lv.Name} » : image de la carte illisible ({ex.Message}).");

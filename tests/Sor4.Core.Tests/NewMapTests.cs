@@ -28,23 +28,31 @@ public class NewMapTests
             .SelectMany(t => t.GetAll(1)).Select(k => k.AsMessage()!.GetMessage(2)!.GetMessage(44)).OfType<ProtoMessage>().ToList();
 
     [Fact]
-    public void The_exit_is_painted_on_the_map_where_it_triggers_and_close_to_the_last_fight()
+    public void The_exit_is_close_to_the_last_fight()
     {
         var s = Spec();
-        var img = TextureCodec.Premultiply(MapImage.Generate(s.WidthPx, s.HeightPx, s.FloorBottomPx, s.FloorTopPx));
-        var painted = NewMapBuilder.PaintExit(img, s);
-        int cx = (int)((NewMapBuilder.ExitMarkX(s) - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit);
-        int cy = s.HeightPx - (s.FloorBottomPx + s.FloorTopPx) / 2;
-        int i = (cy * s.WidthPx + cx) * 4;
-        Assert.NotEqual(img.Pixels[i + 2], painted.Pixels[i + 2]);          // portail dessiné au sol
-        Assert.Equal(img.Pixels[0], painted.Pixels[0]);                       // le reste de l'image ne bouge pas
-        // Le portail est dans la bande de déclenchement (ancrée à gauche ou au centre).
         double x = NewMapBuilder.ExitTriggerX(s), mark = NewMapBuilder.ExitMarkX(s);
-        Assert.InRange(mark, x, x + NewMapBuilder.ExitTriggerWidth / 2);
-        // Peu de marche entre la fin du dernier combat et la sortie.
+        Assert.InRange(mark, x, x + NewMapBuilder.ExitTriggerWidth / 2);   // portail dans la bande (ancrée à gauche ou au centre)
         double lastEnd = s.Stops.Max(st => NewMapBuilder.StopX(s, st)) + NewMapBuilder.ArenaWidth;
         Assert.InRange(x - lastEnd, 0, 10);
-        Assert.Equal(NewMapBuilder.BuildTextures("essai", img).Count, NewMapBuilder.BuildTextures("essai", img, s).Count);
+    }
+
+    [SampleFact]
+    public void The_exit_shows_the_survival_portal_in_every_game_mode()
+    {
+        var bf = Samples.Vanilla();
+        var entries = NewMapBuilder.Write(bf, "essai", LevelPath, Spec());
+        var portal = ProtoMessage.Parse(Assert.Single(entries, e => e.TypeName == "ActivableData").Payload);
+        var vanilla = ProtoMessage.Parse(bf.Find("ActivableData", NewMapBuilder.VanillaPortal)!.Payload);
+        Assert.Null(portal.Get(6));                                        // plus de « Survie seulement »
+        Assert.NotNull(vanilla.Get(6));                                    // le portail d'origine est intact
+        Assert.Equal(NewMapBuilder.PortalSprite, portal.GetMessage(1)!.Get(1)!.String);
+        var back = Bigfile.ParseRaw(bf.ToRaw());
+        var lvl = ProtoMessage.Parse(back.Find("LevelData", LevelPath)!.Payload);
+        var exit = lvl.GetAll(101).Last().AsMessage()!.GetMessage(13)!;
+        var node = Assert.Single(exit.GetAll(6).Select(f => f.AsMessage()!), n => n.GetMessage(21) != null);
+        Assert.Equal(NewMapBuilder.PortalPath, node.GetMessage(21)!.GetMessage(1)!.Get(1)!.String);
+        Assert.NotNull(back.Find("ActivableData", NewMapBuilder.PortalPath));
     }
 
     [SampleFact]
@@ -101,7 +109,7 @@ public class NewMapTests
         int before = bf.Entries.Count;
         var s = Spec();
         var entries = NewMapBuilder.Write(bf, "essai", LevelPath, s);
-        Assert.Equal(before + 3, bf.Entries.Count);
+        Assert.Equal(before + 4, bf.Entries.Count);
 
         var back = Bigfile.ParseRaw(bf.ToRaw());
         var sprite = ProtoMessage.Parse(back.Find("SpriteData", NewMapBuilder.SpritePath("essai"))!.Payload);
@@ -140,6 +148,7 @@ public class NewMapTests
         Assert.Contains("objects/object_barrel_blue", levelDeps);
         Assert.Contains("objects/pickup_apple", levelDeps);
         Assert.Contains("gui/gui_stage_clear", levelDeps);
+        Assert.Contains(NewMapBuilder.PortalPath, levelDeps);
 
         // Sortie : bien à l'intérieur de la dernière zone, haute, sans temps de marche minimal.
         var exitNodes = Nodes(sections[3].GetMessage(13)!).ToList();
@@ -176,7 +185,7 @@ public class NewMapTests
 
         // Deuxième écriture : remplace, sans doublon.
         NewMapBuilder.Write(bf, "essai", LevelPath, s);
-        Assert.Equal(before + 3, bf.Entries.Count);
+        Assert.Equal(before + 4, bf.Entries.Count);
         var cache2 = ProtoMessage.Parse(bf.Find(NewMapBuilder.CacheType, NewMapBuilder.CacheName)!.Payload);
         Assert.Equal(1, cache2.GetAll(1).Count(f => f.AsMessage()!.GetMessage(1)!.Get(1)!.String == LevelPath));
     }

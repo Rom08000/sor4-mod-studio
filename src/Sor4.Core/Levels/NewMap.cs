@@ -207,10 +207,9 @@ public static class NewMapBuilder
     }
 
     /// <summary>Textures du jeu (XNB compressé) pour chaque carreau de l'image.</summary>
-    public static List<(string Name, byte[] Data)> BuildTextures(string id, RgbaImage image, NewMapSpec? spec = null)
+    public static List<(string Name, byte[] Data)> BuildTextures(string id, RgbaImage image)
     {
         var src = image.Premultiplied ? image : TextureCodec.Premultiply(image);
-        if (spec != null) src = PaintExit(src, spec);
         var result = new List<(string, byte[])>();
         foreach (var (index, x, y, w, h) in Tiles(src.Width, src.Height))
         {
@@ -229,90 +228,30 @@ public static class NewMapBuilder
     /// <summary>
     /// Bord de la sortie : 6 unités après l'entrée de la dernière zone, pour ne pas marcher longtemps sans ennemis.
     /// La bande de déclenchement fait <see cref="ExitTriggerWidth"/> de large ; qu'elle soit ancrée à gauche ou au centre,
-    /// elle couvre [X ; X + 3], là où le portail est dessiné.
+    /// elle couvre [X ; X + 3], là où est posé le portail.
     /// </summary>
     public static double ExitTriggerX(NewMapSpec s) => ExitArenaX(s) + 6.0;
     public const double ExitTriggerWidth = 6.0;
-    /// <summary>Centre du portail dessiné sur la carte.</summary>
+    /// <summary>Position du portail de sortie (dans la bande de déclenchement).</summary>
     public static double ExitMarkX(NewMapSpec s) => ExitTriggerX(s) + 1.5;
 
-    private static readonly string[] Glyphs =
-    {
-        "S01111100001000001110000010000111110", "O01110100011000110001100011000101110",
-        "R11110100011000111110101001001010001", "T11111001000010000100001000010000100",
-        "I01110001000010000100001000010001110", "E11111100001000011110100001000011111",
-    };
+    /// <summary>Portail de sortie : celui du mode Survie, sans sa condition « mode Survie seulement ».</summary>
+    public const string PortalPath = "objects/mes_niveaux/portail_sortie";
+    public const string VanillaPortal = "objects/activable_portal";
+    public const string PortalSprite = "animatedsprites/sor4/bonuses/sprportal";
+    /// <summary>Niveau de Survie d'où vient le modèle du nœud « portail ».</summary>
+    public const string TemplatePortalLevel = "levels/survival/lvl_biome_1_a";
 
     /// <summary>
-    /// Dessine la sortie sur l'image de la carte (comme le portail du mode Survie) : un cercle lumineux au sol,
-    /// une colonne de lumière, des flèches et le mot SORTIE. Rien n'est ajouté aux données du jeu : c'est l'image.
+    /// Copie du portail du mode Survie (même image animée) sans sa fonction d'apparition 113 (« seulement en Survie ») :
+    /// comme les boutons des niveaux de Survie qui n'en ont pas, il apparaît dans tous les modes.
     /// </summary>
-    public static RgbaImage PaintExit(RgbaImage premultiplied, NewMapSpec s)
+    public static BigfileEntry BuildPortal(Bigfile bf)
     {
-        var img = premultiplied.Premultiplied ? premultiplied : TextureCodec.Premultiply(premultiplied);
-        var px = (byte[])img.Pixels.Clone();
-        int w = img.Width, h = img.Height;
-        void Blend(int x, int y, int r, int g, int b, double a)
-        {
-            if (x < 0 || y < 0 || x >= w || y >= h || a <= 0) return;
-            a = Math.Min(1, a);
-            int i = (y * w + x) * 4;
-            px[i] = (byte)Math.Round(r * a + px[i] * (1 - a));
-            px[i + 1] = (byte)Math.Round(g * a + px[i + 1] * (1 - a));
-            px[i + 2] = (byte)Math.Round(b * a + px[i + 2] * (1 - a));
-            px[i + 3] = (byte)Math.Round(255 * a + px[i + 3] * (1 - a));
-        }
-        int cx = (int)Math.Round((ExitMarkX(s) - Left) * PxPerUnit);
-        int floorTop = h - s.FloorTopPx, floorBottom = h - s.FloorBottomPx;
-        int cy = (floorTop + floorBottom) / 2;
-        int rx = 170, ry = Math.Clamp((int)((floorBottom - floorTop) * 0.4), 30, 80); // ovale à plat sur le sol
-
-        // Colonne de lumière, qui s'efface vers le haut.
-        int beamW = 110, beamTop = Math.Max(0, cy - 700);
-        for (int y = beamTop; y <= cy; y++)
-        {
-            double t = (double)(cy - y) / Math.Max(1, cy - beamTop);
-            for (int x = cx - beamW; x <= cx + beamW; x++)
-            {
-                double dx = (x - cx) / (double)beamW;
-                Blend(x, y, 120, 230, 255, 0.45 * (1 - t) * (1 - dx * dx));
-            }
-        }
-        // Cercle lumineux au sol, avec un anneau clair.
-        for (int y = cy - ry - 4; y <= cy + ry + 4; y++)
-            for (int x = cx - rx - 4; x <= cx + rx + 4; x++)
-            {
-                double ex = (x - cx) / (double)rx, ey = (y - cy) / (double)ry, d = Math.Sqrt(ex * ex + ey * ey);
-                if (d < 1) Blend(x, y, 60, 200, 255, 0.55 * (1 - d * d) + 0.15);
-                double ring = Math.Abs(d - 0.95);
-                if (ring < 0.06) Blend(x, y, 220, 250, 255, 0.95 * (1 - ring / 0.06));
-            }
-        // Trois flèches jaunes vers la droite, devant le portail.
-        for (int k = 0; k < 3; k++)
-        {
-            int ax = cx - rx - 330 + k * 100, size = 55, thick = 20;
-            for (int y = cy - size; y <= cy + size; y++)
-            {
-                int tip = ax + (size - Math.Abs(y - cy));
-                for (int x = tip - thick - 6; x <= tip + 6; x++) Blend(x, y, 20, 20, 20, 0.6);
-                for (int x = tip - thick; x <= tip; x++) Blend(x, y, 255, 210, 40, 0.95);
-            }
-        }
-        // Mot SORTIE au-dessus de la colonne (police 5 × 7, contour sombre).
-        const int cell = 14;
-        int textW = Glyphs.Length * 6 * cell - cell, tx = cx - textW / 2, ty = Math.Max(8, beamTop - 7 * cell - 30);
-        for (int pass = 0; pass < 2; pass++)
-            for (int c = 0; c < Glyphs.Length; c++)
-                for (int gy = 0; gy < 7; gy++)
-                    for (int gx = 0; gx < 5; gx++)
-                    {
-                        if (Glyphs[c][1 + gy * 5 + gx] != '1') continue;
-                        int x0 = tx + (c * 6 + gx) * cell, y0 = ty + gy * cell, o = pass == 0 ? 4 : 0;
-                        for (int y = y0 - o; y < y0 + cell + o; y++)
-                            for (int x = x0 - o; x < x0 + cell + o; x++)
-                                if (pass == 0) Blend(x, y, 15, 15, 25, 0.85); else Blend(x, y, 255, 215, 50, 1);
-                    }
-        return new RgbaImage(w, h, px, premultiplied: true);
+        var src = bf.Find("ActivableData", VanillaPortal) ?? throw new InvalidDataException("Portail du mode Survie introuvable dans le jeu.");
+        var m = ProtoMessage.Parse(src.Payload);
+        foreach (var f in m.GetAll(6).ToList()) m.Remove(f);
+        return new BigfileEntry("ActivableData", PortalPath, m.ToBytes());
     }
 
     /// <summary>Vrai si ce niveau est une carte neuve (son décor est dans « mes_niveaux »).</summary>
@@ -517,7 +456,7 @@ public static class NewMapBuilder
     private sealed class Models
     {
         public required ProtoMessage Init, CameraTrigger, Arena, SpawnTimeline, Transition, Exit;
-        public required ProtoMessage Spawn, Count, Activate, Crate, ChapterEnd;
+        public required ProtoMessage Spawn, Count, Activate, Crate, ChapterEnd, Portal;
     }
 
     private static IEnumerable<ProtoMessage> Groups(ProtoMessage level) =>
@@ -558,6 +497,8 @@ public static class NewMapBuilder
             Crate = Groups(lvl).SelectMany(Nodes).First(n => n.GetMessage(11) is { } d && d.GetAll(2).Count() == 1
                 && d.Get(4)?.Varint == 0 && d.Get(5)?.Varint == 1 && d.Get(7)?.Varint == 0),
             ChapterEnd = bossClear,
+            Portal = Groups(ProtoMessage.Parse((bf.Find("LevelData", TemplatePortalLevel) ?? throw new InvalidDataException("Niveau de Survie modèle introuvable.")).Payload))
+                .SelectMany(Nodes).First(n => n.GetMessage(21)?.GetMessage(1)?.Get(1)?.String == VanillaPortal),
         };
     }
 
@@ -748,7 +689,7 @@ public static class NewMapBuilder
             if (n.Get(8) != null)
             {
                 // Comme la sortie du niveau 1-2 : une bande haute, à l'intérieur de la dernière zone
-                // (6 unités après son bord gauche, là où le portail est dessiné), qui couvre tout le sol quelle que soit la façon dont le jeu
+                // (6 unités après son bord gauche, sous le portail), qui couvre tout le sol quelle que soit la façon dont le jeu
                 // l'ancre (bas ou centre), et qui se déclenche dès qu'on y entre.
                 double floorLow = Bottom + s.FloorBottomPx / PxPerUnit, floorH = (s.FloorTopPx - s.FloorBottomPx) / PxPerUnit;
                 SetPosition(n, ExitTriggerX(s), floorLow - 1);
@@ -779,6 +720,14 @@ public static class NewMapBuilder
         SetMessage(end, 9, tl);
         int last = group.Fields.FindLastIndex(f => f.Number == 6);
         group.Fields.Insert(last + 1, ProtoField.CreateMessage(6, end));
+        // Le portail du mode Survie, posé sur la bande de sortie : c'est lui qu'on voit, la bande fait le reste.
+        var portal = Copy(md.Portal);
+        var act = portal.GetMessage(21)!;
+        SetMessage(act, 1, Ref(PortalPath));
+        SetMessage(portal, 21, act);
+        SetId(portal, 7);
+        SetPosition(portal, ExitMarkX(s), y);
+        group.Fields.Insert(group.Fields.FindLastIndex(f => f.Number == 6) + 1, ProtoField.CreateMessage(6, portal));
         return sec;
     }
 
@@ -851,7 +800,7 @@ public static class NewMapBuilder
             if (bf.Find("DestroyableObjectData", c.Object) == null) throw new InvalidDataException("Objet cassable absent du jeu : " + c.Object);
             if (c.Pickup != null && bf.Find("PickupData", c.Pickup) == null) throw new InvalidDataException("Ravitaillement absent du jeu : " + c.Pickup);
         }
-        var entries = new List<BigfileEntry> { BuildSprite(bf, id, s), BuildDecor(bf, id, s), BuildLevel(bf, id, levelPath, s) };
+        var entries = new List<BigfileEntry> { BuildSprite(bf, id, s), BuildDecor(bf, id, s), BuildLevel(bf, id, levelPath, s), BuildPortal(bf) };
         foreach (var entry in entries)
         {
             int i = bf.Entries.FindIndex(e => e.TypeName == entry.TypeName && e.Name == entry.Name);
@@ -861,12 +810,14 @@ public static class NewMapBuilder
             .Concat(s.Stops.SelectMany(st => CratePlaces(s, st)).SelectMany(c =>
                 c.Pickup == null ? new[] { (c.Object, "DestroyableObjectData") } : new[] { (c.Object, "DestroyableObjectData"), (c.Pickup, "PickupData") }))
             .Append(("gui/gui_stage_clear", "GuiNodeData")) // « Stage clear » de la fin de chapitre (comme 1-3)
+            .Append((PortalPath, "ActivableData"))           // portail de sortie
             .Distinct();
         // Dépendances du modèle de départ (Init) et de la sortie : le décor, les personnages, les objets et l'écran de fin.
         RegisterDependencies(bf, new (string, string, IEnumerable<(string, string)>)[]
         {
             (SpritePath(id), "SpriteData", Tiles(s.WidthPx, s.HeightPx).Select(t => (TextureName(id, t.Index), "TextureProxy"))),
             (DecorPath(id), "DecorData", new[] { (SpritePath(id), "SpriteData") }),
+            (PortalPath, "ActivableData", new[] { (PortalSprite, "AnimatedSpriteData") }),
             (levelPath, "LevelData", characters.Prepend((DecorPath(id), "DecorData"))),
         });
         return entries;

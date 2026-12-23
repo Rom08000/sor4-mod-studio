@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.33] - 2026-12-23
+
+### Modifié
+- **Sortie des cartes neuves = portail du mode Survie** 🌀 (même image animée que dans le jeu), posé sur la sortie. Il remplace le cercle, les flèches et le mot SORTIE dessinés sur la carte en 0.1.32, retirés. Le portail est une copie, sans sa condition « mode Survie seulement » ; le portail d'origine n'est pas modifié. À confirmer en jeu (🧪).
+
 ## [0.1.32] - 2026-12-23
 
 ### Ajouté

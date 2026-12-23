@@ -309,11 +309,11 @@ public sealed class LevelsPage : UserControl, IRefreshable
         canvas.Children.Add(_crateLayer);
         DrawPreview();
         var exit = new Border { Background = new SolidColorBrush(Color.FromArgb(200, 30, 160, 90)), CornerRadius = new CornerRadius(4), Padding = new Thickness(4, 1, 4, 1),
-            Child = new TextBlock { Text = "SORTIE ➜", Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 11 } };
+            Child = new TextBlock { Text = "🌀 SORTIE", Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 11 } };
         Canvas.SetLeft(exit, Math.Min(bmp.PixelWidth - 70, (NewMapBuilder.ExitTriggerX(spec) - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit * k - 10)); Canvas.SetTop(exit, 4);
         canvas.Children.Add(exit);
         card.Children.Add(canvas);
-        card.Children.Add(Ui.Muted($"Taille : {spec.WidthPx:N0} × {spec.HeightPx:N0} pixels  ·  ⚔️ = zone de combat d'une étape  ·  🍎🍗⭐💰🔪📦 = objets cassables et leur contenu  ·  SORTIE = fin du niveau"));
+        card.Children.Add(Ui.Muted($"Taille : {spec.WidthPx:N0} × {spec.HeightPx:N0} pixels  ·  ⚔️ = zone de combat d'une étape  ·  🍎🍗⭐💰🔪📦 = objets cassables et leur contenu  ·  🌀 SORTIE = portail de fin du niveau"));
 
         // Sol : deux curseurs.
         Slider FloorSlider(string label, int value, int min, int max, Action<int> set, out TextBlock text)
