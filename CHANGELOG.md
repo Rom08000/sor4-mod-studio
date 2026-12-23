@@ -5,6 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.26] - 2026-12-23
+
+### Modifié
+- **Niveaux sur carte neuve** : les ennemis arrivent désormais comme dans les niveaux du jeu, l'un après l'autre (un tiers de seconde d'écart) au lieu de tous au même instant, et chaque vague reste ouverte 10 s après sa dernière action. Les niveaux du jeu n'utilisent jamais plus de 2 apparitions au même instant ; 0.1.25 en faisait jusqu'à 6, et un essai en jeu a montré des ennemis qui arrivaient sans fin. Correction probable, à confirmer en jeu (🧪).
+- Les cartes déjà installées sont réécrites automatiquement au lancement du logiciel.
+
 ## [0.1.25] - 2026-12-23
 
 ### Corrigé

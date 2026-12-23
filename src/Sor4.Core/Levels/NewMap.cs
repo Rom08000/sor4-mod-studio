@@ -430,19 +430,25 @@ public static class NewMapBuilder
         return order;
     }
 
-    /// <summary>Images clés de la vague : (instant en secondes, fonction).</summary>
+    /// <summary>Unités de temps de la vague : 1 unité = 10 images = 1/6 s (comme 1-2, 2-1, 6-1 du jeu).</summary>
+    private const int WaveStep = 10, UnitsPerSecond = 6, SpawnGap = 2, EndSlack = 60;
+
+    /// <summary>
+    /// Images clés de la vague : (instant en unités, fonction). Comme dans les niveaux du jeu, les ennemis
+    /// d'un même groupe arrivent l'un après l'autre (jamais plus d'un par instant) et la vague dure
+    /// encore 10 s après sa dernière action.
+    /// </summary>
     private static List<(int T, ProtoMessage Fn)> WaveKeys(Models md, MapStop stop)
     {
         var order = Order(stop);
         var keys = new List<(int, ProtoMessage)>();
         int Loc(int i) => stop.Side switch { SpawnSide.Left => LocLeft, SpawnSide.Right => LocRight, _ => i % 2 == 0 ? LocRight : LocLeft };
-        int delay = Math.Clamp(stop.DelaySeconds, 1, 30);
+        int delay = Math.Clamp(stop.DelaySeconds, 1, 30) * UnitsPerSecond;
         int t = 0;
         switch (stop.Rhythm)
         {
             case SpawnRhythm.Together:
-                for (int i = 0; i < order.Count; i++) keys.Add((0, SpawnFn(md, order[i], Loc(i))));
-                t = 1;
+                for (int i = 0; i < order.Count; i++) { keys.Add((t, SpawnFn(md, order[i], Loc(i)))); t += SpawnGap; }
                 break;
             case SpawnRhythm.Steady:
                 for (int i = 0; i < order.Count; i++) { keys.Add((t, SpawnFn(md, order[i], Loc(i)))); t += delay; }
@@ -452,12 +458,11 @@ public static class NewMapBuilder
                 for (int i = 0; i < order.Count; i += size)
                 {
                     if (i > 0) { keys.Add((t, CountFn(md, 1))); t += delay; }
-                    for (int j = i; j < Math.Min(order.Count, i + size); j++) keys.Add((t, SpawnFn(md, order[j], Loc(j))));
-                    t++;
+                    for (int j = i; j < Math.Min(order.Count, i + size); j++) { keys.Add((t, SpawnFn(md, order[j], Loc(j)))); t += SpawnGap; }
                 }
                 break;
         }
-        keys.Add((t + 1, ActivateFn(md, "1")));
+        keys.Add((t + UnitsPerSecond, ActivateFn(md, "1")));
         return keys;
     }
 
@@ -479,7 +484,8 @@ public static class NewMapBuilder
         foreach (var k in timeline.GetAll(1).ToList()) timeline.Remove(k);
         var keys = WaveKeys(md, stop);
         foreach (var (t, fn) in keys) timeline.Fields.Add(ProtoField.CreateMessage(1, Keyframe(t, fn)));
-        timeline.SetVarint(2, (ulong)(keys.Max(k => k.T) + 2));
+        timeline.SetVarint(2, (ulong)(keys.Max(k => k.T) + EndSlack));
+        timeline.SetVarint(4, WaveStep);
         var ordered = new ProtoMessage();
         foreach (var f in timeline.Fields.OrderBy(f => f.Number)) ordered.Fields.Add(f);
         SetMessage(tl, 9, ordered);
