@@ -19,7 +19,14 @@ public enum SpawnRhythm
 public enum SpawnSide { Both, Left, Right }
 
 /// <summary>Ce que contiennent les objets cassables d'une étape.</summary>
-public enum CrateLoot { Mix, Apple, Chicken, Money, Nothing }
+public enum CrateLoot
+{
+    Mix, Apple, Chicken, Money, Nothing,
+    // 0.1.29 (ajoutés à la fin : les niveaux déjà enregistrés gardent leur choix)
+    Star, GoldenChicken, Weapons, Everything,
+    /// <summary>Un objet précis du jeu, choisi dans <see cref="MapStop.LootItem"/>.</summary>
+    Specific,
+}
 
 /// <summary>Un type d'ennemi et son nombre, dans une étape.</summary>
 public sealed class StopEnemy
@@ -49,6 +56,8 @@ public sealed class MapStop
     /// <summary>Objet du jeu utilisé (voir <see cref="NewMapBuilder.CrateKinds"/>).</summary>
     public string CrateKind { get; set; } = "objects/object_barrel_blue";
     public CrateLoot Loot { get; set; } = CrateLoot.Mix;
+    /// <summary>Objet précis (arme, vie…) quand <see cref="Loot"/> vaut <see cref="CrateLoot.Specific"/>.</summary>
+    public string LootItem { get; set; } = "objects/pickup_knife";
 
     public int Total => Enemies.Sum(e => Math.Max(0, e.Count));
 
@@ -56,7 +65,7 @@ public sealed class MapStop
     {
         Position = Position, Enemies = Enemies.Select(e => e.Clone()).ToList(), Rhythm = Rhythm,
         GroupSize = GroupSize, DelaySeconds = DelaySeconds, Side = Side,
-        Crates = Crates, CrateKind = CrateKind, Loot = Loot,
+        Crates = Crates, CrateKind = CrateKind, Loot = Loot, LootItem = LootItem,
     };
 }
 
@@ -111,13 +120,42 @@ public static class NewMapBuilder
     };
 
     /// <summary>Ravitaillement contenu dans les objets cassables (le mélange suit l'ordre de la liste).</summary>
-    public static IReadOnlyList<string> LootFor(CrateLoot loot) => loot switch
+    public static IReadOnlyList<string> LootFor(CrateLoot loot, string? item = null) => loot switch
     {
         CrateLoot.Apple => new[] { "objects/pickup_apple" },
         CrateLoot.Chicken => new[] { "objects/pickup_chicken" },
+        CrateLoot.GoldenChicken => new[] { "objects/pickup_golden_chicken" },
         CrateLoot.Money => new[] { "objects/pickup_money_small", "objects/pickup_money_big" },
+        CrateLoot.Star => new[] { "objects/pickup_star" },
+        CrateLoot.Weapons => WeaponMix,
+        CrateLoot.Everything => new[] { "objects/pickup_apple", "objects/pickup_lead_pipe", "objects/pickup_money_small", "objects/pickup_chicken",
+                                         "objects/pickup_knife", "objects/pickup_star", "objects/pickup_money_big", "objects/pickup_bat" },
+        CrateLoot.Specific => string.IsNullOrEmpty(item) ? Array.Empty<string>() : new[] { item },
         CrateLoot.Nothing => Array.Empty<string>(),
         _ => new[] { "objects/pickup_apple", "objects/pickup_money_small", "objects/pickup_chicken", "objects/pickup_money_big" },
+    };
+
+    private static readonly string[] WeaponMix =
+    {
+        "objects/pickup_knife", "objects/pickup_lead_pipe", "objects/pickup_bat", "objects/pickup_katana",
+        "objects/pickup_tonfa", "objects/pickup_hammer", "objects/pickup_shuriken", "objects/pickup_grenade",
+    };
+
+    /// <summary>Objets précis proposés (tous présents dans le jeu, utilisés tels quels).</summary>
+    public static readonly (string Path, string Label)[] LootItems =
+    {
+        ("objects/pickup_apple", "🍎 Pomme"), ("objects/pickup_chicken", "🍗 Poulet"), ("objects/pickup_golden_chicken", "🍗✨ Poulet doré"),
+        ("objects/pickup_star", "⭐ Étoile (coup spécial)"), ("objects/pickup_money_small", "💰 Petite somme"), ("objects/pickup_money_big", "💰 Grosse somme"),
+        ("objects/pickup_knife", "🔪 Couteau"), ("objects/pickup_bigknife", "🔪 Grand couteau"), ("objects/pickup_butcherknife", "🔪 Hachoir"),
+        ("objects/pickup_lead_pipe", "🔧 Tuyau"), ("objects/pickup_bat", "🏏 Batte"), ("objects/pickup_nailed_bat", "🏏 Batte à clous"),
+        ("objects/pickup_tonfa", "🥢 Tonfa"), ("objects/pickup_hammer", "🔨 Marteau"), ("objects/pickup_axe", "🪓 Hache"),
+        ("objects/pickup_katana", "🗡️ Katana"), ("objects/pickup_sword", "⚔️ Épée"), ("objects/pickup_fire_sword", "🔥 Épée de feu"),
+        ("objects/pickup_thunder_sword", "⚡ Épée de foudre"), ("objects/pickup_sai", "🔱 Saï"), ("objects/pickup_trident", "🔱 Trident"),
+        ("objects/pickup_halberd", "🪓 Hallebarde"), ("objects/pickup_fleau", "⛓️ Fléau"), ("objects/pickup_pool_queue", "🎱 Queue de billard"),
+        ("objects/pickup_umbrella", "☂️ Parapluie"), ("objects/pickup_broom", "🧹 Balai"), ("objects/pickup_taser", "⚡ Taser"),
+        ("objects/pickup_shuriken", "✴️ Shurikens"), ("objects/pickup_boomrang", "🪃 Boomerang"), ("objects/pickup_grenade", "💣 Grenade"),
+        ("objects/pickup_bottle", "🍾 Bouteille"), ("objects/pickup_brick", "🧱 Brique"), ("objects/pickup_bowling_ball", "🎳 Boule de bowling"),
+        ("objects/pickup_laser_sabre", "✨ Sabre laser"),
     };
 
     /// <summary>Largeur conseillée (pixels) pour un nombre d'étapes : chaque zone de combat a sa place.</summary>
@@ -570,7 +608,7 @@ public static class NewMapBuilder
         var list = new List<(double, double, string, string?)>();
         int n = Math.Clamp(stop.Crates, 0, MaxCrates);
         if (n == 0) return list;
-        var loot = LootFor(stop.Loot);
+        var loot = LootFor(stop.Loot, stop.LootItem);
         double x0 = StopX(s, stop) + 3, span = ArenaWidth - 6;
         double yLow = Bottom + s.FloorBottomPx / PxPerUnit + 0.6, yHigh = Bottom + s.FloorTopPx / PxPerUnit - 0.6;
         for (int i = 0; i < n; i++)

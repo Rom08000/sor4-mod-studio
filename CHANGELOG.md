@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.29] - 2026-12-23
+
+### Ajouté
+- **Contenu des objets cassables** (cartes neuves) : en plus de la vie et de l'argent, on peut y mettre des ⭐ étoiles, des 🍗✨ poulets dorés, des 🔪 armes variées, 🎁 un peu de tout (vie, armes, étoile), ou 🎯 un objet précis choisi parmi une trentaine d'armes et bonus du jeu (couteau, katana, épée de feu, hache, grenade, shurikens, sabre laser…). L'aperçu de la carte montre le contenu de chaque objet.
+
 ## [0.1.28] - 2026-12-23
 
 ### Corrigé

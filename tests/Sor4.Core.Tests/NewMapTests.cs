@@ -27,6 +27,21 @@ public class NewMapTests
         Nodes(section.GetMessage(13)!).Select(n => n.GetMessage(9)).OfType<ProtoMessage>()
             .SelectMany(t => t.GetAll(1)).Select(k => k.AsMessage()!.GetMessage(2)!.GetMessage(44)).OfType<ProtoMessage>().ToList();
 
+    [SampleFact]
+    public void Crates_can_hold_weapons_stars_or_a_precise_item_that_exist_in_the_game()
+    {
+        var bf = Samples.Vanilla();
+        foreach (var it in NewMapBuilder.LootItems) Assert.NotNull(bf.Find("PickupData", it.Path));
+        foreach (CrateLoot l in Enum.GetValues<CrateLoot>())
+            foreach (var p in NewMapBuilder.LootFor(l, "objects/pickup_katana")) Assert.NotNull(bf.Find("PickupData", p));
+        var s = Spec();
+        s.Stops[0].Crates = 3; s.Stops[0].Loot = CrateLoot.Specific; s.Stops[0].LootItem = "objects/pickup_katana";
+        s.Stops[1].Crates = 2; s.Stops[1].Loot = CrateLoot.Star;
+        Assert.All(NewMapBuilder.CratePlaces(s, s.Stops[0]), c => Assert.Equal("objects/pickup_katana", c.Pickup));
+        Assert.All(NewMapBuilder.CratePlaces(s, s.Stops[1]), c => Assert.Equal("objects/pickup_star", c.Pickup));
+        NewMapBuilder.Write(bf, "essai", LevelPath, s); // tous les objets existent : pas d'erreur
+    }
+
     [Fact]
     public void Order_mixes_types_and_counts_every_enemy()
     {
