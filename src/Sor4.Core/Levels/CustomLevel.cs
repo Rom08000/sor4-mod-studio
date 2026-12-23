@@ -22,15 +22,18 @@ public sealed class CustomLevel
     public double EnemyFactor { get; set; } = 1.0;
     /// <summary>Boss de fin (chemin CharacterData), null = aucun changement.</summary>
     public string? Boss { get; set; }
+    /// <summary>Carte entièrement neuve (image, sol, étapes et ennemis) ; null = étapes copiées de cartes du jeu.</summary>
+    public NewMapSpec? Map { get; set; }
 
     public CustomLevel Clone() => new()
     {
         Id = Id, Name = Name, Stages = Stages.ToList(), Enemies = Enemies.ToList(), EnemyFactor = EnemyFactor, Boss = Boss,
+        Map = Map?.Clone(),
     };
 
     public const string Folder = "levels/mes_niveaux/";
     public string StagePath(int index) => $"{Folder}{Id}/etape{index + 1}";
-    public IEnumerable<string> StagePaths() => Stages.Select((_, i) => StagePath(i));
+    public IEnumerable<string> StagePaths() => Map != null ? new[] { StagePath(0) } : Stages.Select((_, i) => StagePath(i));
 }
 
 public sealed record LevelBase(string Path, string Label, bool HasBoss, int Spawns, int Placed)
@@ -248,7 +251,9 @@ public static class LevelBuilder
     public static IReadOnlyList<string> Write(Bigfile bf, IEnumerable<CustomLevel> levels)
     {
         var names = new List<string>();
-        foreach (var lv in levels)
+        foreach (var lv in levels.Where(l => l.Map != null))
+            names.AddRange(NewMapBuilder.Write(bf, lv.Id, lv.StagePath(0), lv.Map!).Select(e => e.Name));
+        foreach (var lv in levels.Where(l => l.Map == null))
             foreach (var entry in Build(bf, lv))
             {
                 int idx = bf.Entries.FindIndex(e => e.TypeName == LevelType && e.Name == entry.Name);

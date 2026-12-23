@@ -1,0 +1,590 @@
+using System.Text;
+using Sor4.Core.Formats;
+using Sor4.Core.Textures;
+
+namespace Sor4.Core.Levels;
+
+/// <summary>Comment les ennemis d'une étape arrivent.</summary>
+public enum SpawnRhythm
+{
+    /// <summary>Tous en même temps.</summary>
+    Together,
+    /// <summary>Par groupes : le groupe suivant arrive quand le précédent est presque battu.</summary>
+    Groups,
+    /// <summary>En continu : un ennemi toutes les N secondes.</summary>
+    Steady,
+}
+
+/// <summary>Côté d'arrivée des ennemis.</summary>
+public enum SpawnSide { Both, Left, Right }
+
+/// <summary>Un type d'ennemi et son nombre, dans une étape.</summary>
+public sealed class StopEnemy
+{
+    public string Character { get; set; } = "";
+    public int Count { get; set; } = 3;
+    public StopEnemy Clone() => new() { Character = Character, Count = Count };
+}
+
+/// <summary>
+/// Une étape d'une carte neuve : un arrêt de la caméra le long de la carte, où arrivent des ennemis.
+/// La caméra reste bloquée jusqu'à ce qu'ils soient tous battus.
+/// </summary>
+public sealed class MapStop
+{
+    /// <summary>Position de l'arrêt le long de la carte, de 0 (début) à 1 (fin).</summary>
+    public double Position { get; set; } = 0.5;
+    public List<StopEnemy> Enemies { get; set; } = new();
+    public SpawnRhythm Rhythm { get; set; } = SpawnRhythm.Groups;
+    /// <summary>Taille d'un groupe (rythme « par groupes »).</summary>
+    public int GroupSize { get; set; } = 3;
+    /// <summary>Secondes entre deux arrivées (rythme « en continu ») ou deux groupes.</summary>
+    public int DelaySeconds { get; set; } = 2;
+    public SpawnSide Side { get; set; } = SpawnSide.Both;
+
+    public int Total => Enemies.Sum(e => Math.Max(0, e.Count));
+
+    public MapStop Clone() => new()
+    {
+        Position = Position, Enemies = Enemies.Select(e => e.Clone()).ToList(), Rhythm = Rhythm,
+        GroupSize = GroupSize, DelaySeconds = DelaySeconds, Side = Side,
+    };
+}
+
+/// <summary>Une carte entièrement neuve : son image, son sol et ses étapes.</summary>
+public sealed class NewMapSpec
+{
+    /// <summary>Origine de l'image : « dessinee » (par le logiciel) ou « image » (celle de l'utilisateur).</summary>
+    public string Source { get; set; } = SourceDrawn;
+    public const string SourceDrawn = "dessinee", SourceImage = "image";
+    /// <summary>Taille de l'image de fond, en pixels (100 pixels = 1 unité du jeu).</summary>
+    public int WidthPx { get; set; } = 6000;
+    public int HeightPx { get; set; } = 1400;
+    /// <summary>Bas et haut du sol praticable, en pixels comptés depuis le bas de l'image.</summary>
+    public int FloorBottomPx { get; set; } = 30;
+    public int FloorTopPx { get; set; } = 420;
+    public List<MapStop> Stops { get; set; } = new();
+
+    public NewMapSpec Clone() => new()
+    {
+        Source = Source, WidthPx = WidthPx, HeightPx = HeightPx, FloorBottomPx = FloorBottomPx, FloorTopPx = FloorTopPx,
+        Stops = Stops.Select(s => s.Clone()).ToList(),
+    };
+}
+
+/// <summary>
+/// Fabrique une carte neuve : SpriteData (l'image découpée en textures de 1024 px), DecorData (image, caméra, sol)
+/// et LevelData (départ, étapes avec leurs ennemis, sortie). Les structures sont reprises d'un niveau du jeu
+/// servant de modèle, puis entièrement réécrites : rien de la carte ni des ennemis du modèle n'est gardé.
+/// </summary>
+public static class NewMapBuilder
+{
+    public const int Tile = 1024;
+    public const double PxPerUnit = 100;
+    public const string TexturesFolder = "decors/mes_niveaux/";
+    public const string TemplateLevel = "levels/main_campaign/lvl_stage1_1";
+    public const string TemplateExit = "levels/main_campaign/lvl_stage1_2";
+    public const string TemplateDecor = "decors/main_campaign/stage_1/lvl_1/dcr_stage1_1";
+    public const string TemplateSprite = "decors/main_campaign/stage_1/lvl_1/png/ul1";
+    public const string CacheType = "AssetDependencyCacheData", CacheName = "dependencies";
+    public const int MaxEnemiesPerStop = 60, MaxStops = 12, MinWidthPx = 6000, MaxWidthPx = 40000;
+
+    /// <summary>Largeur conseillée (pixels) pour un nombre d'étapes : chaque zone de combat a sa place.</summary>
+    public static int WidthFor(int stops) => Math.Clamp((int)Math.Ceiling((58 + Math.Max(0, stops - 1) * (ArenaWidth + 2)) * PxPerUnit), MinWidthPx, MaxWidthPx);
+
+    /// <summary>Réglages rapides d'une étape : 0 = calme, 1 = normal, 2 = intense.</summary>
+    public static void ApplyPreset(MapStop stop, int level, IReadOnlyList<string> enemies)
+    {
+        int[] counts = level switch { 0 => new[] { 3 }, 1 => new[] { 4, 2 }, _ => new[] { 6, 3, 2 } };
+        stop.Enemies = counts.Select((c, i) => new StopEnemy { Character = enemies[i % Math.Max(1, enemies.Count)], Count = c }).ToList();
+        (stop.Rhythm, stop.GroupSize, stop.DelaySeconds, stop.Side) = level switch
+        {
+            0 => (SpawnRhythm.Steady, 1, 4, SpawnSide.Right),
+            1 => (SpawnRhythm.Groups, 3, 2, SpawnSide.Both),
+            _ => (SpawnRhythm.Groups, 5, 1, SpawnSide.Both),
+        };
+    }
+
+    /// <summary>Répartit les étapes régulièrement le long de la carte.</summary>
+    public static void Spread(NewMapSpec s)
+    {
+        int n = s.Stops.Count;
+        for (int i = 0; i < n; i++) s.Stops[i].Position = n == 1 ? 0.5 : i / (double)(n - 1);
+    }
+
+    // Repères de la carte (unités du jeu, y vers le haut) : comme au début du niveau 1-1 qui sert de modèle.
+    public const double Left = -13.0, Bottom = -4.0;
+    private const double CameraHeight = 13.2;
+    public const double ArenaWidth = 22.0, ExitArenaWidth = 19.2;
+
+    public static string SpritePath(string id) => $"{TexturesFolder}{id}/fond";
+    public static string DecorPath(string id) => $"{TexturesFolder}{id}/dcr";
+    public static string TextureName(string id, int index) => $"{TexturesFolder}{id}/fond_{index}";
+
+    /// <summary>Découpage de l'image en carreaux de 1024 px (de gauche à droite, puis de haut en bas).</summary>
+    public static List<(int Index, int X, int Y, int W, int H)> Tiles(int width, int height)
+    {
+        var list = new List<(int, int, int, int, int)>();
+        int i = 0;
+        for (int y = 0; y < height; y += Tile)
+            for (int x = 0; x < width; x += Tile)
+                list.Add((i++, x, y, Math.Min(Tile, width - x), Math.Min(Tile, height - y)));
+        return list;
+    }
+
+    /// <summary>Textures du jeu (XNB compressé) pour chaque carreau de l'image.</summary>
+    public static List<(string Name, byte[] Data)> BuildTextures(string id, RgbaImage image)
+    {
+        var src = image.Premultiplied ? image : TextureCodec.Premultiply(image);
+        var result = new List<(string, byte[])>();
+        foreach (var (index, x, y, w, h) in Tiles(src.Width, src.Height))
+        {
+            var px = new byte[w * h * 4];
+            for (int row = 0; row < h; row++)
+                Buffer.BlockCopy(src.Pixels, ((y + row) * src.Width + x) * 4, px, row * w * 4, w * 4);
+            var tile = new RgbaImage(w, h, px, premultiplied: true);
+            result.Add((TextureName(id, index), TextureCodec.Deflate(TextureCodec.BuildXnb(tile))));
+        }
+        return result;
+    }
+
+    public static double Right(NewMapSpec s) => Left + s.WidthPx / PxPerUnit;
+    public static double Top(NewMapSpec s) => Bottom + s.HeightPx / PxPerUnit;
+
+    /// <summary>
+    /// Bord gauche de la zone de combat d'une étape, en unités (la zone fait <see cref="ArenaWidth"/> de large,
+    /// comme dans le jeu où la position d'une arène est son bord gauche). La zone reste entière dans la carte.
+    /// </summary>
+    public static double StopX(NewMapSpec s, MapStop stop)
+    {
+        double min = Left + 12.0, max = Right(s) - ArenaWidth - 24.0;
+        if (max < min) max = min;
+        return min + Math.Clamp(stop.Position, 0, 1) * (max - min);
+    }
+
+    public static void Validate(NewMapSpec s, Func<string, bool> characterExists)
+    {
+        if (s.WidthPx < MinWidthPx || s.WidthPx > MaxWidthPx) throw new InvalidDataException($"La carte doit faire entre {MinWidthPx:N0} et {MaxWidthPx:N0} pixels de large.");
+        if (s.HeightPx < 1320 || s.HeightPx > 4096) throw new InvalidDataException("La carte doit faire entre 1 320 et 4 096 pixels de haut.");
+        if (s.FloorBottomPx < 0 || s.FloorTopPx - s.FloorBottomPx < 150 || s.FloorTopPx > s.HeightPx)
+            throw new InvalidDataException("Le sol doit faire au moins 150 pixels de haut, à l'intérieur de l'image.");
+        if (s.Stops.Count == 0) throw new InvalidDataException("La carte n'a aucune étape.");
+        if (s.Stops.Count > MaxStops) throw new InvalidDataException($"Au plus {MaxStops} étapes par carte.");
+        var xs = s.Stops.Select(st => StopX(s, st)).OrderBy(x => x).ToList();
+        for (int i = 1; i < xs.Count; i++)
+            if (xs[i] - xs[i - 1] < ArenaWidth + 2)
+                throw new InvalidDataException($"La carte est trop courte pour {s.Stops.Count} étapes : il faut au moins {WidthFor(s.Stops.Count):N0} pixels de large.");
+        foreach (var st in s.Stops)
+        {
+            if (st.Total == 0) throw new InvalidDataException("Chaque étape doit avoir au moins un ennemi.");
+            if (st.Total > MaxEnemiesPerStop) throw new InvalidDataException($"Au plus {MaxEnemiesPerStop} ennemis par étape.");
+            foreach (var e in st.Enemies.Where(e => e.Count > 0))
+                if (!characterExists(e.Character)) throw new InvalidDataException("Personnage inconnu : " + e.Character);
+        }
+    }
+
+    // ---------- Encodage ----------
+
+    private static ProtoMessage Fix(double v)
+    {
+        var m = new ProtoMessage();
+        m.SetVarint(1, unchecked((ulong)(long)Math.Round(v * 65536)));
+        return m;
+    }
+
+    private static ProtoMessage Vec(double x, double y)
+    {
+        var m = new ProtoMessage();
+        m.Insert(ProtoField.CreateMessage(1, Fix(x)));
+        m.Insert(ProtoField.CreateMessage(2, Fix(y)));
+        return m;
+    }
+
+    private static ProtoMessage Ref(string path)
+    {
+        var m = new ProtoMessage();
+        m.Insert(ProtoField.CreateBytes(1, Encoding.UTF8.GetBytes(path)));
+        return m;
+    }
+
+    private static void SetMessage(ProtoMessage parent, int number, ProtoMessage value)
+    {
+        foreach (var f in parent.GetAll(number).ToList()) parent.Remove(f);
+        parent.Insert(ProtoField.CreateMessage(number, value));
+    }
+
+    private static void SetString(ProtoMessage parent, int number, string value)
+    {
+        foreach (var f in parent.GetAll(number).ToList()) parent.Remove(f);
+        parent.Insert(ProtoField.CreateBytes(number, Encoding.UTF8.GetBytes(value)));
+    }
+
+    private static ProtoMessage Polygon(ProtoMessage zone, IEnumerable<(double X, double Y)> points)
+    {
+        // Zone (champ 14) : 1 type, 2 { 1 répété = point { 1 x, 2 y } }.
+        var pts = new ProtoMessage();
+        foreach (var (x, y) in points) pts.Insert(ProtoField.CreateMessage(1, Vec(x, y)));
+        SetMessage(zone, 2, pts);
+        return zone;
+    }
+
+    private static ProtoMessage Copy(ProtoMessage m) => ProtoMessage.Parse(m.ToBytes());
+
+    // ---------- SpriteData ----------
+
+    public static BigfileEntry BuildSprite(Bigfile bf, string id, NewMapSpec s)
+    {
+        var tpl = ProtoMessage.Parse((bf.Find("SpriteData", TemplateSprite) ?? throw new InvalidDataException("Modèle de sprite introuvable.")).Payload);
+        var quadModel = tpl.GetAll(2).First().AsMessage()!;
+        var m = new ProtoMessage();
+        foreach (var f in tpl.Fields.Where(f => f.Number != 1 && f.Number != 2)) m.Fields.Add(f);
+        var size = new ProtoMessage();
+        size.SetVarint(1, (ulong)s.WidthPx); size.SetVarint(2, (ulong)s.HeightPx);
+        m.Insert(ProtoField.CreateMessage(1, size));
+        foreach (var (index, x, y, w, h) in Tiles(s.WidthPx, s.HeightPx))
+        {
+            var q = Copy(quadModel);
+            SetMessage(q, 1, Ref(TextureName(id, index)));
+            var bounds = new ProtoMessage();
+            bounds.Insert(ProtoField.CreateVarint(1, 0)); bounds.Insert(ProtoField.CreateVarint(2, 0));
+            bounds.SetVarint(3, (ulong)s.WidthPx); bounds.SetVarint(4, (ulong)s.HeightPx);
+            SetMessage(q, 2, bounds);
+            var rect = new ProtoMessage();
+            rect.Insert(ProtoField.CreateVarint(1, (ulong)x)); rect.Insert(ProtoField.CreateVarint(2, (ulong)y));
+            rect.SetVarint(3, (ulong)w); rect.SetVarint(4, (ulong)h);
+            SetMessage(q, 3, rect);
+            m.Fields.Add(ProtoField.CreateMessage(2, q));
+        }
+        // Remet les champs dans l'ordre : 1, puis les carreaux (2), puis le reste.
+        var ordered = new ProtoMessage();
+        foreach (var f in m.Fields.OrderBy(f => f.Number)) ordered.Fields.Add(f);
+        return new BigfileEntry("SpriteData", SpritePath(id), ordered.ToBytes());
+    }
+
+    // ---------- DecorData ----------
+
+    private static ProtoMessage? FindObject(ProtoMessage obj, string name, bool withSprite)
+    {
+        if (obj.Get(1) is { Wire: WireType.LengthDelimited } n && n.String == name && (!withSprite || obj.Get(11) != null)) return obj;
+        foreach (var c in obj.GetAll(5))
+            if (c.AsMessage() is { } cm && FindObject(cm, name, withSprite) is { } r) return r;
+        return null;
+    }
+
+    public static BigfileEntry BuildDecor(Bigfile bf, string id, NewMapSpec s)
+    {
+        var tpl = ProtoMessage.Parse((bf.Find("DecorData", TemplateDecor) ?? throw new InvalidDataException("Modèle de décor introuvable.")).Payload);
+        var objects = tpl.GetAll(8).Select(f => f.AsMessage()!).ToList();
+        ProtoMessage Top(string name) => objects.First(o => o.Get(1)?.String == name);
+        double l = Left, r = Right(s), b = Bottom, t = Top_(s);
+
+        // Caméra : la vue reste dans l'image.
+        var camera = Copy(Top("camera"));
+        var camChild = camera.GetAll(5).First().AsMessage()!;
+        Polygon(camChild.GetMessage(14)!, new[] { (l + 2.5, b), (l + 2.5, b + CameraHeight), (r - 2.5, b + CameraHeight), (r - 2.5, b) });
+
+        // Sol praticable : une seule zone « Walkable », sans trou ni pente.
+        var walk = Copy(Top("walkable"));
+        var keep = walk.GetAll(5).First(c => c.AsMessage()?.GetMessage(14)?.Get(1)?.Varint == 0);
+        foreach (var c in walk.GetAll(5).ToList()) if (c != keep) walk.Remove(c);
+        double fb = b + s.FloorBottomPx / PxPerUnit, ft = b + s.FloorTopPx / PxPerUnit;
+        Polygon(keep.AsMessage()!.GetMessage(14)!, new[] { (l + 0.7, fb), (l + 0.7, ft), (r - 0.3, ft), (r - 0.3, fb) });
+
+        // Image : un seul objet décor qui porte le sprite neuf, centré sur la carte.
+        var dcr = Copy(Top("DCR"));
+        var spriteObj = Copy(FindObject(Top("DCR"), "ul1", withSprite: true) ?? throw new InvalidDataException("Modèle d'image de décor introuvable."));
+        foreach (var c in dcr.GetAll(5).ToList()) dcr.Remove(c);
+        foreach (var c in spriteObj.GetAll(5).ToList()) spriteObj.Remove(c);
+        foreach (var sp in spriteObj.GetAll(11).Skip(1).ToList()) spriteObj.Remove(sp);
+        var sprite = spriteObj.GetMessage(11)!;
+        SetString(spriteObj, 1, "fond");
+        SetMessage(sprite, 1, Ref(SpritePath(id)));
+        var pos = new ProtoMessage();
+        pos.SetVarint(1, unchecked((ulong)(long)Math.Round((l + r) / 2 * PxPerUnit)));
+        pos.SetVarint(2, unchecked((ulong)(long)Math.Round((b + t) / 2 * PxPerUnit)));
+        SetMessage(sprite, 2, pos);
+        dcr.Insert(ProtoField.CreateMessage(5, spriteObj));
+
+        var m = new ProtoMessage();
+        foreach (var f in tpl.Fields.Where(f => f.Number != 8)) m.Fields.Add(f);
+        int at = m.Fields.FindIndex(f => f.Number > 8);
+        var objs = new[] { camera, walk, dcr }.Select(o => ProtoField.CreateMessage(8, o)).ToList();
+        if (at < 0) m.Fields.AddRange(objs); else m.Fields.InsertRange(at, objs);
+        return new BigfileEntry("DecorData", DecorPath(id), m.ToBytes());
+    }
+
+    private static double Top_(NewMapSpec s) => Top(s);
+
+    // ---------- LevelData ----------
+
+    private sealed class Models
+    {
+        public required ProtoMessage Init, CameraTrigger, Arena, SpawnTimeline, Transition, Exit;
+        public required ProtoMessage Spawn, Count, Activate;
+    }
+
+    private static IEnumerable<ProtoMessage> Groups(ProtoMessage level) =>
+        level.GetAll(101).Select(f => f.AsMessage()?.GetMessage(13)).OfType<ProtoMessage>();
+
+    private static IEnumerable<ProtoMessage> Nodes(ProtoMessage group) => group.GetAll(6).Select(f => f.AsMessage()).OfType<ProtoMessage>();
+
+    private static IEnumerable<ProtoMessage> Functions(ProtoMessage timeline) =>
+        timeline.GetAll(1).Select(k => k.AsMessage()?.GetMessage(2)).OfType<ProtoMessage>();
+
+    private static Models LoadModels(Bigfile bf)
+    {
+        var lvl = ProtoMessage.Parse((bf.Find("LevelData", TemplateLevel) ?? throw new InvalidDataException("Niveau modèle introuvable.")).Payload);
+        var exitLvl = ProtoMessage.Parse((bf.Find("LevelData", TemplateExit) ?? throw new InvalidDataException("Niveau modèle introuvable.")).Payload);
+        var sections = lvl.GetAll(101).Select(f => f.AsMessage()!).ToList();
+        ProtoMessage Section(ProtoMessage l, string name) =>
+            l.GetAll(101).Select(f => f.AsMessage()!).First(s => s.GetMessage(13)?.Get(1)?.String == name);
+        var init = Section(lvl, "Init");
+        var wave = Section(lvl, "Wave1").GetMessage(13)!;
+        var nodes = Nodes(wave).ToList();
+        var spawnTl = nodes.First(n => n.GetMessage(9) is { } t && Functions(t).Any(f => f.Get(44) != null) && Functions(t).Any(f => f.Get(19) != null));
+        var fns = Functions(spawnTl.GetMessage(9)!).ToList();
+        return new Models
+        {
+            Init = init,
+            CameraTrigger = nodes.First(n => n.Get(3) != null),
+            Arena = nodes.First(n => n.Get(6) != null),
+            SpawnTimeline = spawnTl,
+            Transition = nodes.First(n => n.Get(20)?.String == "fast transition"),
+            Exit = Section(exitLvl, "NextLevel"),
+            Spawn = fns.First(f => f.Get(44) != null),
+            Count = Nodes(wave).Select(n => n.GetMessage(9)).OfType<ProtoMessage>().SelectMany(Functions).First(f => f.GetMessage(23) is { } c && c.Get(4) == null && c.Get(2)?.Varint == 1),
+            Activate = fns.First(f => f.Get(19) != null),
+        };
+    }
+
+    private static void SetPosition(ProtoMessage node, double x, double y) => SetMessage(node, 2, Vec(x, y));
+
+    private static ProtoMessage ActivateFn(Models md, string timelineId)
+    {
+        var fn = Copy(md.Activate);
+        SetMessage(fn.GetMessage(19)!, 1, Ref(timelineId));
+        return fn;
+    }
+
+    private static ProtoMessage SpawnFn(Models md, string character, int location)
+    {
+        var fn = Copy(md.Spawn);
+        var sp = fn.GetMessage(44)!;
+        SetMessage(sp, 1, Ref(character));
+        var flags = sp.GetAll(15).ToList();
+        for (int i = 0; i < flags.Count; i++) flags[i].Varint = i == location ? 1UL : 0UL;
+        return fn;
+    }
+
+    private static ProtoMessage CountFn(Models md, int remaining)
+    {
+        var fn = Copy(md.Count);
+        fn.GetMessage(23)!.SetVarint(2, (ulong)remaining);
+        return fn;
+    }
+
+    private static ProtoMessage Keyframe(int time, ProtoMessage fn)
+    {
+        var k = new ProtoMessage();
+        k.Insert(ProtoField.CreateVarint(1, (ulong)time));
+        k.Insert(ProtoField.CreateMessage(2, fn));
+        return k;
+    }
+
+    // Emplacements d'apparition (ordre du jeu) : 1 = gauche, 4 = droite.
+    private const int LocLeft = 1, LocRight = 4;
+
+    /// <summary>Ordre d'arrivée des ennemis d'une étape : les types sont mêlés (A, B, A, B…).</summary>
+    public static List<string> Order(MapStop stop)
+    {
+        var queues = stop.Enemies.Where(e => e.Count > 0).Select(e => (e.Character, Left: e.Count)).ToList();
+        var order = new List<string>();
+        while (queues.Any(q => q.Left > 0))
+            for (int i = 0; i < queues.Count; i++)
+                if (queues[i].Left > 0) { order.Add(queues[i].Character); queues[i] = (queues[i].Character, queues[i].Left - 1); }
+        return order;
+    }
+
+    /// <summary>Images clés de la vague : (instant en secondes, fonction).</summary>
+    private static List<(int T, ProtoMessage Fn)> WaveKeys(Models md, MapStop stop)
+    {
+        var order = Order(stop);
+        var keys = new List<(int, ProtoMessage)>();
+        int Loc(int i) => stop.Side switch { SpawnSide.Left => LocLeft, SpawnSide.Right => LocRight, _ => i % 2 == 0 ? LocRight : LocLeft };
+        int delay = Math.Clamp(stop.DelaySeconds, 1, 30);
+        int t = 0;
+        switch (stop.Rhythm)
+        {
+            case SpawnRhythm.Together:
+                for (int i = 0; i < order.Count; i++) keys.Add((0, SpawnFn(md, order[i], Loc(i))));
+                t = 1;
+                break;
+            case SpawnRhythm.Steady:
+                for (int i = 0; i < order.Count; i++) { keys.Add((t, SpawnFn(md, order[i], Loc(i)))); t += delay; }
+                break;
+            default:
+                int size = Math.Clamp(stop.GroupSize, 1, 20);
+                for (int i = 0; i < order.Count; i += size)
+                {
+                    if (i > 0) { keys.Add((t, CountFn(md, 1))); t += delay; }
+                    for (int j = i; j < Math.Min(order.Count, i + size); j++) keys.Add((t, SpawnFn(md, order[j], Loc(j))));
+                    t++;
+                }
+                break;
+        }
+        keys.Add((t + 1, ActivateFn(md, "1")));
+        return keys;
+    }
+
+    private static ProtoMessage StopSection(Models md, NewMapSpec s, MapStop stop, int index)
+    {
+        double x = StopX(s, stop), y = Bottom + (s.FloorBottomPx + s.FloorTopPx) / 2.0 / PxPerUnit;
+        var group = new ProtoMessage();
+        SetString(group, 1, $"Etape{index + 1}");
+
+        var cam = Copy(md.CameraTrigger);
+        SetId(cam, 0);
+        SetPosition(cam, x + 6.2, y);
+        SetMessage(cam.GetMessage(3)!, 1, ActivateFn(md, "0"));
+
+        var tl = Copy(md.SpawnTimeline);
+        SetId(tl, 0);
+        SetPosition(tl, x + 2, y + 5);
+        var timeline = tl.GetMessage(9)!;
+        foreach (var k in timeline.GetAll(1).ToList()) timeline.Remove(k);
+        var keys = WaveKeys(md, stop);
+        foreach (var (t, fn) in keys) timeline.Fields.Add(ProtoField.CreateMessage(1, Keyframe(t, fn)));
+        timeline.SetVarint(2, (ulong)(keys.Max(k => k.T) + 2));
+        var ordered = new ProtoMessage();
+        foreach (var f in timeline.Fields.OrderBy(f => f.Number)) ordered.Fields.Add(f);
+        SetMessage(tl, 9, ordered);
+
+        var arena = Copy(md.Arena);
+        SetId(arena, 0);
+        SetPosition(arena, x, y);
+        SetMessage(arena.GetMessage(6)!, 1, Fix(ArenaWidth));
+
+        var tr = Copy(md.Transition);
+        SetId(tr, 1);
+        SetPosition(tr, x - 12, y + 2);
+        // « Attendre la fin des vagues 0 » au lieu de « 0, 1, 2 » du modèle.
+        foreach (var fn in Functions(tr.GetMessage(9)!))
+            if (fn.GetMessage(25) is { } w) SetMessage(w, 1, Ref("0"));
+
+        foreach (var n in new[] { cam, tl, arena, tr }) group.Fields.Add(ProtoField.CreateMessage(6, n));
+        group.SetVarint(7, 0);
+        group.SetVarint(17, unchecked((ulong)-1L));
+        group.SetVarint(20, unchecked((ulong)-1L));
+
+        var section = new ProtoMessage();
+        section.Insert(ProtoField.CreateMessage(13, group));
+        SetId(section, -1);
+        SetPosition(section, x, y);
+        return section;
+    }
+
+    private static void SetId(ProtoMessage node, long id)
+    {
+        foreach (var f in node.GetAll(1).ToList()) node.Remove(f);
+        node.Insert(ProtoField.CreateVarint(1, unchecked((ulong)id)));
+    }
+
+    private static ProtoMessage ExitSection(Models md, NewMapSpec s)
+    {
+        // Section de sortie du niveau 1-2 : la musique, la dernière zone de caméra et la sortie à droite.
+        var sec = Copy(md.Exit);
+        var group = sec.GetMessage(13)!;
+        double r = Right(s), y = Bottom + (s.FloorBottomPx + s.FloorTopPx) / 2.0 / PxPerUnit;
+        foreach (var n in Nodes(group))
+        {
+            if (n.Get(8) != null)
+            {
+                SetPosition(n, r - 4.0, y);
+                var size = n.GetMessage(8)!;
+                SetMessage(size, 1, Vec(2.3, (s.FloorTopPx - s.FloorBottomPx) / PxPerUnit + 4));
+            }
+            else if (n.Get(6) != null) SetPosition(n, r - 2.5 - ExitArenaWidth, y);
+        }
+        return sec;
+    }
+
+    /// <summary>Le niveau joué sur la carte neuve.</summary>
+    public static BigfileEntry BuildLevel(Bigfile bf, string id, string levelPath, NewMapSpec s)
+    {
+        var md = LoadModels(bf);
+        var tpl = ProtoMessage.Parse(bf.Find("LevelData", TemplateLevel)!.Payload);
+        var m = new ProtoMessage();
+        foreach (var f in tpl.Fields.Where(f => f.Number != 101)) m.Fields.Add(f);
+        SetMessage(m, 1, Ref(DecorPath(id)));
+        var sections = new List<ProtoMessage> { Copy(md.Init) };
+        var stops = s.Stops.OrderBy(st => st.Position).ToList();
+        for (int i = 0; i < stops.Count; i++) sections.Add(StopSection(md, s, stops[i], i));
+        sections.Add(ExitSection(md, s));
+        foreach (var sec in sections) m.Fields.Add(ProtoField.CreateMessage(101, sec));
+        var ordered = new ProtoMessage();
+        foreach (var f in m.Fields.OrderBy(f => f.Number)) ordered.Fields.Add(f);
+        return new BigfileEntry("LevelData", levelPath, ordered.ToBytes());
+    }
+
+    // ---------- Cache des dépendances ----------
+
+    /// <summary>Ajoute (ou remplace) les dépendances directes des nouvelles ressources dans le cache du jeu.</summary>
+    public static void RegisterDependencies(Bigfile bf, IEnumerable<(string Name, string Type, IEnumerable<(string Name, string Type)> Deps)> assets)
+    {
+        int idx = bf.Entries.FindIndex(e => e.TypeName == CacheType && e.Name == CacheName);
+        if (idx < 0) return;
+        var cache = ProtoMessage.Parse(bf.Entries[idx].Payload);
+        var list = assets.ToList();
+        var keys = list.Select(a => (a.Name, a.Type)).ToHashSet();
+        foreach (var f in cache.Fields.ToList())
+        {
+            if (f.Number is not (1 or 2)) continue;
+            // Lecture rapide de la clé sans décoder tout le cache.
+            var key = f.AsMessage()?.GetMessage(1);
+            if (key == null) continue;
+            if (key.Get(1)?.String is { } n && key.Get(2)?.String is { } t && keys.Contains((n, t))) cache.Remove(f);
+        }
+        foreach (int field in new[] { 1, 2 })
+            foreach (var a in list)
+            {
+                var e = new ProtoMessage();
+                e.Insert(ProtoField.CreateMessage(1, Key(a.Name, a.Type)));
+                foreach (var d in a.Deps.Distinct()) e.Fields.Add(ProtoField.CreateMessage(2, Key(d.Name, d.Type)));
+                int at = cache.Fields.FindLastIndex(x => x.Number == field);
+                cache.Fields.Insert(at + 1, ProtoField.CreateMessage(field, e));
+            }
+        cache.Insert(ProtoField.CreateVarint(999999, 0)); // marque le message comme modifié
+        cache.Remove(cache.Get(999999)!);
+        bf.Entries[idx] = new BigfileEntry(CacheType, CacheName, cache.ToBytes());
+    }
+
+    private static ProtoMessage Key(string name, string type)
+    {
+        var k = new ProtoMessage();
+        k.Insert(ProtoField.CreateBytes(1, Encoding.UTF8.GetBytes(name)));
+        k.Insert(ProtoField.CreateBytes(2, Encoding.UTF8.GetBytes(type)));
+        return k;
+    }
+
+    /// <summary>Toutes les entrées d'une carte neuve (sprite, décor, niveau) et la mise à jour du cache.</summary>
+    public static List<BigfileEntry> Write(Bigfile bf, string id, string levelPath, NewMapSpec s)
+    {
+        var chars = bf.OfType("CharacterData").Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+        Validate(s, chars.Contains);
+        var entries = new List<BigfileEntry> { BuildSprite(bf, id, s), BuildDecor(bf, id, s), BuildLevel(bf, id, levelPath, s) };
+        foreach (var entry in entries)
+        {
+            int i = bf.Entries.FindIndex(e => e.TypeName == entry.TypeName && e.Name == entry.Name);
+            if (i >= 0) bf.Entries[i] = entry; else bf.Entries.Add(entry);
+        }
+        var characters = s.Stops.SelectMany(st => st.Enemies).Where(e => e.Count > 0).Select(e => (e.Character, "CharacterData"));
+        // Dépendances du modèle de départ (Init) et de la sortie : rien d'autre que le décor et les personnages.
+        RegisterDependencies(bf, new (string, string, IEnumerable<(string, string)>)[]
+        {
+            (SpritePath(id), "SpriteData", Tiles(s.WidthPx, s.HeightPx).Select(t => (TextureName(id, t.Index), "TextureProxy"))),
+            (DecorPath(id), "DecorData", new[] { (SpritePath(id), "SpriteData") }),
+            (levelPath, "LevelData", characters.Prepend((DecorPath(id), "DecorData"))),
+        });
+        return entries;
+    }
+}

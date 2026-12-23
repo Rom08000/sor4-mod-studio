@@ -1,31 +1,37 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using Microsoft.Win32;
 using Sor4.Core.Levels;
 using Sor4.Core.Story;
+using Sor4.Core.Textures;
 
 namespace Sor4.App.Pages;
 
 /// <summary>
-/// Niveaux : créer ses propres niveaux. Chaque étape reprend la carte d'un niveau du jeu ; on choisit les ennemis,
-/// leur nombre et le boss de fin. Les niveaux se jouent ensuite par l'histoire « Mes niveaux » (ou toute autre histoire).
+/// Niveaux : créer ses propres niveaux sur une carte entièrement neuve (image dessinée par le logiciel ou la sienne),
+/// avec, pour chaque étape, les ennemis (type et nombre), leur rythme d'arrivée et leur côté.
+/// Les niveaux se jouent ensuite par l'histoire « Mes niveaux » (ou toute autre histoire).
 /// </summary>
 public sealed class LevelsPage : UserControl, IRefreshable
 {
     public const string MyStoryName = "🛠️ Mes niveaux";
     private readonly StackPanel _root = new();
-    private List<LevelBase> _bases = new();
     private List<EnemyKind> _kinds = new();
     private CustomLevel? _edit;
     private bool _isNew;
     private StackPanel? _editor;
+    /// <summary>Image choisie par l'utilisateur pendant l'édition (déjà mise à la hauteur standard).</summary>
+    private RgbaImage? _pickedImage;
+    private RgbaImage? _previewImage;
 
     public LevelsPage() => Content = Ui.Scroll(_root);
 
     public void Refresh() => _ = BuildAsync();
-
-    private LevelBase? Base(string path) => _bases.FirstOrDefault(b => b.Path == path);
 
     private async Task BuildAsync()
     {
@@ -33,8 +39,8 @@ public sealed class LevelsPage : UserControl, IRefreshable
         _root.Children.Add(Ui.Title("Niveaux 🛠️"));
         var studio = Services.Studio;
         if (studio == null) { _root.Children.Add(Ui.Empty("🔍", "Choisissez d'abord le dossier du jeu dans l'Accueil.")); return; }
-        _root.Children.Add(Ui.Muted("Lecture des cartes et des ennemis… ⏳"));
-        try { (_bases, _kinds) = await Task.Run(studio.ReadLevelCatalog); }
+        _root.Children.Add(Ui.Muted("Lecture des ennemis du jeu… ⏳"));
+        try { (_, _kinds) = await Task.Run(studio.ReadLevelCatalog); }
         catch (Exception ex)
         {
             _root.Children.Clear();
@@ -48,34 +54,64 @@ public sealed class LevelsPage : UserControl, IRefreshable
             list.Children.Add(Ui.Empty("🗺️", "Aucun niveau créé pour l'instant. Cliquez sur « ➕ Créer un niveau » !"));
         foreach (var lv in studio.State.Levels)
         {
-            var t = Ui.Text($"🗺️ {lv.Name}  ·  {lv.Stages.Count} étape(s)  ·  ≈ {Estimate(lv)} ennemis" + (lv.Boss != null ? $"  ·  👑 {BossLabel(lv.Boss)}" : ""));
+            string info = lv.Map != null
+                ? $"🗺️ {lv.Name}  ·  carte neuve  ·  {lv.Map.Stops.Count} étape(s)  ·  {lv.Map.Stops.Sum(s => s.Total)} ennemis"
+                : $"🗺️ {lv.Name}  ·  ancien format (copie de cartes du jeu)";
+            var t = Ui.Text(info);
             t.VerticalAlignment = VerticalAlignment.Center; t.Width = 520; t.TextWrapping = TextWrapping.Wrap;
-            var edit = Ui.Button("✏️ Modifier", (_, _) => StartEdit(lv.Clone(), false));
-            AutomationProperties.SetName(edit, "Modifier " + lv.Name);
+            var row = Ui.Row(t);
+            if (lv.Map != null)
+            {
+                var edit = Ui.Button("✏️ Modifier", (_, _) => StartEdit(lv.Clone(), false));
+                AutomationProperties.SetName(edit, "Modifier " + lv.Name);
+                row.Children.Add(edit);
+            }
+            else
+            {
+                var del = Ui.Button("🗑️ Supprimer", async (_, _) => { _edit = lv.Clone(); await DeleteAsync(); });
+                AutomationProperties.SetName(del, "Supprimer " + lv.Name);
+                row.Children.Add(del);
+            }
             var play = Ui.Button("▶ Jouer", async (_, _) => await PlayAsync(lv.Id));
             AutomationProperties.SetName(play, "Jouer " + lv.Name);
-            list.Children.Add(Ui.Row(t, edit, play));
+            row.Children.Add(play);
+            list.Children.Add(row);
         }
         _root.Children.Add(Ui.Card(Ui.Stack(
             Ui.Sub("🗺️ Mes niveaux"),
-            Ui.Muted("Un niveau est une suite d'étapes. Chaque étape reprend la carte d'un niveau du jeu (décor, sol, caméra, vagues), " +
-                     "avec les ennemis et le nombre d'ennemis de votre choix, et un boss de fin. " +
+            Ui.Muted("Un niveau se joue sur une carte entièrement neuve : son image, son sol et ses étapes. " +
+                     "À chaque étape, la caméra s'arrête et les ennemis de votre choix arrivent ; quand ils sont tous battus, « GO » et on avance. " +
                      "« ▶ Jouer » prépare l'histoire « Mes niveaux » : dans le jeu, mode Histoire, chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…"),
             list,
-            Ui.Row(Ui.Button("➕ Créer un niveau", (_, _) => StartEdit(new CustomLevel
-            {
-                Name = NewName(),
-                Stages = { _bases.First().Path },
-            }, true), big: true))), Ui.Res("Orange")));
+            Ui.Row(Ui.Button("➕ Créer un niveau", (_, _) => StartEdit(NewLevel(), true), big: true))), Ui.Res("Orange")));
 
         _editor = new StackPanel();
         _root.Children.Add(_editor);
         if (_edit != null) DrawEditor();
     }
 
-    private static string BossLabel(string path) => LevelBuilder.Bosses.FirstOrDefault(b => b.Path == path).Label ?? path;
+    private IReadOnlyList<string> DefaultEnemies()
+    {
+        var wanted = new[] { "/chrsor4_l0_galsia", "/chrsor4_l0_donovan", "/chrsor4_l0_signal" };
+        var found = wanted.Select(w => _kinds.FirstOrDefault(k => k.Path.EndsWith(w, StringComparison.Ordinal))?.Path).OfType<string>().ToList();
+        if (found.Count == 0) found = _kinds.Take(3).Select(k => k.Path).ToList();
+        return found;
+    }
 
-    private int Estimate(CustomLevel lv) => lv.Stages.Sum(p => Base(p)?.Estimate(lv.EnemyFactor) ?? 0);
+    private CustomLevel NewLevel()
+    {
+        var spec = new NewMapSpec();
+        for (int i = 0; i < 3; i++)
+        {
+            var stop = new MapStop();
+            NewMapBuilder.ApplyPreset(stop, Math.Min(i, 2), DefaultEnemies());
+            spec.Stops.Add(stop);
+        }
+        spec.WidthPx = NewMapBuilder.WidthFor(spec.Stops.Count);
+        spec.HeightPx = MapImage.StandardHeight;
+        NewMapBuilder.Spread(spec);
+        return new CustomLevel { Name = NewName(), Map = spec };
+    }
 
     private string NewName()
     {
@@ -86,144 +122,362 @@ public sealed class LevelsPage : UserControl, IRefreshable
     private void StartEdit(CustomLevel lv, bool isNew)
     {
         _edit = lv; _isNew = isNew;
+        _pickedImage = null;
+        _previewImage = null;
+        if (!isNew && lv.Map?.Source == NewMapSpec.SourceImage)
+        {
+            string file = Services.Studio!.LevelImagePath(lv.Id);
+            if (File.Exists(file)) { try { _pickedImage = TextureCodec.DecodePng(File.ReadAllBytes(file)); } catch (InvalidDataException) { } }
+        }
         DrawEditor();
         _editor?.BringIntoView();
     }
 
-    private ComboBox BaseCombo(string name, string selected)
+    // ---------- Images ----------
+
+    /// <summary>Lit une image (PNG, JPG, BMP…) avec le décodeur de Windows.</summary>
+    private static RgbaImage ReadImage(string file)
     {
-        var combo = new ComboBox { Width = 460, Name = name };
-        foreach (var g in _bases.GroupBy(b => b.Path.Contains("lvl_bonus") ? "Niveaux bonus (rétro)" : "Cartes de l'Histoire"))
-        {
-            combo.Items.Add(new ComboBoxItem { Content = "— " + g.Key + " —", IsEnabled = false, FontWeight = FontWeights.Bold });
-            foreach (var b in g)
-                combo.Items.Add(new ComboBoxItem { Content = $"{b.Label}  ·  {b.Spawns + b.Placed} ennemis" + (b.HasBoss ? "  ·  👑 boss" : ""), Tag = b.Path });
-        }
-        combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (string?)x.Tag == selected);
-        return combo;
+        var bmp = new BitmapImage();
+        bmp.BeginInit();
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.UriSource = new Uri(file);
+        bmp.EndInit();
+        var conv = new FormatConvertedBitmap(bmp, PixelFormats.Bgra32, null, 0);
+        int w = conv.PixelWidth, h = conv.PixelHeight;
+        var px = new byte[w * h * 4];
+        conv.CopyPixels(px, w * 4, 0);
+        for (int i = 0; i < px.Length; i += 4) (px[i], px[i + 2]) = (px[i + 2], px[i]);
+        return new RgbaImage(w, h, px, premultiplied: false);
     }
+
+    private static BitmapSource ToBitmap(RgbaImage img, int maxWidth)
+    {
+        int step = Math.Max(1, (int)Math.Ceiling(img.Width / (double)maxWidth));
+        int w = img.Width / step, h = img.Height / step;
+        var px = new byte[w * h * 4];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int s = ((y * step) * img.Width + x * step) * 4, d = (y * w + x) * 4;
+                px[d] = img.Pixels[s + 2]; px[d + 1] = img.Pixels[s + 1]; px[d + 2] = img.Pixels[s]; px[d + 3] = 255;
+            }
+        var bmp = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, w * 4);
+        bmp.Freeze();
+        return bmp;
+    }
+
+    private RgbaImage CurrentImage(NewMapSpec spec)
+    {
+        if (spec.Source == NewMapSpec.SourceImage && _pickedImage != null) return _pickedImage;
+        if (_previewImage == null || _previewImage.Width != spec.WidthPx)
+            _previewImage = MapImage.Generate(spec.WidthPx, spec.HeightPx, spec.FloorBottomPx, spec.FloorTopPx);
+        return _previewImage;
+    }
+
+    // ---------- Éditeur ----------
 
     private void DrawEditor()
     {
-        if (_editor == null || _edit == null) return;
+        if (_editor == null || _edit?.Map == null) return;
         _editor.Children.Clear();
         var lv = _edit;
+        var spec = lv.Map;
         var panel = Ui.Stack(Ui.Sub(_isNew ? "✨ Nouveau niveau" : $"✏️ Modifier « {lv.Name} »"));
 
-        // Nom
         var name = new TextBox { Name = "NomNiveau", Text = lv.Name, Width = 320, FontSize = 15, Padding = new Thickness(6, 4, 6, 4) };
         name.TextChanged += (_, _) => lv.Name = name.Text.Trim();
         panel.Children.Add(Ui.Row(new TextBlock { Text = "Nom : ", FontSize = 15, VerticalAlignment = VerticalAlignment.Center }, name));
 
-        var estimate = Ui.Text("", 15, FontWeights.SemiBold, Ui.Res("Violet"));
-        void UpdateEstimate() => estimate.Text = $"👥 Environ {Estimate(lv)} ennemis au total (à l'origine : {lv.Stages.Sum(p => Base(p)?.Estimate(1) ?? 0)})";
-
-        // 1) Étapes et fonds de carte
-        var stages = Ui.Stack(Ui.Text("🗺️ Étapes et fonds de carte", 16, FontWeights.Bold),
-            Ui.Muted("Chaque étape reprend la carte d'un niveau du jeu, avec son décor, son sol praticable et ses vagues. Les étapes s'enchaînent dans l'ordre."));
-        for (int i = 0; i < lv.Stages.Count; i++)
-        {
-            int si = i;
-            var combo = BaseCombo($"Etape_{i + 1}", lv.Stages[i]);
-            AutomationProperties.SetName(combo, $"Fond de l'étape {i + 1}");
-            combo.SelectionChanged += (_, _) => { if ((combo.SelectedItem as ComboBoxItem)?.Tag is string p) { lv.Stages[si] = p; UpdateEstimate(); } };
-            var up = Ui.IconButton("\uE74A", $"Monter l'étape {i + 1}", (_, _) => { if (si > 0) { (lv.Stages[si - 1], lv.Stages[si]) = (lv.Stages[si], lv.Stages[si - 1]); DrawEditor(); } });
-            var del = Ui.IconButton("\uE74D", $"Retirer l'étape {i + 1}", (_, _) =>
-            {
-                if (lv.Stages.Count == 1) { MainWindow.ShowWarning("Un niveau garde au moins une étape."); return; }
-                lv.Stages.RemoveAt(si); DrawEditor();
-            });
-            stages.Children.Add(Ui.Row(new TextBlock { Text = $"Étape {i + 1}", Width = 64, VerticalAlignment = VerticalAlignment.Center, FontSize = 15 }, combo, up, del));
-        }
-        stages.Children.Add(Ui.Row(Ui.Button("➕ Ajouter une étape", (_, _) =>
-        {
-            if (lv.Stages.Count >= LevelBuilder.MaxStages) { MainWindow.ShowWarning($"Au plus {LevelBuilder.MaxStages} étapes."); return; }
-            int next = _bases.FindIndex(b => b.Path == lv.Stages[^1]) + 1;
-            lv.Stages.Add(_bases[Math.Min(next, _bases.Count - 1)].Path); DrawEditor();
-        })));
-        panel.Children.Add(Ui.Card(stages, Ui.Res("Orange")));
-
-        // 2) Ennemis
-        var original = new RadioButton { Content = "Comme à l'origine (les ennemis prévus sur chaque carte)", GroupName = "ennemis", IsChecked = lv.Enemies.Count == 0, FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
-        var chosen = new RadioButton { Content = "Mes ennemis : chaque type d'ennemi de la carte devient l'un de ceux cochés", GroupName = "ennemis", IsChecked = lv.Enemies.Count > 0, FontSize = 14, Margin = new Thickness(0, 2, 0, 6) };
-        AutomationProperties.SetName(original, "Ennemis d'origine");
-        AutomationProperties.SetName(chosen, "Mes ennemis");
-        var wrap = new StackPanel { Margin = new Thickness(6, 0, 0, 0) };
-        var boxes = new List<CheckBox>();
-        foreach (var g in _kinds.GroupBy(k => k.Group))
-        {
-            wrap.Children.Add(new TextBlock { Text = g.Key == "SOR4" ? "Ennemis de SOR4" : "Ennemis rétro (SOR1 à SOR3)", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 6, 0, 2) });
-            var line = new WrapPanel();
-            wrap.Children.Add(line);
-            foreach (var k in g)
-            {
-                var cb = new CheckBox { Content = k.Label, IsChecked = lv.Enemies.Contains(k.Path), Width = 170, Margin = new Thickness(0, 3, 0, 3), Tag = k.Path };
-                AutomationProperties.SetName(cb, "Ennemi " + k.Label);
-                cb.Checked += (_, _) => { if (!lv.Enemies.Contains(k.Path)) lv.Enemies.Add(k.Path); chosen.IsChecked = true; };
-                cb.Unchecked += (_, _) => lv.Enemies.Remove(k.Path);
-                line.Children.Add(cb);
-                boxes.Add(cb);
-            }
-        }
-        original.Checked += (_, _) =>
-        {
-            lv.Enemies.Clear();
-            foreach (var cb in boxes) cb.IsChecked = false;
-        };
-
-        var factor = new Slider { Minimum = LevelBuilder.MinFactor * 100, Maximum = LevelBuilder.MaxFactor * 100, TickFrequency = 25, IsSnapToTickEnabled = true, Value = Math.Round(lv.EnemyFactor * 100), Width = 420, HorizontalAlignment = HorizontalAlignment.Left };
-        AutomationProperties.SetName(factor, "Nombre d'ennemis");
-        var factorText = Ui.Text("", 15, FontWeights.SemiBold);
-        void UpdateFactor() { factorText.Text = $"Nombre d'ennemis : × {lv.EnemyFactor:0.##}"; UpdateEstimate(); }
-        factor.ValueChanged += (_, _) => { lv.EnemyFactor = factor.Value / 100.0; UpdateFactor(); };
-        UpdateFactor();
-
-        panel.Children.Add(Ui.Card(Ui.Stack(
-            Ui.Text("👊 Ennemis", 16, FontWeights.Bold),
-            original, chosen, wrap,
-            factorText, factor,
-            Ui.Muted("Les vagues gardent leur rythme : à × 2, chaque apparition d'ennemi est doublée ; à × 0,5, une sur deux est retirée (au moins un ennemi par vague). " +
-                     "Les ennemis déjà présents sur la carte au début ne changent pas de nombre."),
-            estimate), Ui.Res("Violet")));
-
-        // 3) Boss de fin
-        var boss = new ComboBox { Width = 420, Name = "BossFin", HorizontalAlignment = HorizontalAlignment.Left };
-        AutomationProperties.SetName(boss, "Boss de fin");
-        boss.Items.Add(new ComboBoxItem { Content = "Aucun changement (boss prévu sur la carte, s'il y en a un)", Tag = null });
-        foreach (var b in LevelBuilder.Bosses) boss.Items.Add(new ComboBoxItem { Content = "👑 " + b.Label, Tag = b.Path });
-        boss.SelectedItem = boss.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (string?)x.Tag == lv.Boss) ?? boss.Items[0];
-        boss.SelectionChanged += (_, _) => lv.Boss = (boss.SelectedItem as ComboBoxItem)?.Tag as string;
-        panel.Children.Add(Ui.Card(Ui.Stack(
-            Ui.Text("👑 Boss de fin", 16, FontWeights.Bold),
-            Ui.Muted("Sur la dernière étape : si sa carte a un boss, il est remplacé par celui-ci ; sinon, le boss arrive avec la dernière vague. " +
-                     "Les boss proposés sont leurs versions « Survie », faites pour combattre sur n'importe quelle carte."),
-            boss), Ui.Res("Orange")));
+        panel.Children.Add(Ui.Card(MapCard(spec), Ui.Res("Orange")));
+        panel.Children.Add(Ui.Card(StopsCard(spec), Ui.Res("Violet")));
 
         panel.Children.Add(Ui.Row(
             Ui.Button("💾 Enregistrer", async (_, _) => await SaveAsync(false), big: true),
             Ui.Button("▶ Enregistrer et jouer", async (_, _) => await SaveAsync(true), big: true),
             Ui.Button("✖ Fermer sans enregistrer", (_, _) => { _edit = null; _editor!.Children.Clear(); })));
         if (!_isNew) panel.Children.Add(Ui.Row(Ui.Button("🗑️ Supprimer ce niveau", async (_, _) => await DeleteAsync())));
-        panel.Children.Add(Ui.Muted("🧪 À l'essai : ennemis d'un autre chapitre, nombre d'ennemis et boss ajouté n'ont pas encore été essayés en jeu."));
+        panel.Children.Add(Ui.Muted("🧪 À l'essai : les cartes neuves n'ont pas encore été jouées. Une courte vidéo du début et d'une étape me dira ce qui tient en jeu."));
         _editor.Children.Add(Ui.Card(panel, Ui.Res("Violet")));
-        UpdateEstimate();
     }
+
+    private UIElement MapCard(NewMapSpec spec)
+    {
+        var card = Ui.Stack(Ui.Text("🖼️ La carte", 16, FontWeights.Bold),
+            Ui.Muted("Une seule grande image qui défile de gauche à droite. Le logiciel la met à 1 400 pixels de haut ; la bande du sol (en vert) est l'endroit où l'on marche."));
+
+        var drawn = new RadioButton { Content = "🎨 Carte dessinée par le logiciel (ville au coucher du soleil)", GroupName = "source", IsChecked = spec.Source != NewMapSpec.SourceImage, FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
+        var mine = new RadioButton { Content = "📁 Mon image (PNG ou JPG, en largeur : un long décor)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceImage, FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
+        var assemble = new RadioButton { Content = "🧱 Assembler des décors du jeu — prochaine version", GroupName = "source", IsEnabled = false, FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
+        var ai = new RadioButton { Content = "✨ Image créée sur votre PC à partir d'une description — prochaine version", GroupName = "source", IsEnabled = false, FontSize = 14, Margin = new Thickness(0, 2, 0, 6) };
+        AutomationProperties.SetName(drawn, "Carte dessinée");
+        AutomationProperties.SetName(mine, "Mon image");
+        var pick = Ui.Button("📂 Choisir une image…", (_, _) =>
+        {
+            var dlg = new OpenFileDialog { Title = "Choisir l'image de la carte", Filter = "Images (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp" };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                var img = MapImage.FitHeight(ReadImage(dlg.FileName));
+                _pickedImage = img;
+                spec.Source = NewMapSpec.SourceImage;
+                spec.WidthPx = img.Width; spec.HeightPx = img.Height;
+                DrawEditor();
+            }
+            catch (Exception ex) { MainWindow.ShowWarning("Image illisible 😕\n\n" + ex.Message); }
+        });
+        AutomationProperties.SetName(pick, "Choisir une image");
+        drawn.Checked += (_, _) =>
+        {
+            if (spec.Source == NewMapSpec.SourceDrawn) return;
+            spec.Source = NewMapSpec.SourceDrawn;
+            spec.WidthPx = NewMapBuilder.WidthFor(spec.Stops.Count); spec.HeightPx = MapImage.StandardHeight;
+            DrawEditor();
+        };
+        mine.Checked += (_, _) =>
+        {
+            if (spec.Source == NewMapSpec.SourceImage) return;
+            if (_pickedImage == null) { pick.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); if (_pickedImage == null) drawn.IsChecked = true; return; }
+            spec.Source = NewMapSpec.SourceImage; spec.WidthPx = _pickedImage.Width; spec.HeightPx = _pickedImage.Height;
+            DrawEditor();
+        };
+        card.Children.Add(drawn);
+        card.Children.Add(Ui.Row(mine, pick));
+        card.Children.Add(assemble);
+        card.Children.Add(ai);
+
+        // Aperçu : image réduite, bande du sol et zones de combat des étapes.
+        const int previewWidth = 900;
+        var img = CurrentImage(spec);
+        var bmp = ToBitmap(img, previewWidth);
+        double k = bmp.PixelWidth / (double)img.Width;
+        var canvas = new Canvas { Width = bmp.PixelWidth, Height = bmp.PixelHeight, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 4), ClipToBounds = true };
+        AutomationProperties.SetName(canvas, "Aperçu de la carte");
+        canvas.Children.Add(new Image { Source = bmp, Width = bmp.PixelWidth, Height = bmp.PixelHeight });
+        var floor = new Rectangle { Fill = new SolidColorBrush(Color.FromArgb(70, 60, 220, 120)), Stroke = new SolidColorBrush(Color.FromRgb(60, 220, 120)), StrokeThickness = 1.5, Width = bmp.PixelWidth };
+        canvas.Children.Add(floor);
+        void PlaceFloor()
+        {
+            floor.Height = Math.Max(1, (spec.FloorTopPx - spec.FloorBottomPx) * k);
+            Canvas.SetTop(floor, (spec.HeightPx - spec.FloorTopPx) * k);
+        }
+        PlaceFloor();
+        for (int i = 0; i < spec.Stops.Count; i++)
+        {
+            double left = (NewMapBuilder.StopX(spec, spec.Stops[i]) - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit * k;
+            double w = NewMapBuilder.ArenaWidth * NewMapBuilder.PxPerUnit * k;
+            var zone = new Border { Width = w, Height = bmp.PixelHeight, BorderBrush = new SolidColorBrush(Color.FromRgb(255, 200, 60)), BorderThickness = new Thickness(2, 0, 2, 0), Background = new SolidColorBrush(Color.FromArgb(30, 255, 200, 60)) };
+            zone.Child = new TextBlock { Text = $" ⚔️ {i + 1}", Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(4, 4, 0, 0) };
+            Canvas.SetLeft(zone, left);
+            canvas.Children.Add(zone);
+        }
+        var exit = new Border { Background = new SolidColorBrush(Color.FromArgb(200, 30, 160, 90)), CornerRadius = new CornerRadius(4), Padding = new Thickness(4, 1, 4, 1),
+            Child = new TextBlock { Text = "SORTIE ➜", Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 11 } };
+        Canvas.SetLeft(exit, bmp.PixelWidth - 70); Canvas.SetTop(exit, 4);
+        canvas.Children.Add(exit);
+        card.Children.Add(canvas);
+        card.Children.Add(Ui.Muted($"Taille : {spec.WidthPx:N0} × {spec.HeightPx:N0} pixels  ·  ⚔️ = zone de combat d'une étape  ·  SORTIE = fin du niveau"));
+
+        // Sol : deux curseurs.
+        Slider FloorSlider(string label, int value, int min, int max, Action<int> set, out TextBlock text)
+        {
+            var t = Ui.Text("", 14, FontWeights.SemiBold);
+            var sl = new Slider { Minimum = min, Maximum = max, Value = value, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, TickFrequency = 10, IsSnapToTickEnabled = true };
+            AutomationProperties.SetName(sl, label);
+            void Upd() => t.Text = $"{label} : {(int)sl.Value} pixels depuis le bas";
+            sl.ValueChanged += (_, _) => { set((int)sl.Value); Upd(); PlaceFloor(); };
+            Upd();
+            text = t;
+            return sl;
+        }
+        var bottom = FloorSlider("Bas du sol", spec.FloorBottomPx, 0, 400, v => spec.FloorBottomPx = Math.Min(v, spec.FloorTopPx - 150), out var bottomText);
+        var top = FloorSlider("Haut du sol", spec.FloorTopPx, 200, 900, v => spec.FloorTopPx = Math.Max(v, spec.FloorBottomPx + 150), out var topText);
+        card.Children.Add(bottomText); card.Children.Add(bottom);
+        card.Children.Add(topText); card.Children.Add(top);
+        return card;
+    }
+
+    private static readonly (SpawnRhythm Value, string Label)[] Rhythms =
+    {
+        (SpawnRhythm.Groups, "👥 Par groupes"),
+        (SpawnRhythm.Steady, "⏱️ Un par un"),
+        (SpawnRhythm.Together, "💥 Tous d'un coup"),
+    };
+
+    private static readonly (SpawnSide Value, string Label)[] Sides =
+    {
+        (SpawnSide.Both, "↔️ Des deux côtés"),
+        (SpawnSide.Left, "⬅️ Par la gauche"),
+        (SpawnSide.Right, "➡️ Par la droite"),
+    };
+
+    private ComboBox EnemyCombo(string selected, string name)
+    {
+        var combo = new ComboBox { Width = 230, Name = name };
+        void Group(string title) => combo.Items.Add(new ComboBoxItem { Content = "— " + title + " —", IsEnabled = false, FontWeight = FontWeights.Bold });
+        Group("Ennemis de SOR4");
+        foreach (var k in _kinds.Where(k => k.Group == "SOR4")) combo.Items.Add(new ComboBoxItem { Content = k.Label, Tag = k.Path });
+        Group("👑 Boss");
+        foreach (var b in LevelBuilder.Bosses) combo.Items.Add(new ComboBoxItem { Content = "👑 " + b.Label, Tag = b.Path });
+        Group("Ennemis rétro (SOR1 à SOR3)");
+        foreach (var k in _kinds.Where(k => k.Group != "SOR4")) combo.Items.Add(new ComboBoxItem { Content = k.Label, Tag = k.Path });
+        combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (string?)x.Tag == selected);
+        return combo;
+    }
+
+    private static UIElement Stepper(string name, int value, int min, int max, Action<int> set)
+    {
+        var text = new TextBlock { Text = value.ToString(), Width = 34, TextAlignment = TextAlignment.Center, FontSize = 15, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+        int v = value;
+        void Change(int d) { v = Math.Clamp(v + d, min, max); text.Text = v.ToString(); set(v); }
+        var minus = Ui.IconButton("\uE738", "Moins " + name, (_, _) => Change(-1));
+        var plus = Ui.IconButton("\uE710", "Plus " + name, (_, _) => Change(+1));
+        AutomationProperties.SetName(text, name);
+        return Ui.Row(minus, text, plus);
+    }
+
+    private UIElement StopsCard(NewMapSpec spec)
+    {
+        var card = Ui.Stack(Ui.Text("⚔️ Étapes et ennemis", 16, FontWeights.Bold),
+            Ui.Muted("Pour chaque étape : les ennemis (une ligne par type, avec leur nombre), comment ils arrivent et de quel côté. " +
+                     "Les boutons 🙂 😠 🔥 remplissent l'étape d'un coup, à retoucher ensuite."));
+        var totalText = Ui.Text("", 15, FontWeights.SemiBold, Ui.Res("Violet"));
+        void UpdTotal() => totalText.Text = $"👥 {spec.Stops.Sum(s => s.Total)} ennemis au total, sur {spec.Stops.Count} étape(s)";
+
+        for (int i = 0; i < spec.Stops.Count; i++)
+        {
+            int si = i;
+            var stop = spec.Stops[i];
+            var box = Ui.Stack();
+            var stopTotal = Ui.Text("", 14, FontWeights.SemiBold);
+            void UpdStop() { stopTotal.Text = $"  ·  {stop.Total} ennemi(s)   "; UpdTotal(); }
+
+            var head = Ui.Row(Ui.Text($"Étape {i + 1}", 16, FontWeights.Bold), stopTotal,
+                Ui.Button("🙂 Calme", (_, _) => { NewMapBuilder.ApplyPreset(stop, 0, DefaultEnemies()); DrawEditor(); }),
+                Ui.Button("😠 Normal", (_, _) => { NewMapBuilder.ApplyPreset(stop, 1, DefaultEnemies()); DrawEditor(); }),
+                Ui.Button("🔥 Intense", (_, _) => { NewMapBuilder.ApplyPreset(stop, 2, DefaultEnemies()); DrawEditor(); }),
+                Ui.IconButton("\uE8C8", $"Dupliquer l'étape {i + 1}", (_, _) =>
+                {
+                    if (spec.Stops.Count >= NewMapBuilder.MaxStops) { MainWindow.ShowWarning($"Au plus {NewMapBuilder.MaxStops} étapes."); return; }
+                    spec.Stops.Insert(si + 1, stop.Clone()); Resize(spec); DrawEditor();
+                }),
+                Ui.IconButton("\uE74D", $"Retirer l'étape {i + 1}", (_, _) =>
+                {
+                    if (spec.Stops.Count == 1) { MainWindow.ShowWarning("Un niveau garde au moins une étape."); return; }
+                    spec.Stops.RemoveAt(si); Resize(spec); DrawEditor();
+                }));
+            box.Children.Add(head);
+
+            for (int j = 0; j < stop.Enemies.Count; j++)
+            {
+                int ej = j;
+                var e = stop.Enemies[j];
+                var combo = EnemyCombo(e.Character, $"Etape{i + 1}_Ennemi{j + 1}");
+                AutomationProperties.SetName(combo, $"Étape {i + 1}, ennemi {j + 1}");
+                combo.SelectionChanged += (_, _) =>
+                {
+                    if ((combo.SelectedItem as ComboBoxItem)?.Tag is not string p) return;
+                    e.Character = p;
+                    // Un boss vient seul (avec son escorte sur d'autres lignes) : 1 par défaut.
+                    if (LevelBuilder.IsBoss(p) && e.Count > 1) { e.Count = 1; DrawEditor(); }
+                };
+                var del = Ui.IconButton("\uE711", $"Retirer l'ennemi {j + 1} de l'étape {i + 1}", (_, _) =>
+                {
+                    if (stop.Enemies.Count == 1) { MainWindow.ShowWarning("Une étape garde au moins un type d'ennemi."); return; }
+                    stop.Enemies.RemoveAt(ej); DrawEditor();
+                });
+                box.Children.Add(Ui.Row(new TextBlock { Text = "×", FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Width = 14 },
+                    Stepper($"Nombre étape {i + 1} ennemi {j + 1}", e.Count, 1, 30, v => { e.Count = v; UpdStop(); }), combo, del));
+            }
+            box.Children.Add(Ui.Row(Ui.Button("➕ Ajouter un type d'ennemi", (_, _) =>
+            {
+                stop.Enemies.Add(new StopEnemy { Character = DefaultEnemies()[stop.Enemies.Count % DefaultEnemies().Count], Count = 2 });
+                DrawEditor();
+            })));
+
+            // Rythme et côté.
+            var rhythm = new ComboBox { Width = 170 };
+            AutomationProperties.SetName(rhythm, $"Rythme de l'étape {i + 1}");
+            foreach (var r in Rhythms) rhythm.Items.Add(new ComboBoxItem { Content = r.Label, Tag = r.Value });
+            rhythm.SelectedItem = rhythm.Items.Cast<ComboBoxItem>().First(x => (SpawnRhythm)x.Tag == stop.Rhythm);
+            var detail = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            void DrawDetail()
+            {
+                detail.Children.Clear();
+                if (stop.Rhythm == SpawnRhythm.Groups)
+                {
+                    detail.Children.Add(new TextBlock { Text = "de", VerticalAlignment = VerticalAlignment.Center, FontSize = 14, Margin = new Thickness(6, 0, 0, 0) });
+                    detail.Children.Add(Stepper($"Taille des groupes étape {si + 1}", stop.GroupSize, 1, 10, v => stop.GroupSize = v));
+                    detail.Children.Add(new TextBlock { Text = "— le groupe suivant arrive quand il ne reste qu'un ennemi, après", VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
+                    detail.Children.Add(Stepper($"Pause étape {si + 1}", stop.DelaySeconds, 1, 15, v => stop.DelaySeconds = v));
+                    detail.Children.Add(new TextBlock { Text = "s", VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
+                }
+                else if (stop.Rhythm == SpawnRhythm.Steady)
+                {
+                    detail.Children.Add(new TextBlock { Text = "toutes les", VerticalAlignment = VerticalAlignment.Center, FontSize = 14, Margin = new Thickness(6, 0, 0, 0) });
+                    detail.Children.Add(Stepper($"Délai étape {si + 1}", stop.DelaySeconds, 1, 15, v => stop.DelaySeconds = v));
+                    detail.Children.Add(new TextBlock { Text = "secondes", VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
+                }
+            }
+            rhythm.SelectionChanged += (_, _) => { if ((rhythm.SelectedItem as ComboBoxItem)?.Tag is SpawnRhythm r) { stop.Rhythm = r; DrawDetail(); } };
+            DrawDetail();
+            var side = new ComboBox { Width = 170 };
+            AutomationProperties.SetName(side, $"Côté d'arrivée de l'étape {i + 1}");
+            foreach (var s in Sides) side.Items.Add(new ComboBoxItem { Content = s.Label, Tag = s.Value });
+            side.SelectedItem = side.Items.Cast<ComboBoxItem>().First(x => (SpawnSide)x.Tag == stop.Side);
+            side.SelectionChanged += (_, _) => { if ((side.SelectedItem as ComboBoxItem)?.Tag is SpawnSide s) stop.Side = s; };
+            box.Children.Add(Ui.Row(new TextBlock { Text = "Arrivée :", FontSize = 14, VerticalAlignment = VerticalAlignment.Center }, rhythm, detail));
+            box.Children.Add(Ui.Row(new TextBlock { Text = "Côté :", FontSize = 14, VerticalAlignment = VerticalAlignment.Center }, side));
+            UpdStop();
+            card.Children.Add(Ui.Card(box, i % 2 == 0 ? Ui.Res("Orange") : Ui.Res("Violet")));
+        }
+        card.Children.Add(Ui.Row(Ui.Button("➕ Ajouter une étape", (_, _) =>
+        {
+            if (spec.Stops.Count >= NewMapBuilder.MaxStops) { MainWindow.ShowWarning($"Au plus {NewMapBuilder.MaxStops} étapes."); return; }
+            var stop = new MapStop();
+            NewMapBuilder.ApplyPreset(stop, 1, DefaultEnemies());
+            spec.Stops.Add(stop); Resize(spec); DrawEditor();
+        })));
+        card.Children.Add(Ui.Muted("La difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine."));
+        card.Children.Add(totalText);
+        UpdTotal();
+        return card;
+    }
+
+    /// <summary>Après un ajout ou un retrait d'étape : la carte dessinée s'allonge ou raccourcit, les étapes restent régulièrement réparties.</summary>
+    private void Resize(NewMapSpec spec)
+    {
+        if (spec.Source == NewMapSpec.SourceDrawn) spec.WidthPx = NewMapBuilder.WidthFor(spec.Stops.Count);
+        NewMapBuilder.Spread(spec);
+    }
+
+    // ---------- Enregistrement ----------
 
     private async Task SaveAsync(bool play)
     {
         var studio = Services.Studio!;
         var lv = _edit!;
+        var spec = lv.Map!;
         if (string.IsNullOrWhiteSpace(lv.Name)) { MainWindow.ShowWarning("Donnez un nom au niveau."); return; }
         if (studio.State.Levels.Any(l => l.Name == lv.Name && l.Id != lv.Id)) { MainWindow.ShowWarning($"Un niveau s'appelle déjà « {lv.Name} »."); return; }
-        if (lv.Enemies.Count == 0 && lv.Stages.Count == 0) return;
-        int idx = studio.State.Levels.FindIndex(l => l.Id == lv.Id);
-        if (idx >= 0)
+        if (spec.Source == NewMapSpec.SourceImage && _pickedImage == null) { MainWindow.ShowWarning("Choisissez l'image de la carte, ou prenez la carte dessinée par le logiciel."); return; }
+        NewMapBuilder.Spread(spec);
+        var known = _kinds.Select(k => k.Path).Concat(LevelBuilder.Bosses.Select(b => b.Path)).ToHashSet();
+        try { NewMapBuilder.Validate(spec, known.Contains); }
+        catch (InvalidDataException ex) { MainWindow.ShowWarning(ex.Message); return; }
+
+        // L'image de la carte, rangée avec les données du logiciel (elle est ajoutée aux textures du jeu à l'application).
+        var image = CurrentImage(spec);
+        string file = studio.LevelImagePath(lv.Id);
+        bool ok = await MainWindow.Instance.RunBusy("Préparation de l'image de la carte…", _ => Task.Run(() =>
         {
-            // Une étape retirée disparaît aussi des histoires.
-            var removed = studio.State.Levels[idx].StagePaths().Except(lv.StagePaths()).ToHashSet();
-            foreach (var st in studio.State.Stories) foreach (var ch in st.Chapters) ch.RemoveAll(removed.Contains);
-            studio.State.Levels[idx] = lv.Clone();
-        }
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+            File.WriteAllBytes(file, TextureCodec.EncodePng(image));
+        }), "🖼️");
+        if (!ok) return;
+
+        int idx = studio.State.Levels.FindIndex(l => l.Id == lv.Id);
+        if (idx >= 0) studio.State.Levels[idx] = lv.Clone();
         else studio.State.Levels.Add(lv.Clone());
         SyncMyStory(studio);
         studio.SaveState();
@@ -277,6 +531,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
         studio.State.Stories.RemoveAll(s => s.Chapters.Count == 0);
         SyncMyStory(studio);
         studio.SaveState();
+        try { File.Delete(studio.LevelImagePath(lv.Id)); } catch (IOException) { }
         var active = studio.State.Settings.Story;
         if (active != null)
             await StoriesPage.UseStoryAsync(studio.State.Stories.FirstOrDefault(s => s.Name == active.Name));

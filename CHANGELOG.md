@@ -5,6 +5,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.23] - 2026-12-23
+
+### Modifié
+- **Niveaux** 🛠️ refaits : un niveau se joue désormais sur une **carte entièrement neuve**, sans rien reprendre d'un niveau du jeu (ni décor, ni ennemis).
+  - **La carte** : image dessinée par le logiciel (ville au coucher du soleil) ou votre propre image (PNG/JPG), mise à 1 400 px de haut. Aperçu avec le sol (réglable par deux curseurs), les zones de combat et la sortie.
+  - **Étapes** (1 à 12) : la caméra s'arrête, les ennemis arrivent, « GO » quand tous sont battus.
+  - **Ennemis par étape** : une ligne par type (nombre + ennemi, boss compris), arrivée par groupes de N / un par un toutes les N secondes / tous d'un coup, côté d'arrivée.
+  - Boutons **🙂 Calme / 😠 Normal / 🔥 Intense** pour remplir une étape d'un coup.
+  - L'image est découpée en carreaux de 1 024 px et ajoutée aux textures du jeu (table 08) à l'enregistrement, puis retirée quand le niveau est supprimé.
+
+### Notes
+- Les niveaux de la 0.1.22 restent jouables et supprimables, mais ne se modifient plus.
+- Aucune image du jeu n'est utilisée ni distribuée : la carte dessinée est produite par le logiciel. Rien n'a encore été essayé en jeu (🧪).
+
 ## [0.1.22] - 2026-12-23
 
 ### Ajouté

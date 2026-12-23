@@ -183,18 +183,28 @@ Pour changer d'histoire avant de jouer : Accueil, liste **📖 Histoire jouée**
 Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les niveaux entièrement nouveaux (nouvelles cartes, vagues d'ennemis) viendront plus tard.
 
 ## 6 quater. Créer un niveau 🛠️
-Ouvrez **Niveaux**, puis **➕ Créer un niveau**.
+Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des niveaux du jeu (ni décor, ni ennemis). Ouvrez **Niveaux**, puis **➕ Créer un niveau**. Un niveau de 3 étapes (calme, normal, intense) est proposé tout de suite : il se joue tel quel ou se retouche.
 
 1. **Nom** du niveau.
-2. **🗺️ Étapes et fonds de carte** : chaque étape reprend la carte d'un niveau du jeu, avec son décor, son sol et ses vagues (par exemple « 2-1 Le commissariat · 35 ennemis » ou « 1-3 Les rues · 👑 boss »). **➕ Ajouter une étape** (8 au plus), **↑** pour changer l'ordre, **🗑️** pour retirer.
-3. **👊 Ennemis** : « Comme à l'origine », ou cochez les ennemis voulus (SOR4 et rétro). Chaque type d'ennemi de la carte devient l'un de ceux cochés.
-4. **Nombre d'ennemis** : de × 0,5 à × 3. À × 2, chaque ennemi qui arrive en vague est doublé. Les ennemis déjà présents au début de la carte ne changent pas de nombre. L'estimation du total s'affiche en violet.
-5. **👑 Boss de fin** : sur la dernière étape, il remplace le boss de la carte ; si la carte n'en a pas, il arrive avec la dernière vague.
-6. **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.
+2. **🖼️ La carte** : une seule grande image qui défile de gauche à droite.
+   - **🎨 Carte dessinée par le logiciel** : une ville au coucher du soleil, qui s'allonge toute seule quand on ajoute des étapes.
+   - **📁 Mon image** : un PNG ou un JPG en largeur (un long décor). Le logiciel la met à 1 400 pixels de haut ; une image trop courte est répétée.
+   - « Assembler des décors du jeu » et « Image créée sur votre PC à partir d'une description » viendront dans une prochaine version.
+   - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol.
+3. **⚔️ Étapes et ennemis** : à chaque étape, la caméra s'arrête et les ennemis arrivent ; quand tous sont battus, « GO » s'affiche et on avance.
+   - **Une ligne par type d'ennemi** : le nombre (− / +) et l'ennemi (SOR4, 👑 boss, rétro). **➕ Ajouter un type d'ennemi** pour en mélanger plusieurs. Les types sont mélangés à l'arrivée.
+   - **Arrivée** : 👥 **Par groupes** de N (le groupe suivant arrive quand il ne reste qu'un ennemi, après une pause), ⏱️ **Un par un** toutes les N secondes, ou 💥 **Tous d'un coup**.
+   - **Côté** : des deux côtés, par la gauche ou par la droite.
+   - **🙂 Calme / 😠 Normal / 🔥 Intense** remplissent l'étape d'un coup (nombre, rythme, côté), à retoucher ensuite.
+   - Pour un boss de fin : sur la dernière étape, choisissez un 👑 boss (nombre 1), et ajoutez d'autres lignes pour son escorte.
+   - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
+4. **💾 Enregistrer** ou **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), l'image de la carte est ajoutée aux textures du jeu, puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.
 
-Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés.
+Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés (avec leur image, dans le dossier du logiciel, sous « niveaux »).
 
-À l'essai (🧪) : rien n'a encore été joué en jeu. Une cinématique de boss peut mal se passer quand le boss est remplacé. Les nouvelles cartes dessinées à partir de vos images viendront plus tard.
+Les niveaux créés avec la version 0.1.22 (copies de cartes du jeu) restent jouables et peuvent être supprimés, mais plus modifiés.
+
+À l'essai (🧪) : les cartes neuves n'ont pas encore été jouées en jeu. Les fichiers produits ont été vérifiés (étapes, ennemis, image découpée et relue), pas encore leur rendu ni le comportement de la caméra.
 
 ## 7. Les joueurs 👥
 Ouvrez **Joueurs** pour préparer une partie de 1 à 4 joueurs.
@@ -253,7 +263,7 @@ Dans le cadre **🤖 Bots**, en bas de la page :
 
 ## 10. Ce que la version 0.1.4 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
-- Dessiner de nouvelles cartes à partir de vos images, placer les ennemis un par un (pour l'instant : niveaux bâtis sur les cartes du jeu, page Niveaux).
+- Assembler une carte à partir de décors du jeu, ou la créer à partir d'une description ; ajouter des objets cassables et des pièges sur une carte neuve.
 - Combiner deux mods qui remplacent tous les deux le `bigfile`.
 - Ouvrir directement les liens « Mod Manager Download » de Nexus Mods.
 - Créer un personnage entièrement nouveau, avec son nom et ses coups (pour l'instant : nouvelle apparence d'une tenue).

@@ -49,7 +49,7 @@
 | 🔁 | **Reprise en Survie** | À chaque mort en Survie, le personnage revient sur place avec les étoiles choisies (jusqu'à 25), autant de fois que vous l'avez réglé. Aucun fichier modifié. |
 | 🗂️ | **Vos parties** | Copie de la sauvegarde du jeu en un clic, et retour à une copie. |
 | 🎨 | **Personnages** | Raccourcis propres à chaque personnage (Jupe, Bottes, Pelage, Gants…), ou clic sur une partie, puis une couleur, ombres gardées ; ou vos propres images. Aperçu avant/après. |
-| 🛠️ | **Niveaux** | Créez vos niveaux : étapes sur les cartes du jeu, ennemis au choix, nombre d'ennemis (× 0,5 à × 3) et boss de fin ; un clic pour les jouer en mode Histoire. |
+| 🛠️ | **Niveaux** | Créez vos niveaux sur une carte neuve (dessinée par le logiciel ou votre image) : à chaque étape, les ennemis ligne par ligne (type et nombre), leur arrivée (par groupes, un par un, d'un coup) et leur côté ; un clic pour les jouer en mode Histoire. |
 | 📖 | **Histoires** | Créez une seconde histoire (ou plusieurs) en enchaînant les niveaux du jeu chapitre par chapitre, et choisissez sur l'Accueil l'histoire jouée avant de lancer le jeu. |
 | 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |
 | 🤖 | **Bots « Rage Bots »** | Si le mod tiers Rage Bots est installé : choix des bots, de leur personnage, tenue, agressivité, niveau et comportement. |

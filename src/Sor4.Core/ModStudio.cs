@@ -216,10 +216,13 @@ public sealed class ModStudio
             Bigfile.ParseRaw(reread);
             sha = FileHash.Sha256(compressed);
         }
+        bool hadMaps = State.Settings.Levels.Any(l => l.Map != null);
         State.Settings = settings.Clone();
         State.SettingsEngineRevision = TweakEngineRevision;
         State.LastWritten[BigfileRel] = sha;
         SaveState();
+        // Images des cartes neuves : ajoutées aux textures du jeu (ou retirées s'il n'y en a plus).
+        if (hadMaps || settings.Levels.Any(l => l.Map != null)) RebuildTextures();
         return new ApplyResult(report, sha, new FileInfo(Game.BigfilePath).Length, basePath);
     }
 
@@ -386,12 +389,16 @@ public sealed class ModStudio
             .GroupBy(kv => "data/" + index.TablesOf(kv.Key)[0])
             .ToDictionary(g => g.Key, g => g.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList());
         var known = Backups.LoadManifest(Game).TextureOrigins.Select(o => o.TableRelativePath);
-        var tables = byTable.Keys.Concat(known).Distinct().OrderBy(t => t, StringComparer.Ordinal).ToList();
+        var levelTex = LevelTextures(report);
+        var tables = byTable.Keys.Concat(known).Concat(levelTex.Count > 0 ? new[] { NewTexturesTable } : Array.Empty<string>())
+            .Distinct().OrderBy(t => t, StringComparer.Ordinal).ToList();
         int total = Math.Max(1, wanted.Count), done = 0;
 
         foreach (var tableRel in tables)
         {
             byTable.TryGetValue(tableRel, out var list);
+            bool levelTable = tableRel == NewTexturesTable && levelTex.Count > 0;
+            if (levelTable) list ??= new();
             var origin = list != null
                 ? Backups.EnsureTextureOrigin(Game, tableRel, progress)
                 : Backups.GetTextureOrigin(Game, tableRel)!;
@@ -434,6 +441,17 @@ public sealed class ModStudio
                     table.Entries[i] = table.Entries[i] with { Offset = offset, Size = data.Length };
                     replaced++;
                 }
+                if (levelTable)
+                    foreach (var (name, data) in levelTex)
+                    {
+                        // Images des cartes neuves : de nouvelles entrées, ajoutées à la fin de la table.
+                        long offset = fs.Position;
+                        fs.Write(data, 0, data.Length);
+                        // Cette table est triée par nom : on garde l'ordre.
+                        var entryNew = new TextureEntry(name, offset, data.Length);
+                        int at = table.Entries.FindIndex(e => string.CompareOrdinal(e.Name, name) > 0);
+                        if (at < 0) table.Entries.Add(entryNew); else table.Entries.Insert(at, entryNew);
+                    }
                 fs.Flush(true);
             }
             // Les données sont écrites avant la table : en cas d'interruption, l'ancienne table reste valide.
@@ -446,6 +464,31 @@ public sealed class ModStudio
         LastTextureReport = report;
         return report;
     }
+
+    /// <summary>Table qui reçoit les images des cartes neuves (la plus petite du jeu, pour une sauvegarde rapide).</summary>
+    public const string NewTexturesTable = "data/texture_table08";
+
+    /// <summary>Image de fond d'une carte neuve, rangée avec les données du logiciel.</summary>
+    public string LevelImagePath(string levelId) => Path.Combine(Paths.Root, "niveaux", levelId, "fond.png");
+
+    private List<(string Name, byte[] Data)> LevelTextures(TextureInstallReport report)
+    {
+        var all = new List<(string, byte[])>();
+        foreach (var lv in State.Settings.Levels.Where(l => l.Map != null))
+        {
+            string file = LevelImagePath(lv.Id);
+            if (!File.Exists(file)) { report.Warnings.Add($"Niveau « {lv.Name} » : image de la carte introuvable ({file})."); continue; }
+            try { all.AddRange(Sor4.Core.Levels.NewMapBuilder.BuildTextures(lv.Id, TextureCodec.DecodePng(File.ReadAllBytes(file)))); }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
+            {
+                report.Warnings.Add($"Niveau « {lv.Name} » : image de la carte illisible ({ex.Message}).");
+            }
+        }
+        return all;
+    }
+
+    /// <summary>Vrai si des cartes neuves ont besoin de leurs images dans les textures du jeu.</summary>
+    public bool HasNewMaps => State.Levels.Any(l => l.Map != null);
 
     private string GamePath(string rel) => Path.Combine(new[] { Game.RootPath }.Concat(rel.Split('/')).ToArray());
 

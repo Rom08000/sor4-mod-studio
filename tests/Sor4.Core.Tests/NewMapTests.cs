@@ -1,0 +1,104 @@
+using Sor4.Core.Formats;
+using Sor4.Core.Levels;
+using Sor4.Core.Textures;
+
+namespace Sor4.Core.Tests;
+
+public class NewMapTests
+{
+    private const string Galsia = "characters/sor4_enemies/galsia/chrsor4_l0_galsia";
+    private const string Donovan = "characters/sor4_enemies/donovan/chrsor4_l0_donovan";
+    private const string LevelPath = "levels/mes_niveaux/essai/etape1";
+
+    private static NewMapSpec Spec() => new()
+    {
+        WidthPx = NewMapBuilder.WidthFor(2),
+        HeightPx = MapImage.StandardHeight,
+        Stops =
+        {
+            new MapStop { Position = 0, Rhythm = SpawnRhythm.Groups, GroupSize = 2, Enemies = { new() { Character = Galsia, Count = 4 }, new() { Character = Donovan, Count = 1 } } },
+            new MapStop { Position = 1, Rhythm = SpawnRhythm.Steady, DelaySeconds = 3, Side = SpawnSide.Left, Enemies = { new() { Character = Galsia, Count = 3 } } },
+        },
+    };
+
+    private static IEnumerable<ProtoMessage> Nodes(ProtoMessage group) => group.GetAll(6).Select(f => f.AsMessage()!);
+
+    private static List<ProtoMessage> Spawns(ProtoMessage section) =>
+        Nodes(section.GetMessage(13)!).Select(n => n.GetMessage(9)).OfType<ProtoMessage>()
+            .SelectMany(t => t.GetAll(1)).Select(k => k.AsMessage()!.GetMessage(2)!.GetMessage(44)).OfType<ProtoMessage>().ToList();
+
+    [Fact]
+    public void Order_mixes_types_and_counts_every_enemy()
+    {
+        var stop = new MapStop { Enemies = { new() { Character = "a", Count = 3 }, new() { Character = "b", Count = 1 } } };
+        Assert.Equal(new[] { "a", "b", "a", "a" }, NewMapBuilder.Order(stop));
+    }
+
+    [Fact]
+    public void Validate_refuses_a_map_too_short_for_its_stops()
+    {
+        var s = Spec();
+        s.WidthPx = NewMapBuilder.MinWidthPx;
+        s.Stops.Add(s.Stops[0].Clone());
+        NewMapBuilder.Spread(s);
+        Assert.Throws<InvalidDataException>(() => NewMapBuilder.Validate(s, _ => true));
+        s.WidthPx = NewMapBuilder.WidthFor(3);
+        NewMapBuilder.Validate(s, _ => true);
+    }
+
+    [Fact]
+    public void Image_is_cut_in_1024_tiles_and_fitted_to_standard_height()
+    {
+        var img = new RgbaImage(500, 200, new byte[500 * 200 * 4], premultiplied: false);
+        var fit = MapImage.FitHeight(img);
+        Assert.Equal(MapImage.StandardHeight, fit.Height);
+        Assert.Equal(NewMapBuilder.MinWidthPx, fit.Width); // trop courte : répétée jusqu'à la largeur minimale
+        var tex = NewMapBuilder.BuildTextures("essai", MapImage.Generate(2100, 1400, 30, 420));
+        Assert.Equal(3 * 2, tex.Count);
+        Assert.Equal("decors/mes_niveaux/essai/fond_5", tex[^1].Name);
+        Assert.All(tex, t => Assert.True(t.Data.Length > 0));
+    }
+
+    [SampleFact]
+    public void New_map_writes_sprite_decor_level_and_dependencies()
+    {
+        var bf = Samples.Vanilla();
+        int before = bf.Entries.Count;
+        var s = Spec();
+        var entries = NewMapBuilder.Write(bf, "essai", LevelPath, s);
+        Assert.Equal(before + 3, bf.Entries.Count);
+
+        var back = Bigfile.ParseRaw(bf.ToRaw());
+        var sprite = ProtoMessage.Parse(back.Find("SpriteData", NewMapBuilder.SpritePath("essai"))!.Payload);
+        Assert.Equal(NewMapBuilder.Tiles(s.WidthPx, s.HeightPx).Count, sprite.GetAll(2).Count());
+
+        var decor = ProtoMessage.Parse(back.Find("DecorData", NewMapBuilder.DecorPath("essai"))!.Payload);
+        Assert.Equal(new[] { "camera", "walkable", "DCR" }, decor.GetAll(8).Select(o => o.AsMessage()!.Get(1)!.String).ToArray());
+        string decorText = System.Text.Encoding.UTF8.GetString(back.Find("DecorData", NewMapBuilder.DecorPath("essai"))!.Payload);
+        Assert.Contains(NewMapBuilder.SpritePath("essai"), decorText);
+        Assert.DoesNotContain("stage_1/lvl_1/png", decorText); // rien de l'image du niveau modèle
+
+        var level = ProtoMessage.Parse(back.Find("LevelData", LevelPath)!.Payload);
+        Assert.Equal(NewMapBuilder.DecorPath("essai"), level.GetMessage(1)!.Get(1)!.String);
+        var sections = level.GetAll(101).Select(f => f.AsMessage()!).ToList();
+        Assert.Equal(new[] { "Init", "Etape1", "Etape2", "NextLevel" }, sections.Select(x => x.GetMessage(13)!.Get(1)!.String).ToArray());
+        Assert.Equal(5, Spawns(sections[1]).Count);
+        Assert.Equal(3, Spawns(sections[2]).Count);
+        // Ennemis : seulement ceux choisis (le modèle 1-1 en a d'autres).
+        var chars = LevelBuilder.CharacterRefs(level).Where(LevelBuilder.IsEnemy).Distinct().OrderBy(x => x).ToArray();
+        Assert.Equal(new[] { Donovan, Galsia }, chars);
+        // Étape 2 « par la gauche » : emplacement 1 seulement.
+        Assert.All(Spawns(sections[2]), sp => Assert.Equal(1, sp.GetAll(15).ToList().FindIndex(f => f.Varint == 1)));
+
+        var cache = ProtoMessage.Parse(back.Find(NewMapBuilder.CacheType, NewMapBuilder.CacheName)!.Payload);
+        var keys = cache.GetAll(1).Select(f => f.AsMessage()!.GetMessage(1)!.Get(1)!.String).ToHashSet();
+        Assert.Contains(LevelPath, keys);
+        Assert.Contains(NewMapBuilder.DecorPath("essai"), keys);
+
+        // Deuxième écriture : remplace, sans doublon.
+        NewMapBuilder.Write(bf, "essai", LevelPath, s);
+        Assert.Equal(before + 3, bf.Entries.Count);
+        var cache2 = ProtoMessage.Parse(bf.Find(NewMapBuilder.CacheType, NewMapBuilder.CacheName)!.Payload);
+        Assert.Equal(1, cache2.GetAll(1).Count(f => f.AsMessage()!.GetMessage(1)!.Get(1)!.String == LevelPath));
+    }
+}
