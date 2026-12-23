@@ -169,6 +169,18 @@ public class GenerationTests
     }
 
     [Fact]
+    public void Last_stop_reaches_the_map_end_when_a_boss_ends_the_level()
+    {
+        var spec = new NewMapSpec { WidthPx = 18400 };
+        for (int k = 0; k < 5; k++) spec.Stops.Add(new MapStop { Position = k / 4.0, Enemies = { new StopEnemy { Character = "characters/sor4_enemies/galsia/chrsor4galsia", Count = 2 } } });
+        double withExit = NewMapBuilder.StopX(spec, spec.Stops[^1]);
+        Assert.True(NewMapBuilder.Right(spec) - (withExit + NewMapBuilder.ArenaWidth) >= 20, "place libre pour le portail");
+        spec.Stops[^1].Enemies.Add(new StopEnemy { Character = LevelBuilder.Bosses[0].Path, Count = 1 });
+        double withBoss = NewMapBuilder.StopX(spec, spec.Stops[^1]);
+        Assert.InRange(NewMapBuilder.Right(spec) - (withBoss + NewMapBuilder.ArenaWidth), 0, 4);
+    }
+
+    [Fact]
     public void Design_prompt_lists_every_sor4_character_and_final_opponent()
     {
         var (_, prompt) = StoryGenerator.DesignPrompt(new StoryRequest { Levels = 6 });

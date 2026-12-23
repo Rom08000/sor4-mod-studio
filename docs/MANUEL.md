@@ -1,4 +1,4 @@
-# Manuel d'utilisation — SOR4 Mod Studio 0.1.43
+# Manuel d'utilisation — SOR4 Mod Studio 0.1.44
 
 *Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
 
@@ -401,7 +401,7 @@ L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss 
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 16. Ce que la version 0.1.43 ne fait pas encore
+## 16. Ce que la version 0.1.44 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
 - Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
 - Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).

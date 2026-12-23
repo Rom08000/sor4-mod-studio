@@ -389,7 +389,9 @@ public static class NewMapBuilder
     /// </summary>
     public static double StopX(NewMapSpec s, MapStop stop)
     {
-        double min = Left + 12.0, max = Right(s) - ArenaWidth - 24.0;
+        // Sans adversaire de fin, la place de la sortie (portail) reste libre à droite ; avec, la dernière étape
+        // va jusqu'au bout de la carte : sa mort termine le niveau, rien ne sert après.
+        double min = Left + 12.0, max = Right(s) - ArenaWidth - (FinalBossOf(s) != null ? 3.0 : 24.0);
         if (max < min) max = min;
         return min + Math.Clamp(stop.Position, 0, 1) * (max - min);
     }

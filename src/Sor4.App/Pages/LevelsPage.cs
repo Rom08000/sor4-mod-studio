@@ -623,14 +623,20 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                 combo.SelectionChanged += (_, _) =>
                 {
                     if ((combo.SelectedItem as ComboBoxItem)?.Tag is not string p) return;
+                    bool wasEnd = NewMapBuilder.FinalBossOf(spec) != null;
                     e.Character = p;
+                    if (spec.FinalBoss != null && NewMapBuilder.FinalBossOf(spec) == null) spec.FinalBoss = null;
                     // Un boss vient seul (avec son escorte sur d'autres lignes) : 1 par défaut.
                     if (LevelBuilder.IsBoss(p) && e.Count > 1) { e.Count = 1; DrawEditor(); }
+                    // Boss ajouté ou retiré de la dernière étape : la carte change (sortie ou fin à la mort du boss).
+                    else if (wasEnd != (NewMapBuilder.FinalBossOf(spec) != null)) DrawEditor();
                 };
                 var del = Ui.IconButton("\uE711", $"Retirer l'ennemi {j + 1} de l'étape {i + 1}", (_, _) =>
                 {
                     if (stop.Enemies.Count == 1) { MainWindow.ShowWarning("Une étape garde au moins un type d'ennemi."); return; }
-                    stop.Enemies.RemoveAt(ej); DrawEditor();
+                    stop.Enemies.RemoveAt(ej);
+                    if (spec.FinalBoss != null && NewMapBuilder.FinalBossOf(spec) == null) spec.FinalBoss = null;
+                    DrawEditor();
                 });
                 box.Children.Add(Ui.Row(new TextBlock { Text = "×", FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Width = 14 },
                     Stepper($"Nombre étape {i + 1} ennemi {j + 1}", e.Count, 1, 30, v => { e.Count = v; UpdStop(); }), combo, del));

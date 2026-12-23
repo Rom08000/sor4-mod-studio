@@ -5,6 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.44] - 2026-12-24
+
+### Corrigé
+- 🌀 **Aperçu de la carte** : mettre (ou retirer) un boss dans la dernière étape ne mettait pas l'aperçu à jour : il montrait encore « SORTIE » et la légende du portail alors que le niveau se termine à la mort du boss. L'aperçu est redessiné aussitôt.
+- 👑 **Plus de bout de carte inutile après le boss** : quand un boss termine le niveau, la dernière étape va jusqu'au bout de la carte (la place du portail n'est gardée que sans boss).
+
 ## [0.1.43] - 2026-12-24
 
 ### Ajouté
