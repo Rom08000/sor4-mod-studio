@@ -272,6 +272,18 @@ public sealed class ProtoMessage
         _structureChanged = true;
     }
 
+    /// <summary>
+    /// Place en tête (ordre conservé) les champs dont le numéro vérifie <paramref name="first"/>,
+    /// puis les autres par numéro croissant (ordre conservé pour les champs répétés).
+    /// </summary>
+    public void MoveToFront(Func<int, bool> first)
+    {
+        var order = Fields.Where(f => first(f.Number)).Concat(Fields.Where(f => !first(f.Number)).OrderBy(f => f.Number)).ToList();
+        if (order.SequenceEqual(Fields)) return;
+        Fields.Clear(); Fields.AddRange(order);
+        _structureChanged = true;
+    }
+
     public bool Remove(ProtoField field)
     {
         bool removed = Fields.Remove(field);

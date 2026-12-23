@@ -95,6 +95,19 @@ public class NewMapTests
         Assert.Contains(LevelPath, keys);
         Assert.Contains(NewMapBuilder.DecorPath("essai"), keys);
 
+        // Le jeu (protobuf-net) exige le champ de sous-type AVANT les champs communs, sinon il plante au démarrage.
+        void DecorFirst(ProtoMessage o)
+        {
+            Assert.DoesNotContain(o.Fields[0].Number, new[] { 1, 2, 3, 4, 5 });
+            foreach (var c in o.GetAll(5)) DecorFirst(c.AsMessage()!);
+        }
+        foreach (var o in decor.GetAll(8)) DecorFirst(o.AsMessage()!);
+        foreach (var sec in sections)
+        {
+            Assert.Equal(13, sec.Fields[0].Number);
+            foreach (var n in Nodes(sec.GetMessage(13)!)) Assert.DoesNotContain(n.Fields[0].Number, new[] { 1, 2, 20 });
+        }
+
         // Deuxième écriture : remplace, sans doublon.
         NewMapBuilder.Write(bf, "essai", LevelPath, s);
         Assert.Equal(before + 3, bf.Entries.Count);

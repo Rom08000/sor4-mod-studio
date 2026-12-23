@@ -207,6 +207,30 @@ public static class NewMapBuilder
         return m;
     }
 
+    // Le jeu lit ses objets avec protobuf-net : le champ qui désigne le type précis d'un objet (sous-type)
+    // doit venir AVANT les champs communs, sinon le jeu plante au démarrage
+    // (« No parameterless constructor found for DecorObject »). Insert() trie par numéro : on remet donc
+    // les sous-types en tête avant d'écrire.
+    private static readonly HashSet<int> DecorObjectBase = new() { 1, 2, 3, 4, 5 };
+    private static readonly HashSet<int> LevelObjectBase = new() { 1, 2, 20 };
+
+    private static void DecorSubtypesFirst(ProtoMessage obj)
+    {
+        obj.MoveToFront(n => !DecorObjectBase.Contains(n));
+        foreach (var c in obj.GetAll(5)) if (c.AsMessage() is { } child) DecorSubtypesFirst(child);
+    }
+
+    private static void LevelSubtypesFirst(ProtoMessage level)
+    {
+        foreach (var sec in level.GetAll(101).Select(f => f.AsMessage()).OfType<ProtoMessage>())
+        {
+            sec.MoveToFront(n => !LevelObjectBase.Contains(n));
+            if (sec.GetMessage(13) is { } group)
+                foreach (var node in group.GetAll(6).Select(f => f.AsMessage()).OfType<ProtoMessage>())
+                    node.MoveToFront(n => !LevelObjectBase.Contains(n));
+        }
+    }
+
     private static void SetMessage(ProtoMessage parent, int number, ProtoMessage value)
     {
         foreach (var f in parent.GetAll(number).ToList()) parent.Remove(f);
@@ -310,6 +334,7 @@ public static class NewMapBuilder
         int at = m.Fields.FindIndex(f => f.Number > 8);
         var objs = new[] { camera, walk, dcr }.Select(o => ProtoField.CreateMessage(8, o)).ToList();
         if (at < 0) m.Fields.AddRange(objs); else m.Fields.InsertRange(at, objs);
+        foreach (var o in new[] { camera, walk, dcr }) DecorSubtypesFirst(o);
         return new BigfileEntry("DecorData", DecorPath(id), m.ToBytes());
     }
 
@@ -523,6 +548,7 @@ public static class NewMapBuilder
         foreach (var sec in sections) m.Fields.Add(ProtoField.CreateMessage(101, sec));
         var ordered = new ProtoMessage();
         foreach (var f in m.Fields.OrderBy(f => f.Number)) ordered.Fields.Add(f);
+        LevelSubtypesFirst(ordered);
         return new BigfileEntry("LevelData", levelPath, ordered.ToBytes());
     }
 

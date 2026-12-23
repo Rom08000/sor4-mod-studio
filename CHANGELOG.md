@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.24] - 2026-12-23
+
+### Corrigé
+- **Niveaux sur carte neuve** : le jeu plantait au démarrage (« No parameterless constructor found for DecorObject ») dès qu'une carte neuve était installée. Dans les objets du décor et du niveau, le champ qui indique le type précis de l'objet était écrit après les champs communs ; le jeu exige qu'il vienne en premier. L'ordre est maintenant celui des fichiers du jeu, et un test le vérifie.
+
 ## [0.1.23] - 2026-12-23
 
 ### Modifié
