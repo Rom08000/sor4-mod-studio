@@ -1,4 +1,4 @@
-# Manuel d'utilisation — SOR4 Mod Studio 0.1.42
+# Manuel d'utilisation — SOR4 Mod Studio 0.1.43
 
 *Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
 
@@ -240,6 +240,7 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **Côté** : des deux côtés, par la gauche ou par la droite.
    - **Objets** : de 0 à 8 objets cassables par étape (tonneau, caisse, poubelle, vase, tonneau explosif…), qui contiennent au choix : 🎲 vie et argent, 🎁 de tout (vie, armes, étoile), 🔪 armes variées, 🍎 pommes, 🍗 poulets, 🍗✨ poulets dorés, ⭐ étoiles, 💰 argent, 🎯 un objet précis (une trentaine d'armes et de bonus du jeu : katana, épée de feu, grenade, sabre laser…) ou rien. L'aperçu les montre à leur place.
    - **🙂 Calme / 😠 Normal / 🔥 Intense** remplissent l'étape d'un coup (nombre, rythme, côté, objets), à retoucher ensuite.
+   - **🎲 Aléatoire** remplit l'étape au hasard (ennemis et nombre, arrivée, côté, objets cassables et leur contenu), selon sa place dans le niveau : peu d'ennemis faibles au début, davantage et plus forts à la fin. **🎲 Tout le niveau au hasard** (au-dessus des étapes) tire toutes les étapes d'un coup, de plus en plus dures, avec un adversaire de fin (boss ou ennemi coriace) dans la dernière : sa mort termine le niveau. Recliquez pour un autre tirage.
    - Pour un boss de fin : sur la dernière étape, choisissez un 👑 boss (nombre 1), et ajoutez d'autres lignes pour son escorte.
    - **🔗 Étapes de relais** : si la carte est longue, le logiciel ajoute tout seul des étapes entre les vôtres (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'environ un écran sans combattre. Un message violet l'annonce au-dessus des étapes.
    - **Butin** : « vie et argent » et « de tout » sont tirés au sort comme dans le jeu (surtout pommes et argent, poulets plus rares), jamais deux fois le même objet de suite.
@@ -400,7 +401,7 @@ L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss 
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 16. Ce que la version 0.1.42 ne fait pas encore
+## 16. Ce que la version 0.1.43 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
 - Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
 - Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).

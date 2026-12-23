@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.43] - 2026-12-24
+
+### Ajouté
+- 🎲 **Étapes au hasard** (page Niveaux, « Étapes et ennemis ») : bouton **🎲 Aléatoire** sur chaque étape (ennemis, nombre, arrivée, côté, objets cassables et contenu, selon la place de l'étape) et **🎲 Tout le niveau au hasard** (de plus en plus dur, adversaire de fin dans la dernière étape).
+
 ## [0.1.42] - 2026-12-23
 
 ### Corrigé

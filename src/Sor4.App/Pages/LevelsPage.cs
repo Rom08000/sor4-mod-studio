@@ -572,7 +572,13 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
     {
         var card = Ui.Stack(Ui.Text("⚔️ Étapes et ennemis", 14, FontWeights.Bold),
             Ui.Muted("Pour chaque étape : les ennemis (une ligne par type, avec leur nombre), comment ils arrivent et de quel côté. " +
-                     "Les boutons 🙂 😠 🔥 remplissent l'étape d'un coup, à retoucher ensuite."));
+                     "Les boutons 🙂 😠 🔥 remplissent l'étape d'un coup, 🎲 la remplit au hasard (ennemis, arrivée, objets) ; tout reste à retoucher ensuite."));
+        card.Children.Add(Ui.Row(Ui.Button("🎲 Tout le niveau au hasard", (_, _) =>
+        {
+            StoryGenerator.RandomizeLevel(spec, _kinds, new Random());
+            DrawEditor();
+            MainWindow.Instance.SetStatus("🎲 Étapes tirées au hasard, de plus en plus dures, avec un adversaire de fin dans la dernière étape. Recliquez pour un autre tirage.");
+        }), Ui.Muted("de plus en plus dur d'une étape à l'autre, avec un boss ou un ennemi coriace à la fin")));
         int relays = NewMapBuilder.StopsNeeded(spec) - spec.Stops.Count;
         if (relays > 0)
             card.Children.Add(Ui.Text($"🔗 Carte longue : le logiciel ajoutera {relays} étape(s) de relais entre vos étapes (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'un écran sans combattre.", 13, FontWeights.SemiBold, Ui.Res("Violet")));
@@ -591,6 +597,11 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                 Ui.Button("🙂 Calme", (_, _) => { NewMapBuilder.ApplyPreset(stop, 0, DefaultEnemies()); DrawEditor(); }),
                 Ui.Button("😠 Normal", (_, _) => { NewMapBuilder.ApplyPreset(stop, 1, DefaultEnemies()); DrawEditor(); }),
                 Ui.Button("🔥 Intense", (_, _) => { NewMapBuilder.ApplyPreset(stop, 2, DefaultEnemies()); DrawEditor(); }),
+                Ui.Button("🎲 Aléatoire", (_, _) =>
+                {
+                    StoryGenerator.RandomizeStop(stop, spec.Stops.Count == 1 ? 0.5 : si / (double)(spec.Stops.Count - 1), _kinds, new Random());
+                    DrawEditor();
+                }),
                 Ui.IconButton("\uE8C8", $"Dupliquer l'étape {i + 1}", (_, _) =>
                 {
                     if (spec.Stops.Count >= NewMapBuilder.MaxStops) { MainWindow.ShowWarning($"Au plus {NewMapBuilder.MaxStops} étapes."); return; }

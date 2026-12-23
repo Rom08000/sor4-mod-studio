@@ -139,6 +139,36 @@ public class GenerationTests
     }
 
     [Fact]
+    public void Random_level_goes_crescendo_and_ends_with_a_final_opponent()
+    {
+        var kinds = Kinds();
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            var spec = new NewMapSpec();
+            for (int k = 0; k < 6; k++) spec.Stops.Add(new MapStop());
+            StoryGenerator.RandomizeLevel(spec, kinds, new Random(seed));
+            foreach (var st in spec.Stops)
+            {
+                Assert.InRange(st.Total, 2, 31);
+                Assert.InRange(st.Crates, 0, NewMapBuilder.MaxCrates);
+                Assert.Contains(NewMapBuilder.CrateKinds, c => c.Path == st.CrateKind);
+                Assert.All(st.Enemies, e => Assert.True(e.Count >= 1));
+            }
+            // Début : familles faibles seulement ; fin : l'adversaire de fin, seul de son espèce.
+            Assert.All(spec.Stops[0].Enemies, e => Assert.True(StoryGenerator.FamilyRank(e.Character) <= 1.5, e.Character));
+            Assert.Equal(spec.FinalBoss, NewMapBuilder.FinalBossOf(spec));
+            Assert.Single(spec.Stops[^1].Enemies, e => e.Character == spec.FinalBoss);
+            Assert.DoesNotContain(spec.Stops.Take(5).SelectMany(st => st.Enemies), e => e.Character == spec.FinalBoss);
+            Assert.True(spec.Stops[^1].Total > spec.Stops[0].Total, $"{spec.Stops[0].Total} → {spec.Stops[^1].Total}");
+        }
+        // Une étape seule : un boss déjà présent est gardé.
+        var one = new MapStop { Enemies = { new StopEnemy { Character = LevelBuilder.Bosses[0].Path, Count = 1 } } };
+        StoryGenerator.RandomizeStop(one, 1, kinds, new Random(3));
+        Assert.Contains(one.Enemies, e => e.Character == LevelBuilder.Bosses[0].Path);
+        Assert.True(one.Enemies.Count >= 2);
+    }
+
+    [Fact]
     public void Design_prompt_lists_every_sor4_character_and_final_opponent()
     {
         var (_, prompt) = StoryGenerator.DesignPrompt(new StoryRequest { Levels = 6 });

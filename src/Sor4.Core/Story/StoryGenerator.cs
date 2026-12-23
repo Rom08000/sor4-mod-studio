@@ -114,6 +114,72 @@ public static class StoryGenerator
         return near[rnd.Next(near.Count)].Path;
     }
 
+    /// <summary>
+    /// Remplit une étape au hasard : ennemis, nombre, rythme, côté et objets cassables. <paramref name="q"/> (0 à 1) est
+    /// la place de l'étape dans le niveau : au début des familles faibles et peu d'ennemis, à la fin des plus forts.
+    /// Un boss déjà présent dans l'étape (adversaire de fin) est gardé.
+    /// </summary>
+    public static void RandomizeStop(MapStop stop, double q, IReadOnlyList<EnemyKind> kinds, Random rnd)
+    {
+        q = Math.Clamp(q, 0, 1);
+        var pool = kinds.Where(k => k.Group == "SOR4" && !LevelBuilder.IsBoss(k.Path)).Select(k => k.Path).ToList();
+        if (pool.Count == 0) pool = kinds.Where(k => !LevelBuilder.IsBoss(k.Path)).Select(k => k.Path).ToList();
+        if (pool.Count == 0) return;
+        double maxRank = 1.5 + q * 7;
+        int maxVariant = (int)Math.Round(1 + q * 6);
+        var ok = pool.Where(p => FamilyRank(p) <= maxRank && Variant(p) <= maxVariant).ToList();
+        if (ok.Count < 3) ok = pool.OrderBy(p => FamilyRank(p) + Variant(p) * 0.3).Take(Math.Min(pool.Count, 6)).ToList();
+        int types = Math.Min(ok.Count, 1 + rnd.Next(2) + (q >= 0.4 ? 1 : 0) + (q >= 0.8 && rnd.Next(2) == 0 ? 1 : 0));
+        var picked = ok.OrderBy(_ => rnd.Next()).Take(types).OrderBy(p => FamilyRank(p) + Variant(p) * 0.3).ToList();
+        int total = Math.Clamp((int)Math.Round(3 + q * 8) + rnd.Next(-1, 3), 2, 30);
+        var bosses = stop.Enemies.Where(e => LevelBuilder.IsBoss(e.Character) || Bosses().Contains(e.Character)).ToList();
+        var list = new List<StopEnemy>();
+        // Comme dans le jeu : surtout les plus faibles, quelques forts.
+        double[] w = picked.Select((_, i) => 1.0 / (i + 1)).ToArray();
+        int left = total;
+        for (int i = 0; i < picked.Count; i++)
+        {
+            int c = i == picked.Count - 1 ? left : Math.Max(1, (int)Math.Round(total * w[i] / w.Sum()));
+            c = Math.Max(1, Math.Min(c, left - (picked.Count - 1 - i)));
+            left -= c;
+            list.Add(new StopEnemy { Character = picked[i], Count = c });
+        }
+        stop.Enemies = list.Concat(bosses).ToList();
+        stop.Rhythm = rnd.Next(5) switch { 0 => SpawnRhythm.Steady, 1 when q > 0.5 => SpawnRhythm.Together, _ => SpawnRhythm.Groups };
+        stop.GroupSize = Math.Clamp(2 + rnd.Next(2) + (int)Math.Round(q * 3), 2, 6);
+        stop.DelaySeconds = stop.Rhythm == SpawnRhythm.Steady ? 2 + rnd.Next(3) : 1 + rnd.Next(q > 0.6 ? 2 : 3);
+        stop.Side = q < 0.15 || rnd.Next(4) == 0 ? (rnd.Next(3) == 0 ? SpawnSide.Left : SpawnSide.Right) : SpawnSide.Both;
+        stop.Crates = rnd.Next(0, 4) + (q >= 0.9 ? 1 : 0);
+        stop.CrateKind = NewMapBuilder.CrateKinds[rnd.Next(NewMapBuilder.CrateKinds.Length)].Path;
+        var loots = new[] { CrateLoot.Mix, CrateLoot.Mix, CrateLoot.Apple, CrateLoot.Chicken, CrateLoot.Money, CrateLoot.Weapons, CrateLoot.Everything, CrateLoot.Specific };
+        stop.Loot = loots[rnd.Next(loots.Length)];
+        if (stop.Loot == CrateLoot.Specific) stop.LootItem = NewMapBuilder.LootItems[rnd.Next(NewMapBuilder.LootItems.Length)].Path;
+        static HashSet<string> Bosses() => LevelBuilder.Bosses.Select(b => b.Path).ToHashSet();
+    }
+
+    /// <summary>
+    /// Tout le niveau au hasard, de plus en plus dur d'une étape à l'autre, avec un adversaire de fin (boss ou ennemi
+    /// coriace) dans la dernière étape : sa mort termine le niveau.
+    /// </summary>
+    public static void RandomizeLevel(NewMapSpec spec, IReadOnlyList<EnemyKind> kinds, Random rnd)
+    {
+        int n = spec.Stops.Count;
+        for (int i = 0; i < n; i++)
+        {
+            spec.Stops[i].Enemies.RemoveAll(e => e.Character == spec.FinalBoss);
+            RandomizeStop(spec.Stops[i], n == 1 ? 1 : i / (double)(n - 1), kinds, rnd);
+        }
+        if (n == 0) return;
+        var available = kinds.Select(k => k.Path).ToHashSet();
+        var finals = FinalOpponents.Where(f => available.Contains(f.Path)).ToList();
+        if (finals.Count == 0) { spec.FinalBoss = null; return; }
+        string final = PickFinal(rnd.NextDouble() * 0.7, 1, null, new HashSet<string>(), rnd);
+        if (!available.Contains(final)) final = finals[rnd.Next(finals.Count)].Path;
+        spec.Stops[^1].Enemies.RemoveAll(e => LevelBuilder.IsBoss(e.Character) || LevelBuilder.Bosses.Any(b => b.Path == e.Character));
+        spec.Stops[^1].Enemies.Add(new StopEnemy { Character = final, Count = 1 });
+        spec.FinalBoss = final;
+    }
+
     /// <summary>Décors proposés quand aucune IA ne conçoit l'histoire (dans l'esprit des niveaux du jeu).</summary>
     public static readonly (string Name, string Scene, string Crate)[] Scenes =
     {
