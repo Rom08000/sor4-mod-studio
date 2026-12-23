@@ -72,14 +72,25 @@ public static class LevelBuilder
         ("characters/sor4_enemies/msy/chrsor4msysurvival", "Ms. Y"),
         ("characters/sor4_enemies/bigben/chrsor4bigbenboss", "Big Ben"),
         ("characters/sor4_enemies/koobo/chrsor4koobo", "Koobo (robot)"),
+        ("characters/sor4_enemies/diva/chrsor4kalaas_survival", "Kalaas"),
+        ("characters/sor4_enemies/diva/chrsor4mariah_survival", "Mariah"),
+        ("characters/sor4_enemies/doppelgangers/chrsor4axel_boss", "Axel (double)"),
+        ("characters/sor4_enemies/doppelgangers/chrsor4blaze_boss", "Blaze (double)"),
+        ("characters/sor4_enemies/doppelgangers/chrsor4adam_boss", "Adam (double)"),
+        ("characters/sor4_enemies/doppelgangers/chrsor4floyd_boss", "Floyd (double)"),
+        ("characters/sor4_enemies/doppelgangers/chrsor4cherry_boss", "Cherry (double)"),
     };
 
     /// <summary>Boss d'origine des niveaux du jeu (toutes leurs versions de mise en scène).</summary>
-    private static readonly string[] BossFolders = { "/diva/", "/commisser/", "/nora/", "/estel/", "/barbon/", "/shiva/", "/max/", "/kwashi/", "/mry/", "/msy/" };
+    private static readonly string[] BossFolders = { "/diva/", "/commisser/", "/nora/", "/estel/", "/barbon/", "/shiva/", "/max/", "/kwashi/", "/mry/", "/msy/", "/doppelgangers/" };
+    /// <summary>Hommes de main rangés dans le dossier d'un boss, mais ennemis ordinaires (Tania, Electra, Stiletto, Queen, Wayne, Vulture, adjoint, lieutenant).</summary>
+    private static readonly string[] Henchmen = { "chrsor4_l4_tania", "chrsor4electra", "chrsor4stiletto", "chrsor4queen", "chrsor4wayne", "chrsor4vulture", "chrsor4deputy", "chrsor4lieutenant" };
+    public static bool IsHenchman(string path) => Henchmen.Any(h => path.EndsWith("/" + h, StringComparison.Ordinal));
     private static readonly string[] NotEnemyMarks = { "survival", "_ally", "challenge", "cursed", "turret", "lowstruggle", "reinforcement", "clone", "lesslife", "_bt_boss", "_7", "lvl7", "masox" };
 
     public static bool IsBoss(string path) =>
-        path.StartsWith("characters/sor4_enemies/", StringComparison.Ordinal) && (BossFolders.Any(path.Contains) || path.EndsWith("bigbenboss", StringComparison.Ordinal));
+        path.StartsWith("characters/sor4_enemies/", StringComparison.Ordinal) && !IsHenchman(path)
+        && (BossFolders.Any(path.Contains) || path.EndsWith("bigbenboss", StringComparison.Ordinal));
     public static bool IsEnemy(string path) => path.Contains("_enemies/", StringComparison.Ordinal) && !IsBoss(path);
 
     private static bool IsLevelName(string n) =>
@@ -122,7 +133,7 @@ public static class LevelBuilder
         {
             "signal y" => "Signal jaune", "signal g" => "Signal vert", "signal r" => "Signal rouge", "signal d" => "Signal noir",
             "bt" => "B.T.", "elitegold" => "Élite or", "elitegoldhalberd" => "Élite or (hallebarde)", "elitedark2" => "Élite sombre",
-            "elitelight" => "Élite clair", "eliteshadow" => "Élite ombre", "elite" => "Élite", _ => n,
+            "elitelight" => "Élite clair", "eliteshadow" => "Élite ombre", "elite" => "Élite", "deputy" => "Adjoint", "lieutenant" => "Lieutenant", _ => n,
         };
         n = char.ToUpperInvariant(n[0]) + n[1..];
         return game == "4" ? n : $"{n} (SOR{game})";

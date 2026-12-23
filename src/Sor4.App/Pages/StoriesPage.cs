@@ -264,7 +264,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
         return Ui.Card(Ui.Stack(
             Ui.Sub("🪄 Générer automatiquement une nouvelle histoire"),
             Ui.Muted("Le logiciel crée de zéro des cartes neuves, une par niveau, de plus en plus dures : d'abord des Galsia et des Donovan, puis la police, Diamond, Raven, Gold, les karatékas, Big Ben et l'Élite, " +
-                     "des groupes plus gros qui arrivent des deux côtés, un mini-boss au milieu des niveaux avancés et un boss du jeu à la fin de chaque niveau. Tonneaux, poubelles et caisses cachent pommes, poulets, argent, armes ou étoiles."),
+                     "des groupes plus gros qui arrivent des deux côtés, un mini-boss au milieu des niveaux avancés et, à la fin de chaque niveau, un adversaire coriace ou un boss de plus en plus redoutable : sa mort termine le niveau. Tonneaux, poubelles et caisses cachent pommes, poulets, argent, armes ou étoiles."),
             Ui.Text("📝 Nom", 13, FontWeights.SemiBold), name,
             countLabel, count,
             Ui.Text("🎚️ Difficulté", 13, FontWeights.SemiBold), diff,

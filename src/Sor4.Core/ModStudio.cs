@@ -93,7 +93,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 20; // 20 = cartes neuves : étapes de relais, butin tiré au hasard ; Survie personnalisée (0.1.35)
+    public const int TweakEngineRevision = 21; // 21 = fin de niveau à la mort de l'adversaire de fin, sans portail (0.1.41) ; 20 = cartes neuves : étapes de relais, butin tiré au hasard ; Survie personnalisée (0.1.35)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>

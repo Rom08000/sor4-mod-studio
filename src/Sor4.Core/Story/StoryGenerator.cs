@@ -27,6 +27,9 @@ public sealed class LevelIdea
     /// <summary>Description du décor, en anglais, pour l'IA d'images.</summary>
     public string Scene { get; set; } = "";
     public List<string> Families { get; set; } = new();
+    /// <summary>Personnages précis demandés par l'IA (chemins du jeu), gardés s'ils ne sont pas trop forts pour le niveau.</summary>
+    public List<string> Characters { get; set; } = new();
+    /// <summary>Adversaire de fin demandé (boss ou ennemi coriace), gardé s'il convient à la place du niveau dans l'histoire.</summary>
     public string? Boss { get; set; }
 }
 
@@ -45,7 +48,71 @@ public static class StoryGenerator
         ("cop", 2, "Police"), ("sugar", 3, "Sugar"), ("diamond", 3.5, "Diamond"), ("raven", 4.5, "Raven"),
         ("gold", 5, "Gold"), ("victoria", 5.5, "Victoria"), ("karate", 6, "Karaté"), ("bigben", 6.5, "Big Ben"),
         ("koobo", 8, "Koobo"), ("elite", 8.5, "Élite"),
+        // Hommes de main des boss (dossier du boss dans le jeu) : rang selon leur arrivée dans l'histoire d'origine.
+        ("commisser", 2.5, "Police du Commissaire"), ("nora", 3.5, "Dominatrices de Nora"), ("diva", 4, "Garde de Diva"), ("barbon", 5, "Videurs de Barbon"),
     };
+
+    /// <summary>Les 71 ennemis SOR4 du jeu et leur vie (données du jeu), du plus faible au plus fort dans chaque famille.</summary>
+    public static readonly (string Path, int Life)[] Members = new (string, int)[]
+    {
+        ("commisser/chrsor4lieutenant", 200), ("commisser/chrsor4deputy", 220), ("diva/chrsor4_l4_tania", 240),
+        ("nora/chrsor4electra", 160), ("nora/chrsor4stiletto", 160), ("nora/chrsor4queen", 220), ("barbon/chrsor4vulture", 200), ("barbon/chrsor4wayne", 200),
+        ("bigben/chrsor4bigben_l2_anry", 134), ("bigben/chrsor4bigben_l0_bigben", 134), ("bigben/chrsor4bigben_l3_bongo", 134), ("bigben/chrsor4bigben_l4_heart", 180),
+        ("cop/chrsor4cop_l0_cop", 54), ("cop/chrsor4cop_l6_grab", 60), ("cop/chrsor4cop_l8_badgrab", 80), ("cop/chrsor4cop_l3_chief", 140),
+        ("cop/chrsor4cop_l8_rookie", 200), ("diamond/chrsor4_l0_diamond", 44), ("diamond/chrsor4_l1_ruby", 62), ("diamond/chrsor4_l4_pyrop", 80),
+        ("diamond/chrsor4_l2_garnet", 100), ("diamond/chrsor4_l5_saphyr", 110), ("donovan/chrsor4_l0_donovan", 50), ("donovan/chrsor4_l1_altet", 80),
+        ("donovan/chrsor4_l2_gudden", 94), ("donovan/chrsor4_l3_z", 114), ("dylan/chrsor4_l0_dylan", 44), ("dylan/chrsor4_l3_kevin", 60),
+        ("dylan/chrsor4_l4_francis", 72), ("dylan/chrsor4_l5_brandon", 128), ("elite/chrsor4_l5_eliteshadow", 46), ("elite/chrsor4_l0_elite", 60),
+        ("elite/chrsor4_l6_elitelight", 80), ("elite/chrsor4_l3_elitegoldhalberd", 80), ("elite/chrsor4_l4_elitedark2", 80), ("elite/chrsor4_l3_elitegold", 100),
+        ("galsia/chrsor4_l0_galsia", 30), ("galsia/chrsor4_l0_galsiamaso", 30), ("galsia/chrsor4_l0_joseph", 30), ("galsia/chrsor4_l3_bt", 54),
+        ("galsia/chrsor4_l4_brash", 70), ("galsia/chrsor4_l6_garam", 74), ("galsia/chrsor4_l7_jonathan", 100), ("gold/chrsor4_l0_gold", 54),
+        ("gold/chrsor4_l3_bronze", 100), ("gold/chrsor4_l1_silver", 100), ("gold/chrsor4_l2_tin", 100), ("karate/chrsor4karate_l0_masa", 100),
+        ("karate/chrsor4karate_l6_tetsu", 140), ("karate/chrsor4karate_l7_tiger", 140), ("karate/chrsor4karate_l3_goro", 150), ("koobo/chrsor4fuubo", 200),
+        ("koobo/chrsor4zeebo", 200), ("koobo/chrsor4baabo", 260), ("koobo/chrsor4koobo", 420), ("raven/chrsor4raven_l0_raven", 60),
+        ("raven/chrsor4raven_l1_condor", 80), ("raven/chrsor4raven_l4_pheasant", 120), ("raven/chrsor4raven_l2_sparrow", 140), ("signal/chrsor4_l0_signal_y", 60),
+        ("signal/chrsor4_l1_signal_g", 74), ("signal/chrsor4_l3_signal_r", 100), ("signal/chrsor4_l4_signal_d", 110), ("sugar/chrsor4sugar_l0_sugar", 64),
+        ("sugar/chrsor4sugar_l1_honey", 108), ("sugar/chrsor4sugar_l3_georgia", 160), ("sugar/chrsor4sugar_l2_janet", 230), ("victoria/chrsor4victoria_l3_steffie", 60),
+        ("victoria/chrsor4victoria_l1_victoria", 60), ("victoria/chrsor4victoria_l4_anne", 90), ("victoria/chrsor4victoria_l2_toxyne", 90)
+    }.Select(m => ("characters/sor4_enemies/" + m.Item1, m.Item2)).ToArray();
+
+    /// <summary>
+    /// Adversaires de fin possibles, du plus facile au plus dur : des ennemis coriaces du jeu (vie 130 à 260)
+    /// puis les boss dans l'ordre de l'histoire d'origine. Force = vie pour les ennemis, place dans l'histoire pour les boss.
+    /// </summary>
+    public static readonly (string Path, string Label, int Strength)[] FinalOpponents = BuildFinals();
+
+    private static (string, string, int)[] BuildFinals()
+    {
+        string[] tough = { "karate/chrsor4karate_l6_tetsu", "karate/chrsor4karate_l7_tiger", "cop/chrsor4cop_l3_chief", "raven/chrsor4raven_l2_sparrow",
+            "karate/chrsor4karate_l3_goro", "sugar/chrsor4sugar_l3_georgia", "bigben/chrsor4bigben_l4_heart", "cop/chrsor4cop_l8_rookie",
+            "koobo/chrsor4fuubo", "koobo/chrsor4zeebo", "sugar/chrsor4sugar_l2_janet", "koobo/chrsor4baabo",
+            "nora/chrsor4queen", "commisser/chrsor4deputy", "diva/chrsor4_l4_tania", "barbon/chrsor4wayne" };
+        var list = tough.Select(t => "characters/sor4_enemies/" + t)
+            .Select(p => (p, LevelBuilder.EnemyLabel(p), Members.First(m => m.Path == p).Life)).ToList();
+        // Boss (versions Survie, 400 à 650 de vie) : force selon leur place dans l'histoire d'origine.
+        int[] bossStrength = { 290, 330, 370, 410, 450, 490, 530, 570, 610, 650, 170, 420, 510, 510, 550, 550, 550, 560, 560 };
+        for (int i = 0; i < LevelBuilder.Bosses.Length; i++) list.Add((LevelBuilder.Bosses[i].Path, LevelBuilder.Bosses[i].Label, bossStrength[i]));
+        return list.OrderBy(f => f.Item3).ToArray();
+    }
+
+    /// <summary>Force visée pour l'adversaire de fin, selon la place du niveau (0 à 1) et la difficulté.</summary>
+    public static int FinalTarget(double progress, int difficulty) => (int)Math.Round(140 + progress * 510 + (Math.Clamp(difficulty, 0, 3) - 1) * 40);
+
+    /// <summary>
+    /// Adversaire de fin d'un niveau : celui demandé s'il convient (ni trop fort ni beaucoup trop faible), sinon un
+    /// adversaire proche de la force visée ; jamais deux fois le même dans une histoire.
+    /// </summary>
+    public static string PickFinal(double progress, int difficulty, string? wanted, ISet<string> used, Random rnd)
+    {
+        int target = FinalTarget(progress, difficulty);
+        var w = FinalOpponents.FirstOrDefault(f => f.Path == wanted);
+        if (w.Path != null && !used.Contains(w.Path) && w.Strength <= target + 80 && w.Strength >= target - 160) return w.Path;
+        var free = FinalOpponents.Where(f => !used.Contains(f.Path)).ToList();
+        if (free.Count == 0) free = FinalOpponents.ToList();
+        int best = free.Min(f => Math.Abs(f.Strength - target));
+        var near = free.Where(f => Math.Abs(f.Strength - target) <= best + 45).ToList();
+        return near[rnd.Next(near.Count)].Path;
+    }
 
     /// <summary>Décors proposés quand aucune IA ne conçoit l'histoire (dans l'esprit des niveaux du jeu).</summary>
     public static readonly (string Name, string Scene, string Crate)[] Scenes =
@@ -90,6 +157,9 @@ public static class StoryGenerator
     /// <summary>Force d'un ennemi dans sa famille : le chiffre « _lN_ » du jeu (0 = le plus courant).</summary>
     public static int Variant(string path)
     {
+        // Hommes de main des boss : force d'après leur vie (160 à 240), comme les variantes « _l4_ » à « _l6_ ».
+        foreach (var (h, v) in new[] { ("electra", 4), ("stiletto", 4), ("lieutenant", 5), ("deputy", 5), ("wayne", 5), ("vulture", 5), ("queen", 6), ("tania", 6) })
+            if (path.EndsWith(h, StringComparison.Ordinal)) return v;
         var m = Regex.Match(path, @"_l(\d+)_");
         return m.Success ? int.Parse(m.Groups[1].Value) : path.EndsWith("koobo", StringComparison.Ordinal) ? 3 : 1;
     }
@@ -117,15 +187,19 @@ public static class StoryGenerator
     /// <summary>Consigne donnée à l'IA de conception : un objet JSON, des familles choisies dans la liste.</summary>
     public static (string System, string Prompt) DesignPrompt(StoryRequest r)
     {
-        string fams = string.Join(", ", Families.Select(f => $"{f.Family} (rang {f.Rank.ToString(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))})"));
-        string bosses = string.Join(", ", LevelBuilder.Bosses.Select(b => $"\"{b.Label}\""));
+        var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+        string fams = string.Join(" ; ", Families.OrderBy(f => f.Rank).Select(f => $"{f.Family} (rang {f.Rank.ToString(fr)}) : " +
+            string.Join(", ", Members.Where(m => Family(m.Path) == f.Family).OrderBy(m => m.Life).Select(m => $"{LevelBuilder.EnemyLabel(m.Path)} {m.Life}"))));
+        string bosses = string.Join(", ", FinalOpponents.Select(b => $"\"{b.Label}\""));
         string system = "Tu conçois les niveaux d'une campagne de fan pour Streets of Rage 4. Réponds par un seul objet JSON, sans commentaire.";
         string prompt =
             $"Crée une histoire de {r.Levels} niveaux, de plus en plus difficiles (difficulté : {new[] { "facile", "normale", "difficile", "mania" }[Math.Clamp(r.Difficulty, 0, 3)]}). " +
             "Pour chaque niveau, donne : \"name\" (court, en français, comme un titre de niveau du jeu), \"scene\" (une phrase en français qui décrit le décor de fond : " +
             "un lieu urbain comme dans le jeu d'origine, sans personnage), \"families\" (2 ou 3 familles d'ennemis prises UNIQUEMENT dans cette liste, les plus fortes arrivant plus tard : " +
-            fams + "), \"boss\" (un parmi : " + bosses + "). " +
-            "Format: {\"title\": \"...\", \"levels\": [{\"name\": \"...\", \"scene\": \"...\", \"families\": [\"galsia\", \"donovan\"], \"boss\": \"Diva\"}]}";
+            fams + "), \"characters\" (facultatif : quelques personnages précis de ces familles, à leur nom ; le nombre après chaque nom est sa vie dans le jeu, " +
+            "garde les plus forts pour les derniers niveaux), \"boss\" (l'adversaire de fin, dont la mort termine le niveau : un boss ou un ennemi coriace, " +
+            "du plus facile au plus dur dans cette liste, à choisir de plus en plus dur au fil de l'histoire et jamais deux fois : " + bosses + "). " +
+            "Format: {\"title\": \"...\", \"levels\": [{\"name\": \"...\", \"scene\": \"...\", \"families\": [\"galsia\", \"donovan\"], \"characters\": [\"Galsia\"], \"boss\": \"Goro\"}]}";
         return (system, prompt);
     }
 
@@ -152,8 +226,12 @@ public static class StoryGenerator
                     if (e.TryGetProperty("families", out var f) && f.ValueKind == JsonValueKind.Array)
                         idea.Families = f.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!.Trim().ToLowerInvariant())
                             .Where(x => Families.Any(k => k.Family == x)).Distinct().Take(3).ToList();
+                    if (e.TryGetProperty("characters", out var ch) && ch.ValueKind == JsonValueKind.Array)
+                        idea.Characters = ch.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String)
+                            .Select(x => Members.FirstOrDefault(m => string.Equals(LevelBuilder.EnemyLabel(m.Path), x.GetString()?.Trim(), StringComparison.OrdinalIgnoreCase)).Path)
+                            .OfType<string>().Distinct().Take(6).ToList();
                     if (e.TryGetProperty("boss", out var b) && b.ValueKind == JsonValueKind.String)
-                        idea.Boss = LevelBuilder.Bosses.FirstOrDefault(k => string.Equals(k.Label, b.GetString()?.Trim(), StringComparison.OrdinalIgnoreCase)).Path;
+                        idea.Boss = FinalOpponents.FirstOrDefault(k => string.Equals(k.Label, b.GetString()?.Trim(), StringComparison.OrdinalIgnoreCase)).Path;
                     ideas.Add(idea);
                 }
         }
@@ -206,6 +284,14 @@ public static class StoryGenerator
                 if (ok.Count == 0) ok = m.Take(1).ToList();
                 cast.AddRange(ok.OrderBy(_ => rnd.Next()).Take(p < 0.4 ? 2 : 3));
             }
+            // Personnages demandés par l'IA : gardés s'ils ne sont pas trop forts pour ce niveau, sinon remplacés
+            // par le plus fort autorisé de leur famille (le crescendo reste garanti par le logiciel).
+            foreach (var c in idea.Characters)
+            {
+                var m = Members(Family(c));
+                if (m.Count == 0) continue;
+                cast.Add(m.Contains(c) && Variant(c) <= maxVariant ? c : m.Where(x => Variant(x) <= maxVariant).DefaultIfEmpty(m[0]).Last());
+            }
             if (r.Retro && p >= 0.5) cast.AddRange(pool.Where(e => e.Group != "SOR4").OrderBy(_ => rnd.Next()).Take(1).Select(e => e.Path));
             cast = cast.Distinct().ToList();
             if (cast.Count == 0) cast.Add(pool[0].Path);
@@ -216,6 +302,15 @@ public static class StoryGenerator
             int baseStops = new[] { 4, 5, 6 }[Math.Clamp(r.Volume, 0, 2)];
             int stops = Math.Clamp(baseStops + (int)Math.Round(p * 2), NewMapBuilder.MinStops, 8);
             var spec = new NewMapSpec { Source = NewMapSpec.SourceDrawn, Seed = rnd.Next(1, int.MaxValue), Prompt = idea.Scene };
+            // Adversaire de fin (sa mort termine le niveau) ; jamais aussi parmi les ennemis ordinaires du niveau.
+            string final = PickFinal(p, r.Difficulty, idea.Boss, usedBosses, rnd);
+            usedBosses.Add(final);
+            spec.FinalBoss = final;
+            cast.Remove(final);
+            weak.Remove(final);
+            strong.Remove(final);
+            if (weak.Count == 0) weak.Add(strong.Count > 0 ? strong[0] : pool.Select(e => e.Path).First(x => x != final));
+            if (strong.Count == 0) strong.Add(weak[^1]);
             string crate = Scenes.FirstOrDefault(s => s.Scene == idea.Scene).Crate ?? NewMapBuilder.CrateKinds[rnd.Next(NewMapBuilder.CrateKinds.Length - 1)].Path;
 
             for (int s = 0; s < stops; s++)
@@ -253,15 +348,13 @@ public static class StoryGenerator
                 // Mini-boss au milieu des niveaux avancés (comme les Big Ben ou Raven isolés du jeu).
                 if (p >= 0.35 && s == stops / 2 && stops >= 5)
                 {
-                    var mini = pool.Where(e => Family(e.Path) is "bigben" or "raven" or "elite" or "karate" && Variant(e.Path) <= maxVariant + 1)
+                    var mini = pool.Where(e => Family(e.Path) is "bigben" or "raven" or "elite" or "karate" && Variant(e.Path) <= maxVariant + 1 && e.Path != final)
                         .OrderBy(_ => rnd.Next()).Select(e => e.Path).FirstOrDefault();
                     if (mini != null) stop.Enemies.Add(new StopEnemy { Character = mini, Count = 1 });
                 }
                 if (s == stops - 1)
                 {
-                    string boss = idea.Boss is { } b && !usedBosses.Contains(b) ? b : PickBoss(p, usedBosses, rnd);
-                    usedBosses.Add(boss);
-                    stop.Enemies.Add(new StopEnemy { Character = boss, Count = 1 });
+                    stop.Enemies.Add(new StopEnemy { Character = final, Count = 1 });
                 }
                 spec.Stops.Add(stop);
             }
@@ -277,18 +370,6 @@ public static class StoryGenerator
             levels.Add(new CustomLevel { Name = unique, Map = spec });
         }
         return levels;
-    }
-
-    /// <summary>Boss de fin : ceux du début de l'histoire d'origine au début, les derniers à la fin ; jamais deux fois le même.</summary>
-    public static string PickBoss(double progress, ISet<string> used, Random rnd)
-    {
-        var list = LevelBuilder.Bosses.Where(b => !b.Path.EndsWith("koobo", StringComparison.Ordinal)).Select(b => b.Path).ToList();
-        int target = (int)Math.Round(progress * (list.Count - 1));
-        var free = list.Select((b, i) => (b, i)).Where(x => !used.Contains(x.b)).ToList();
-        if (free.Count == 0) return list[Math.Clamp(target, 0, list.Count - 1)];
-        int best = free.Min(x => Math.Abs(x.i - target));
-        var near = free.Where(x => Math.Abs(x.i - target) <= best + 1).ToList();
-        return near[rnd.Next(near.Count)].b;
     }
 
     /// <summary>Chapitres de l'histoire : un niveau par chapitre (une carte neuve termine toujours son chapitre).</summary>

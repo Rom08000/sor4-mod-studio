@@ -1,4 +1,4 @@
-# Manuel d'utilisation — SOR4 Mod Studio 0.1.40
+# Manuel d'utilisation — SOR4 Mod Studio 0.1.41
 
 *Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
 
@@ -233,7 +233,7 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **📁 Mon image** : un PNG ou un JPG en largeur (un long décor). Le logiciel la met à 1 400 pixels de haut ; une image trop courte est répétée.
    - **✨ Image créée par l'IA** : décrivez le lieu en quelques mots (en anglais de préférence, sans personnage), puis **✨ Créer l'image**. Le style des décors de SOR4 et le sol en bas sont ajoutés tout seuls ; plusieurs images sont mises bout à bout. Il faut avoir réglé une IA d'images (🚀 Configuration initiale, étape 4). Ajustez ensuite la bande verte du sol si besoin. La section repliable **📝 Demande envoyée à l'IA** montre le style ajouté à votre description (voir 12.3).
    - « Assembler des décors du jeu » viendra dans une prochaine version.
-   - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol. Dans le jeu, la sortie est marquée par le **portail du mode Survie** 🌀, juste après la zone de combat de la dernière étape : il suffit de marcher dessus pour finir le niveau.
+   - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol. Dans le jeu, la sortie est marquée par le **portail du mode Survie** 🌀, juste après la zone de combat de la dernière étape : il suffit de marcher dessus pour finir le niveau. **Si la dernière étape contient un boss**, il n'y a ni sortie ni portail : comme dans le jeu, sa barre de vie s'affiche en bas et **sa mort termine le niveau** (« Stage clear »).
 3. **⚔️ Étapes et ennemis** : à chaque étape, la caméra s'arrête et les ennemis arrivent ; quand tous sont battus, « GO » s'affiche et on avance.
    - **Une ligne par type d'ennemi** : le nombre (− / +) et l'ennemi (SOR4, 👑 boss, rétro). **➕ Ajouter un type d'ennemi** pour en mélanger plusieurs. Les types sont mélangés à l'arrivée.
    - **Arrivée** : 👥 **Par groupes** de N (le groupe suivant arrive quand il ne reste qu'un ennemi, après une pause), ⏱️ **Un par un** toutes les N secondes, ou 💥 **Tous d'un coup**.
@@ -298,7 +298,7 @@ Page **📖 Histoires**, onglet **✨ Créer automatiquement** (l'🧙 Assistant
 ### 12.3 Les réglages
 1. Un **nom**, le **nombre de niveaux** (2 à 12 ; un niveau = un chapitre, avec son boss), la **difficulté** (🙂 facile à 💀 mania) et le **volume** (⚡ court : 4 à 6 étapes par niveau, ⚔️ normal : 5 à 7, 🏋️ long : 6 à 8).
 2. Options : **🕹️ ennemis rétro** (SOR1 à 3) dans la 2e moitié ; **🧠 laisser l'IA imaginer les niveaux** ; **✨ faire créer les images des cartes par l'IA**. Sans IA, le logiciel fait tout seul, avec des cartes dessinées.
-3. **🪄 Générer l'histoire**. Les niveaux sont créés de zéro et vont crescendo, comme dans le jeu : Galsia et Donovan d'abord, puis police, Diamond, Raven, Gold, karatékas, Big Ben, Élite ; des variantes plus fortes au fil des niveaux ; des groupes plus gros et des deux côtés ; un mini-boss au milieu des niveaux avancés ; un boss du jeu différent à la fin de chaque niveau ; tonneaux, poubelles et caisses à chaque étape.
+3. **🪄 Générer l'histoire**. Les niveaux sont créés de zéro et vont crescendo, comme dans le jeu : Galsia et Donovan d'abord, puis police, Diamond, Raven, Gold, karatékas, Big Ben, Élite ; des variantes plus fortes au fil des niveaux ; des groupes plus gros et des deux côtés ; un mini-boss au milieu des niveaux avancés ; à la fin de chaque niveau un **adversaire de fin** différent, de plus en plus redoutable (d'abord des ennemis coriaces comme Goro, Heart ou Queen, puis les boss : Diva, Nora, Kalaas, Mariah, les doubles des héros… jusqu'à Mr. Y et Ms. Y) — il arrive en dernier, sa barre de vie s'affiche en bas et **sa mort termine le niveau**, sans portail ; tonneaux, poubelles et caisses à chaque étape.
 4. Choisissez l'histoire dans **🎬 Histoire jouée**, puis jouez sur un **emplacement de sauvegarde vide**. Chaque niveau reste modifiable dans **Niveaux**.
 
 Avec une IA d'images, comptez environ 5 images par carte. Avec l'IA locale (Unsloth Studio), chaque image **prolonge la précédente** : la rue est continue, sans cassure entre deux images, et le bas des façades tombe toujours à la même hauteur, juste au-dessus du sol où l'on se bat, dans tous les niveaux. Avec OpenAI, les images sont dessinées séparément puis fondues entre elles. Avec FLUX.2 klein dans Unsloth Studio, la première image prend 3 à 4 minutes (préparation du modèle), les suivantes 15 à 30 secondes selon la carte graphique.
@@ -308,7 +308,7 @@ Sous les cases IA, la section repliable **📝 Demande envoyée à l'IA** montre
 - **la demande de conception** (ce que l'IA doit imaginer : noms, décors, ennemis, boss) ;
 - **le style des images** (ajouté à chaque décor).
 
-Ces deux textes sont rédigés en français ; vous pouvez les modifier en français.
+Ces deux textes sont rédigés en français ; vous pouvez les modifier en français. La demande d'histoire liste **tous les ennemis SOR4** du jeu (71, dont Electra, Stiletto, Queen, Tania, Wayne, Vulture, l'adjoint et le lieutenant), famille par famille avec leur vie, et tous les adversaires de fin possibles. L'IA peut nommer des personnages précis ; un personnage ou un adversaire trop fort pour la place du niveau dans l'histoire est remplacé, pour garder le crescendo.
 
 Par défaut elle est **grisée** : le logiciel l'écrit tout seul et la met à jour quand vous changez le nombre de niveaux, la difficulté, etc. **✏️ Écrire ma propre demande** la rend modifiable (elle est enregistrée aussitôt) ; **↩️ Reprendre la demande automatique** annule vos changements. Gardez la fin « Format: {…} » : le logiciel en a besoin pour lire la réponse. Quoi que demande le texte, les ennemis et les boss restent vérifiés contre les listes du jeu.
 
@@ -400,7 +400,7 @@ L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss 
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 16. Ce que la version 0.1.40 ne fait pas encore
+## 16. Ce que la version 0.1.41 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
 - Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
 - Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).

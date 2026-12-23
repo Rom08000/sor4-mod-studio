@@ -5,6 +5,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.41] - 2026-12-23
+
+### Ajouté
+- 👑 **Adversaires de fin variés** : chaque niveau d'une histoire se termine par un adversaire différent, choisi selon sa place dans l'histoire et la difficulté — d'abord des ennemis coriaces (Tetsu, Goro, Heart, Rookie, Queen, Baabo…), puis les boss (Diva, Commissaire, Nora, Estel, Barbon, Shiva, Kalaas, Mariah, Max, les doubles d'Axel, Blaze, Adam, Floyd et Cherry, DJ K-Washi, Mr. Y, Ms. Y). Il arrive en dernier, jamais deux fois dans la même histoire.
+- 🧟 **Tous les ennemis SOR4** : Electra, Stiletto, Queen, Tania, Wayne, Vulture, l'adjoint et le lieutenant (rangés dans les dossiers des boss du jeu, ils étaient ignorés) rejoignent les histoires et la page Niveaux ; Kalaas et Mariah (les « Diva » du feu et du poison) et les doubles des héros rejoignent les boss.
+- 🗒️ La demande d'histoire envoyée à l'IA liste chaque famille avec ses personnages et leur vie ; l'IA peut en nommer certains. Le logiciel remplace ce qui est trop fort pour le niveau (crescendo garanti).
+
+### Modifié
+- 🏁 **Fin du niveau à la mort du boss** (« Stage clear », comme dans le jeu) : plus de dernière étape avec le portail 🌀 quand la dernière étape contient un boss.
+- ❤️ **Barre de vie du boss en bas de l'écran**, comme dans le jeu (pour un ennemi ordinaire choisi comme adversaire de fin, le logiciel utilise une copie marquée « boss »).
+
 ## [0.1.40] - 2026-12-23
 
 ### Modifié

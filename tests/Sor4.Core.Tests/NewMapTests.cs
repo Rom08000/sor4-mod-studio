@@ -189,4 +189,47 @@ public class NewMapTests
         var cache2 = ProtoMessage.Parse(bf.Find(NewMapBuilder.CacheType, NewMapBuilder.CacheName)!.Payload);
         Assert.Equal(1, cache2.GetAll(1).Count(f => f.AsMessage()!.GetMessage(1)!.Get(1)!.String == LevelPath));
     }
+
+    [SampleFact]
+    public void Level_ends_when_the_final_opponent_dies_without_exit_portal()
+    {
+        foreach (var (final, isBoss) in new[] { ("characters/sor4_enemies/diva/chrsor4diva_survival", true), ("characters/sor4_enemies/karate/chrsor4karate_l3_goro", false) })
+        {
+            var bf = Samples.Vanilla();
+            var s = Spec();
+            s.Stops[^1].Enemies.Add(new StopEnemy { Character = final, Count = 1 });
+            s.FinalBoss = final;
+            var entries = NewMapBuilder.Write(bf, "essai", LevelPath, s);
+            var back = Bigfile.ParseRaw(bf.ToRaw());
+            var level = ProtoMessage.Parse(back.Find("LevelData", LevelPath)!.Payload);
+            var sections = level.GetAll(101).Select(f => f.AsMessage()!).ToList();
+            // Plus d'étape de sortie ni de portail.
+            Assert.Equal(new[] { "Init", "Etape1", "Etape2" }, sections.Select(x => x.GetMessage(13)!.Get(1)!.String).ToArray());
+            Assert.DoesNotContain(NewMapBuilder.PortalPath, LevelBuilder.CharacterRefs(level).Concat(System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.UTF8.GetString(back.Find("LevelData", LevelPath)!.Payload), "objects/mes_niveaux/[a-z_]+").Select(m => m.Value)));
+            string who = isBoss ? final : NewMapBuilder.BossCopyFolder + "chrsor4karate_l3_goro";
+            if (!isBoss)
+            {
+                // Ennemi ordinaire : copie marquée « boss » (barre de vie), déclarée avec les dépendances de l'original.
+                var copy = ProtoMessage.Parse(back.Find("CharacterData", who)!.Payload);
+                Assert.Equal(1UL, copy.Get(25)!.Varint);
+                Assert.Equal(0UL, ProtoMessage.Parse(back.Find("CharacterData", final)!.Payload).Get(25)!.Varint);
+                Assert.NotEmpty(NewMapBuilder.DepsOf(back, who, "CharacterData"));
+            }
+            var lastSpawns = Spawns(sections[2]).Select(sp => sp.GetMessage(1)!.Get(1)!.String).ToList();
+            Assert.Equal(who, lastSpawns[^1]); // il arrive en dernier
+            var nodes = sections[2].GetMessage(13)!.GetAll(6).Select(f => f.AsMessage()!).ToList();
+            var wave = nodes.Select(n => n.GetMessage(9)).OfType<ProtoMessage>().Select(t => t.GetAll(1).Select(k => k.AsMessage()!.GetMessage(2)!).ToList()).First(f => f.Any(x => x.Get(44) != null));
+            Assert.Contains(wave, f => f.Get(54) != null); // barre de vie du boss
+            Assert.Contains(wave, f => f.GetMessage(19)?.GetMessage(1)?.Get(1)?.String == "5");
+            var end = nodes.First(n => n.Get(1)?.Varint == 5 && n.GetMessage(9) != null).GetMessage(9)!;
+            Assert.Equal(0UL, end.Get(3)!.Varint);
+            var fns = end.GetAll(1).Select(k => k.AsMessage()!).OrderBy(k => k.Get(1)!.Varint).Select(k => k.GetMessage(2)!).ToList();
+            Assert.Equal(who, fns[0].GetMessage(48)!.GetMessage(2)!.Get(1)!.String); // attendre sa mort
+            Assert.Equal(1UL, fns[0].GetMessage(48)!.Get(3)!.Varint);
+            Assert.Contains(fns, f => f.Get(83) != null);
+            Assert.Contains(fns, f => f.Get(84) != null);
+            Assert.Contains(fns, f => f.Get(11) != null);
+            Assert.True(Sor4.Core.Story.StoryCampaign.EndsChapter(back, LevelPath));
+        }
+    }
 }

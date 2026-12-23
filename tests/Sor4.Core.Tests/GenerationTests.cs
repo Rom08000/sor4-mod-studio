@@ -83,13 +83,22 @@ public class GenerationTests
         {
             Assert.True(l.Map!.Stops.Count >= NewMapBuilder.MinStops);
             var last = l.Map.Stops[^1];
-            var boss = last.Enemies.Single(e => LevelBuilder.Bosses.Any(b => b.Path == e.Character));
+            // Adversaire de fin : un seul, dans la dernière étape, absent des étapes précédentes ; sa mort termine le niveau.
+            var boss = last.Enemies.Single(e => e.Character == l.Map.FinalBoss);
             Assert.Equal(1, boss.Count);
+            Assert.Contains(StoryGenerator.FinalOpponents, f => f.Path == boss.Character);
+            Assert.DoesNotContain(l.Map.Stops.Take(l.Map.Stops.Count - 1).SelectMany(s => s.Enemies), e => e.Character == boss.Character);
+            Assert.Equal(boss.Character, NewMapBuilder.FinalBossOf(l.Map));
             bosses.Add(boss.Character);
             NewMapBuilder.Validate(l.Map, _ => true);
             Assert.Equal(0, NewMapBuilder.Densify(l.Map.Clone()) > 1 ? 1 : 0); // déjà bien réparti
         }
         Assert.Equal(bosses.Count, bosses.Distinct().Count());
+        // Crescendo des adversaires de fin : des ennemis coriaces au début, les boss les plus durs à la fin.
+        int Force(string p) => StoryGenerator.FinalOpponents.First(f => f.Path == p).Strength;
+        Assert.True(Force(bosses[0]) <= 260, bosses[0]);
+        Assert.True(Force(bosses[^1]) >= 560, bosses[^1]);
+        for (int i = 1; i < bosses.Count; i++) Assert.True(Force(bosses[i]) >= Force(bosses[i - 1]) - 60, $"{bosses[i - 1]} → {bosses[i]}");
         // Le premier niveau ne présente que les familles de début de jeu.
         Assert.All(levels[0].Map!.Stops.SelectMany(s => s.Enemies).Where(e => !LevelBuilder.IsBoss(e.Character) && !LevelBuilder.Bosses.Any(b => b.Path == e.Character)),
             e => Assert.True(StoryGenerator.FamilyRank(e.Character) <= 2.5, e.Character));
@@ -108,6 +117,28 @@ public class GenerationTests
         Assert.Equal(LevelBuilder.Bosses[0].Path, ideas[0].Boss);
         Assert.False(string.IsNullOrEmpty(ideas[1].Name));
         Assert.NotEmpty(ideas[2].Families);
+        // Personnages nommés et adversaire de fin ordinaire (non boss) reconnus à leur nom.
+        var (_, more) = StoryGenerator.ParseDesign("{\"levels\":[{\"name\":\"A\",\"families\":[\"nora\"],\"characters\":[\"Electra\",\"Inconnu\"],\"boss\":\"Goro\"}]}", r);
+        Assert.Equal(new[] { "characters/sor4_enemies/nora/chrsor4electra" }, more[0].Characters);
+        Assert.Equal("characters/sor4_enemies/karate/chrsor4karate_l3_goro", more[0].Boss);
+    }
+
+    [Fact]
+    public void Design_prompt_lists_every_sor4_character_and_final_opponent()
+    {
+        var (_, prompt) = StoryGenerator.DesignPrompt(new StoryRequest { Levels = 6 });
+        foreach (var name in new[] { "Electra", "Stiletto", "Queen", "Tania", "Wayne", "Vulture", "Adjoint", "Lieutenant", "Goro", "Heart", "Kalaas", "Mariah", "Diva", "Ms. Y" })
+            Assert.Contains(name, prompt);
+        Assert.Equal(71, StoryGenerator.Members.Length);
+        Assert.Equal(StoryGenerator.Members.Length, StoryGenerator.Members.Select(m => m.Path).Distinct().Count());
+        // Les hommes de main rangés dans le dossier d'un boss sont des ennemis ordinaires.
+        Assert.False(LevelBuilder.IsBoss("characters/sor4_enemies/nora/chrsor4electra"));
+        Assert.True(LevelBuilder.IsBoss("characters/sor4_enemies/diva/chrsor4mariah_survival"));
+        // Un adversaire trop fort pour le premier niveau est remplacé ; un adversaire qui convient est gardé.
+        var rnd = new Random(1);
+        string ms = LevelBuilder.Bosses.First(b => b.Label == "Ms. Y").Path;
+        Assert.NotEqual(ms, StoryGenerator.PickFinal(0, 1, ms, new HashSet<string>(), rnd));
+        Assert.Equal(ms, StoryGenerator.PickFinal(1, 1, ms, new HashSet<string>(), rnd));
     }
 
     [Fact]

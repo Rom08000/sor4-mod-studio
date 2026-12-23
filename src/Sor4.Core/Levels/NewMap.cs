@@ -84,6 +84,11 @@ public sealed class NewMapSpec
     public int FloorBottomPx { get; set; } = 30;
     public int FloorTopPx { get; set; } = 420;
     public List<MapStop> Stops { get; set; } = new();
+    /// <summary>
+    /// Adversaire de fin (dans la dernière étape) : sa mort termine le niveau (« Stage clear »), sans étape de sortie.
+    /// Vide : un boss du jeu présent dans la dernière étape joue ce rôle ; sinon le niveau se termine par le portail.
+    /// </summary>
+    public string? FinalBoss { get; set; }
     /// <summary>Graine du tirage du butin (un même niveau donne toujours le même butin).</summary>
     public int Seed { get; set; }
     /// <summary>Description de l'image (carte créée par IA), pour la refaire.</summary>
@@ -91,7 +96,7 @@ public sealed class NewMapSpec
 
     public NewMapSpec Clone() => new()
     {
-        Seed = Seed, Prompt = Prompt,
+        Seed = Seed, Prompt = Prompt, FinalBoss = FinalBoss,
         Source = Source, WidthPx = WidthPx, HeightPx = HeightPx, FloorBottomPx = FloorBottomPx, FloorTopPx = FloorTopPx,
         Stops = Stops.Select(s => s.Clone()).ToList(),
     };
@@ -113,6 +118,21 @@ public static class NewMapBuilder
     public const string TemplateChapterEnd = "levels/main_campaign/lvl_stage1_3";
     /// <summary>Id de la timeline de fin dans la section de sortie (l'id 0 est la musique).</summary>
     private const string EndTimelineId = "5";
+    /// <summary>Boss Rush du jeu : « attendre la mort d'un personnage » (fonction 48, vie 0) du combat d'Estel.</summary>
+    public const string TemplateBossRun = "levels/challenges/lvl_challenge_01_bossrun_v3";
+
+    /// <summary>
+    /// Adversaire dont la mort termine le niveau : celui choisi (<see cref="NewMapSpec.FinalBoss"/>) s'il est bien
+    /// dans la dernière étape, sinon un boss du jeu présent dans la dernière étape ; null = fin par le portail.
+    /// </summary>
+    public static string? FinalBossOf(NewMapSpec s)
+    {
+        var last = s.Stops.OrderBy(st => st.Position).LastOrDefault();
+        if (last == null) return null;
+        var present = last.Enemies.Where(e => e.Count > 0).Select(e => e.Character).ToList();
+        if (!string.IsNullOrEmpty(s.FinalBoss)) return present.Contains(s.FinalBoss) ? s.FinalBoss : null;
+        return present.LastOrDefault(c => LevelBuilder.IsBoss(c) || LevelBuilder.Bosses.Any(b => b.Path == c));
+    }
     public const string TemplateDecor = "decors/main_campaign/stage_1/lvl_1/dcr_stage1_1";
     public const string TemplateSprite = "decors/main_campaign/stage_1/lvl_1/png/ul1";
     public const string CacheType = "AssetDependencyCacheData", CacheName = "dependencies";
@@ -257,7 +277,7 @@ public static class NewMapBuilder
         {
             if (slots[i] != null) { prev = slots[i]!; continue; }
             var next = slots.Skip(i + 1).FirstOrDefault(x => x != null) ?? prev;
-            slots[i] = Relay(prev, next);
+            slots[i] = Relay(prev, next, s.FinalBoss);
         }
         s.Stops = slots.Select(x => x!).ToList();
         Spread(s);
@@ -265,9 +285,9 @@ public static class NewMapBuilder
     }
 
     /// <summary>Étape de relais entre deux étapes : les ennemis courants des deux, un peu moins nombreux, sans boss.</summary>
-    public static MapStop Relay(MapStop prev, MapStop next)
+    public static MapStop Relay(MapStop prev, MapStop next, string? finalBoss = null)
     {
-        var src = prev.Enemies.Concat(next.Enemies).Where(e => e.Count > 0 && !LevelBuilder.Bosses.Any(b => b.Path == e.Character)).ToList();
+        var src = prev.Enemies.Concat(next.Enemies).Where(e => e.Count > 0 && e.Character != finalBoss && !LevelBuilder.Bosses.Any(b => b.Path == e.Character)).ToList();
         var enemies = src.GroupBy(e => e.Character).Select(g => new StopEnemy { Character = g.Key, Count = Math.Max(1, (int)Math.Round(g.Max(e => e.Count) * 0.6)) })
             .Take(3).ToList();
         if (enemies.Count == 0) enemies = prev.Enemies.Where(e => e.Count > 0).Take(1).Select(e => new StopEnemy { Character = e.Character, Count = 3 }).ToList();
@@ -559,7 +579,7 @@ public static class NewMapBuilder
     private sealed class Models
     {
         public required ProtoMessage Init, CameraTrigger, Arena, SpawnTimeline, Transition, Exit;
-        public required ProtoMessage Spawn, Count, Activate, Crate, ChapterEnd, Portal;
+        public required ProtoMessage Spawn, Count, Activate, Crate, ChapterEnd, Portal, WaitDeath, BossBar;
     }
 
     private static IEnumerable<ProtoMessage> Groups(ProtoMessage level) =>
@@ -600,8 +620,13 @@ public static class NewMapBuilder
             Crate = Groups(lvl).SelectMany(Nodes).First(n => n.GetMessage(11) is { } d && d.GetAll(2).Count() == 1
                 && d.Get(4)?.Varint == 0 && d.Get(5)?.Varint == 1 && d.Get(7)?.Varint == 0),
             ChapterEnd = bossClear,
+            // Fonction 54 des introductions de boss du jeu (1-3 : juste après l'arrivée de Diva) : barre de vie du boss en bas.
+            BossBar = Groups(endLvl).SelectMany(Nodes).Select(n => n.GetMessage(9)).OfType<ProtoMessage>().SelectMany(Functions).First(f => f.Get(54) != null),
             Portal = Groups(ProtoMessage.Parse((bf.Find("LevelData", TemplatePortalLevel) ?? throw new InvalidDataException("Niveau de Survie modèle introuvable.")).Payload))
                 .SelectMany(Nodes).First(n => n.GetMessage(21)?.GetMessage(1)?.Get(1)?.String == VanillaPortal),
+            WaitDeath = Groups(ProtoMessage.Parse((bf.Find("LevelData", TemplateBossRun) ?? throw new InvalidDataException("Boss Rush modèle introuvable.")).Payload))
+                .SelectMany(Nodes).Where(n => n.Get(20)?.String == "Kill enemies").Select(n => n.GetMessage(9)).OfType<ProtoMessage>()
+                .SelectMany(Functions).First(f => f.GetMessage(48) is { } w && w.Get(3)?.Varint == 1),
         };
     }
 
@@ -643,13 +668,15 @@ public static class NewMapBuilder
     private const int LocLeft = 1, LocRight = 4;
 
     /// <summary>Ordre d'arrivée des ennemis d'une étape : les types sont mêlés (A, B, A, B…).</summary>
-    public static List<string> Order(MapStop stop)
+    public static List<string> Order(MapStop stop, string? last = null)
     {
         var queues = stop.Enemies.Where(e => e.Count > 0).Select(e => (e.Character, Left: e.Count)).ToList();
         var order = new List<string>();
         while (queues.Any(q => q.Left > 0))
             for (int i = 0; i < queues.Count; i++)
                 if (queues[i].Left > 0) { order.Add(queues[i].Character); queues[i] = (queues[i].Character, queues[i].Left - 1); }
+        // L'adversaire de fin arrive en dernier, comme les boss du jeu.
+        if (last != null && order.Remove(last)) order.Add(last);
         return order;
     }
 
@@ -661,9 +688,9 @@ public static class NewMapBuilder
     /// d'un même groupe arrivent l'un après l'autre (jamais plus d'un par instant) et la vague dure
     /// encore 10 s après sa dernière action.
     /// </summary>
-    private static List<(int T, ProtoMessage Fn)> WaveKeys(Models md, MapStop stop)
+    private static List<(int T, ProtoMessage Fn)> WaveKeys(Models md, MapStop stop, string? last = null)
     {
-        var order = Order(stop);
+        var order = Order(stop, last);
         var keys = new List<(int, ProtoMessage)>();
         int Loc(int i) => stop.Side switch { SpawnSide.Left => LocLeft, SpawnSide.Right => LocRight, _ => i % 2 == 0 ? LocRight : LocLeft };
         int delay = Math.Clamp(stop.DelaySeconds, 1, 30) * UnitsPerSecond;
@@ -689,7 +716,7 @@ public static class NewMapBuilder
         return keys;
     }
 
-    private static ProtoMessage StopSection(Models md, NewMapSpec s, MapStop stop, int index)
+    private static ProtoMessage StopSection(Models md, NewMapSpec s, MapStop stop, int index, string? finalBoss = null)
     {
         double x = StopX(s, stop), y = Bottom + (s.FloorBottomPx + s.FloorTopPx) / 2.0 / PxPerUnit;
         var group = new ProtoMessage();
@@ -705,7 +732,16 @@ public static class NewMapBuilder
         SetPosition(tl, x + 2, y + 5);
         var timeline = tl.GetMessage(9)!;
         foreach (var k in timeline.GetAll(1).ToList()) timeline.Remove(k);
-        var keys = WaveKeys(md, stop);
+        var keys = WaveKeys(md, stop, finalBoss);
+        if (finalBoss != null)
+        {
+            // Dernière étape avec un adversaire de fin : pas de flèche « GO » ; dès qu'il arrive, la fin du niveau
+            // attend sa mort (comme les combats de boss du jeu), puis « Stage clear ».
+            keys.RemoveAt(keys.Count - 1);
+            int at = keys.FindIndex(k => k.Fn.GetMessage(44)?.GetMessage(1)?.Get(1)?.String == finalBoss);
+            keys.Insert(at + 1, (keys[at].T + 1, Copy(md.BossBar)));
+            keys.Insert(at + 2, (keys[at].T + 2, ActivateFn(md, EndTimelineId)));
+        }
         foreach (var (t, fn) in keys) timeline.Fields.Add(ProtoField.CreateMessage(1, Keyframe(t, fn)));
         timeline.SetVarint(2, (ulong)(keys.Max(k => k.T) + EndSlack));
         timeline.SetVarint(4, WaveStep);
@@ -725,7 +761,8 @@ public static class NewMapBuilder
         foreach (var fn in Functions(tr.GetMessage(9)!))
             if (fn.GetMessage(25) is { } w) SetMessage(w, 1, Ref("0"));
 
-        foreach (var n in new[] { cam, tl, arena, tr }.Concat(CrateNodes(md, s, stop, x)))
+        var main = finalBoss == null ? new[] { cam, tl, arena, tr } : new[] { cam, tl, arena, BossEnd(md, finalBoss, x, y) };
+        foreach (var n in main.Concat(CrateNodes(md, s, stop, x)))
             group.Fields.Add(ProtoField.CreateMessage(6, n));
         group.SetVarint(7, 0);
         group.SetVarint(17, unchecked((ulong)-1L));
@@ -736,6 +773,40 @@ public static class NewMapBuilder
         SetId(section, -1);
         SetPosition(section, x, y);
         return section;
+    }
+
+    /// <summary>
+    /// Fin du niveau à la mort de l'adversaire de fin : « Boss Clear » du niveau 1-3 (son du coup final, ennemis restants
+    /// retirés, « Stage clear », fin de chapitre, niveau suivant), précédé de « attendre sa mort » du Boss Rush.
+    /// </summary>
+    private static ProtoMessage BossEnd(Models md, string boss, double x, double y)
+    {
+        var end = Copy(md.ChapterEnd);
+        SetId(end, long.Parse(EndTimelineId));
+        SetPosition(end, x + 4, y + 4);
+        var tl = end.GetMessage(9)!;
+        var keep = new List<(int T, ProtoMessage Fn)>();
+        foreach (var k in tl.GetAll(1).ToList())
+        {
+            var km = k.AsMessage()!;
+            var fn = km.GetMessage(2);
+            tl.Remove(k);
+            // Comme la sortie : seulement « Stage clear », fin de chapitre et niveau suivant (rien d'autre du niveau 1-3).
+            if (fn == null || (fn.Get(83) == null && fn.Get(84) == null && fn.Get(11) == null)) continue;
+            keep.Add(((int)(km.Get(1)?.Varint ?? 0), fn));
+        }
+        var wait = Copy(md.WaitDeath);
+        SetMessage(wait.GetMessage(48)!, 2, Ref(boss));
+        var keys = keep.Select(k => (T: k.T + 1, k.Fn)).Prepend((T: 0, Fn: wait)).ToList();
+        var ordered = new ProtoMessage();
+        foreach (var (t, fn) in keys) ordered.Fields.Add(ProtoField.CreateMessage(1, Keyframe(t, fn)));
+        foreach (var f in tl.Fields.Where(f => f.Number != 1)) ordered.Fields.Add(f);
+        ordered.SetVarint(2, (ulong)(keys.Max(k => k.T) + 4));
+        ordered.SetVarint(3, 0); // inactive : c'est l'arrivée de l'adversaire qui la lance
+        var sorted = new ProtoMessage();
+        foreach (var f in ordered.Fields.OrderBy(f => f.Number)) sorted.Fields.Add(f);
+        SetMessage(end, 9, sorted);
+        return end;
     }
 
     private static void SetId(ProtoMessage node, long id)
@@ -844,8 +915,10 @@ public static class NewMapBuilder
         SetMessage(m, 1, Ref(DecorPath(id)));
         var sections = new List<ProtoMessage> { Copy(md.Init) };
         var stops = s.Stops.OrderBy(st => st.Position).ToList();
-        for (int i = 0; i < stops.Count; i++) sections.Add(StopSection(md, s, stops[i], i));
-        sections.Add(ExitSection(md, s));
+        string? boss = FinalBossOf(s);
+        for (int i = 0; i < stops.Count; i++) sections.Add(StopSection(md, s, stops[i], i, i == stops.Count - 1 ? boss : null));
+        // Sans adversaire de fin : étape de sortie avec le portail. Avec : le niveau se termine à sa mort.
+        if (boss == null) sections.Add(ExitSection(md, s));
         foreach (var sec in sections) m.Fields.Add(ProtoField.CreateMessage(101, sec));
         var ordered = new ProtoMessage();
         foreach (var f in m.Fields.OrderBy(f => f.Number)) ordered.Fields.Add(f);
@@ -902,12 +975,20 @@ public static class NewMapBuilder
         if (s.Seed == 0) s.Seed = StableHash(id);
         var chars = bf.OfType("CharacterData").Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
         Validate(s, chars.Contains);
+        // Adversaire de fin qui n'est pas un boss du jeu : une copie marquée « boss », pour avoir sa barre de vie en bas.
+        var bossCopy = FinalBossOf(s) is { } fb ? BossCopy(bf, fb) : null;
+        if (bossCopy != null)
+        {
+            foreach (var e in s.Stops[^1].Enemies.Where(e => e.Character == bossCopy.Value.Original)) e.Character = bossCopy.Value.Entry.Name;
+            s.FinalBoss = bossCopy.Value.Entry.Name;
+        }
         foreach (var c in s.Stops.SelectMany(st => CratePlaces(s, st)))
         {
             if (bf.Find("DestroyableObjectData", c.Object) == null) throw new InvalidDataException("Objet cassable absent du jeu : " + c.Object);
             if (c.Pickup != null && bf.Find("PickupData", c.Pickup) == null) throw new InvalidDataException("Ravitaillement absent du jeu : " + c.Pickup);
         }
         var entries = new List<BigfileEntry> { BuildSprite(bf, id, s), BuildDecor(bf, id, s), BuildLevel(bf, id, levelPath, s), BuildPortal(bf) };
+        if (bossCopy != null) entries.Add(bossCopy.Value.Entry);
         foreach (var entry in entries)
         {
             int i = bf.Entries.FindIndex(e => e.TypeName == entry.TypeName && e.Name == entry.Name);
@@ -926,7 +1007,42 @@ public static class NewMapBuilder
             (DecorPath(id), "DecorData", new[] { (SpritePath(id), "SpriteData") }),
             (PortalPath, "ActivableData", new[] { (PortalSprite, "AnimatedSpriteData") }),
             (levelPath, "LevelData", characters.Prepend((DecorPath(id), "DecorData"))),
-        });
+        }.Concat(bossCopy is { } bc ? new[] { (bc.Entry.Name, "CharacterData", (IEnumerable<(string, string)>)DepsOf(bf, bc.Original, "CharacterData")) } : Array.Empty<(string, string, IEnumerable<(string, string)>)>()));
         return entries;
+    }
+
+    /// <summary>Dossier des copies « boss » des adversaires de fin ordinaires.</summary>
+    public const string BossCopyFolder = "characters/mes_niveaux/fin/";
+    /// <summary>Champ 25 des personnages du jeu : 1 pour tous les boss (Diva, Commissaire… doubles), 0 pour les autres.</summary>
+    private const int FBossFlag = 25;
+
+    /// <summary>
+    /// Copie d'un personnage ordinaire marquée « boss » (champ 25), pour l'adversaire de fin ; null si c'est déjà un boss du jeu.
+    /// </summary>
+    public static (BigfileEntry Entry, string Original)? BossCopy(Bigfile bf, string character)
+    {
+        if (character.StartsWith(BossCopyFolder, StringComparison.Ordinal)) return null;
+        var e = bf.Find("CharacterData", character) ?? throw new InvalidDataException("Personnage absent du jeu : " + character);
+        var m = ProtoMessage.Parse(e.Payload);
+        if (m.Get(FBossFlag)?.Varint == 1) return null;
+        m.SetVarint(FBossFlag, 1);
+        return (new BigfileEntry("CharacterData", BossCopyFolder + character[(character.LastIndexOf('/') + 1)..], m.ToBytes()), character);
+    }
+
+    /// <summary>Dépendances d'un élément du jeu, lues dans le cache des dépendances.</summary>
+    public static List<(string Name, string Type)> DepsOf(Bigfile bf, string name, string type)
+    {
+        var list = new List<(string, string)>();
+        if (bf.Find(CacheType, CacheName) is not { } c) return list;
+        foreach (var f in ProtoMessage.Parse(c.Payload).GetAll(1))
+        {
+            var entry = f.AsMessage();
+            var key = entry?.GetMessage(1);
+            if (key?.Get(1)?.String != name || key.Get(2)?.String != type) continue;
+            foreach (var d in entry!.GetAll(2).Select(x => x.AsMessage()).OfType<ProtoMessage>())
+                if (d.Get(1)?.String is { } dn && d.Get(2)?.String is { } dt) list.Add((dn, dt));
+            break;
+        }
+        return list;
     }
 }
