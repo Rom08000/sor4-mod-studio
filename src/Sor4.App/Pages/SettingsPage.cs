@@ -1,5 +1,7 @@
+using Sor4.Core.Ai;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using Sor4.Core.Tweaks;
 
@@ -155,6 +157,8 @@ public sealed class SettingsPage : UserControl, IRefreshable
             Ui.Muted("Quand vous mourez en Survie, votre personnage revient sur place, au même niveau et avec les bonus déjà choisis, tant qu'il reste des reprises. Le jeu n'affiche pas ce compteur en Survie : la barre d'état de l'appli indique chaque reprise. Laissez l'appli ouverte pendant la partie. Aucun fichier du jeu n'est modifié ; s'applique tout de suite, sans « Appliquer »."),
             srOn, livesLabel, lives, starsLabel, stars), Ui.Res("Violet")));
 
+        _root.Children.Add(BuildAiCard(studio));
+
         // Profils en un clic : remplissent les cases et curseurs ; « Appliquer » écrit les réglages.
         void Profile(bool allWeapons, double health, bool resume, int rLives, int rStars, string name, double food = 100, double dur = 100, double eDmg = 100, double eHp = 100)
         {
@@ -186,6 +190,76 @@ public sealed class SettingsPage : UserControl, IRefreshable
                 if (_shiva != null) _shiva.IsChecked = false;
                 _health.Value = 100; _food.Value = 100; _durability.Value = 100; _enemyDmg.Value = 100; _enemyHp.Value = 100;
             })));
+    }
+
+    /// <summary>Intelligence artificielle : qui dessine les cartes, qui imagine les niveaux, et les clés (chiffrées sur ce PC).</summary>
+    private UIElement BuildAiCard(Sor4.Core.ModStudio studio)
+    {
+        var ai = studio.State.Ai;
+        ComboBox Combo(string name, (string Tag, string Label)[] items, string current)
+        {
+            var c = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+            foreach (var (tag, label) in items) c.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
+            c.SelectedIndex = Math.Max(0, Array.FindIndex(items, i => i.Tag == current));
+            AutomationProperties.SetName(c, name);
+            return c;
+        }
+        var image = Combo("IA des cartes", new[]
+        {
+            (AiSettings.None, "🎨 Aucune : carte dessinée par le logiciel"),
+            (AiSettings.Local, "🖥️ IA locale (FLUX, Stable Diffusion… compatible OpenAI)"),
+            (AiSettings.OpenAi, "☁️ OpenAI (payant, clé nécessaire)"),
+        }, ai.ImageProvider);
+        var text = Combo("IA de conception", new[]
+        {
+            (AiSettings.None, "🎲 Le logiciel seul (gratuit, sans Internet)"),
+            (AiSettings.Anthropic, "🧠 Claude d'Anthropic (payant, clé nécessaire)"),
+            (AiSettings.OpenAi, "☁️ OpenAI (payant, clé nécessaire)"),
+            (AiSettings.Local, "🖥️ IA locale (modèle de texte compatible OpenAI)"),
+        }, ai.TextProvider);
+        var url = new TextBox { Text = ai.LocalUrl, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+        AutomationProperties.SetName(url, "Adresse de l'IA locale");
+        var model = new TextBox { Text = ai.LocalTextModel, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+        AutomationProperties.SetName(model, "Modèle de texte local");
+        var size = new TextBox { Text = $"{ai.LocalWidth}x{ai.LocalHeight}", Width = 160, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+        AutomationProperties.SetName(size, "Taille des images locales");
+        var keys = AiKeyStore.Load();
+        PasswordBox Key(string name) { var p = new PasswordBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) }; AutomationProperties.SetName(p, name); return p; }
+        var kOpen = Key("Clé OpenAI"); var kAnt = Key("Clé Anthropic"); var kLoc = Key("Clé de l'IA locale");
+        string Known(string? k) => string.IsNullOrEmpty(k) ? "aucune clé enregistrée" : "clé enregistrée ✔️ (laisser vide pour la garder)";
+        var save = Ui.Button("💾 Enregistrer", (_, _) =>
+        {
+            string Tag(ComboBox c) => (c.SelectedItem as ComboBoxItem)?.Tag as string ?? AiSettings.None;
+            ai.ImageProvider = Tag(image); ai.TextProvider = Tag(text); ai.LocalUrl = url.Text.Trim(); ai.LocalTextModel = model.Text.Trim();
+            var m = System.Text.RegularExpressions.Regex.Match(size.Text, @"^\s*(\d+)\s*[xX×]\s*(\d+)\s*$");
+            if (m.Success) { ai.LocalWidth = Math.Clamp(int.Parse(m.Groups[1].Value) / 16 * 16, 256, 2048); ai.LocalHeight = Math.Clamp(int.Parse(m.Groups[2].Value) / 16 * 16, 256, 2048); }
+            if (ai.LocalUrl.Length > 0 && !Uri.TryCreate(ai.LocalUrl, UriKind.Absolute, out _)) { MainWindow.ShowWarning("Adresse de l'IA locale invalide : par exemple http://mon-pc:8888"); return; }
+            try { AiKeyStore.Save(kOpen.Password.Length > 0 ? kOpen.Password : null, kAnt.Password.Length > 0 ? kAnt.Password : null, kLoc.Password.Length > 0 ? kLoc.Password : null); }
+            catch (Exception ex) { MainWindow.ShowWarning("Clés non enregistrées : " + ex.Message); return; }
+            kOpen.Clear(); kAnt.Clear(); kLoc.Clear();
+            studio.SaveState();
+            MainWindow.ShowInfo("🤖 Réglages de l'IA enregistrés. Les clés restent chiffrées sur ce PC (elles ne quittent le PC que vers le service choisi).");
+            Refresh();
+        });
+        var forget = Ui.Button("🗑️ Effacer les clés", (_, _) =>
+        {
+            if (!MainWindow.Confirm("Effacer les clés OpenAI, Anthropic et de l'IA locale enregistrées sur ce PC ?")) return;
+            try { AiKeyStore.Save("", "", ""); } catch (Exception ex) { MainWindow.ShowWarning(ex.Message); return; }
+            Refresh();
+        });
+        AutomationProperties.SetName(save, "Enregistrer l'IA");
+        return Ui.Card(Ui.Stack(
+            Ui.Sub("🤖 Intelligence artificielle (cartes et histoires)"),
+            Ui.Muted("Facultatif. Sert aux pages Niveaux et Histoires : une IA d'images peut créer les décors des cartes neuves, une IA de texte peut imaginer les niveaux (noms, décors, familles d'ennemis, boss). Les ennemis, les étapes, les tonneaux et le butin restent ceux du jeu, réglés par le logiciel."),
+            Ui.Text("🖼️ Qui crée l'image des cartes ?", 14, FontWeights.SemiBold), image,
+            Ui.Text("🧠 Qui imagine les niveaux ?", 14, FontWeights.SemiBold), text,
+            Ui.Text("🖥️ Adresse de l'IA locale (ex. http://mon-pc:8888)", 14, FontWeights.SemiBold), url,
+            Ui.Text("🧾 Nom du modèle de texte local (si l'IA locale imagine les niveaux)", 14, FontWeights.SemiBold), model,
+            Ui.Text("📐 Taille d'une image locale (largeur x hauteur, multiples de 16)", 14, FontWeights.SemiBold), size,
+            Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 14, FontWeights.SemiBold), kOpen,
+            Ui.Text("🔑 Clé Anthropic — " + Known(keys.Anthropic), 14, FontWeights.SemiBold), kAnt,
+            Ui.Text("🔑 Clé de l'IA locale (si elle en demande une) — " + Known(keys.Local), 14, FontWeights.SemiBold), kLoc,
+            Ui.Row(save, forget)), Ui.Res("J1"));
     }
 
     private UIElement BuildSavesCard()

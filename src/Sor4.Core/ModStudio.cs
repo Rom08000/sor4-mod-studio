@@ -66,6 +66,10 @@ public sealed class StudioState
     public List<Sor4.Core.Story.CustomStory> Stories { get; set; } = new();
     /// <summary>Niveaux créés (page Niveaux).</summary>
     public List<Sor4.Core.Levels.CustomLevel> Levels { get; set; } = new();
+    /// <summary>Survies personnalisées enregistrées (celle qui est jouée est dans Settings.Survival).</summary>
+    public List<Sor4.Core.Survival.CustomSurvival> Survivals { get; set; } = new();
+    /// <summary>Réglages de l'IA (sans les clés, rangées à part et chiffrées).</summary>
+    public Sor4.Core.Ai.AiSettings Ai { get; set; } = new();
 }
 
 public sealed record ApplyResult(TweakReport Report, string WrittenSha256, long WrittenSize, string BasePath);
@@ -87,7 +91,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 19; // 19 = cartes neuves : portail du mode Survie à la sortie, plus de dessin sur la carte (0.1.33)
+    public const int TweakEngineRevision = 20; // 20 = cartes neuves : étapes de relais, butin tiré au hasard ; Survie personnalisée (0.1.35)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>
@@ -176,6 +180,9 @@ public sealed class ModStudio
         var bf = LoadBase();
         return (Sor4.Core.Story.StoryCampaign.ReadChapters(bf), Sor4.Core.Story.StoryCampaign.AvailableLevels(bf, State.Levels));
     }
+
+    /// <summary>Arènes de la Survie du jeu (base actuelle).</summary>
+    public List<Sor4.Core.Survival.SurvivalBiome> ReadSurvivalBiomes() => Sor4.Core.Survival.SurvivalConfig.Biomes(LoadBase());
 
     /// <summary>Fonds de carte, ennemis et boss proposés par la page Niveaux.</summary>
     public (List<Sor4.Core.Levels.LevelBase> Bases, List<Sor4.Core.Levels.EnemyKind> Enemies) ReadLevelCatalog()
@@ -548,7 +555,7 @@ public sealed class ModStudio
     {
         EnsureNotRunning();
         var report = Backups.RestoreAll(Game, useVanillaBigfile: true, progress);
-        State = new StudioState { Base = State.Base, Stories = State.Stories, Levels = State.Levels }; // les histoires créées restent enregistrées
+        State = new StudioState { Base = State.Base, Stories = State.Stories, Levels = State.Levels, Survivals = State.Survivals, Ai = State.Ai }; // les histoires, niveaux, survies et réglages d'IA restent enregistrés
         SaveState();
         return report;
     }

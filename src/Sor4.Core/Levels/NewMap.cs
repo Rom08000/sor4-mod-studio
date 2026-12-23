@@ -58,6 +58,8 @@ public sealed class MapStop
     public CrateLoot Loot { get; set; } = CrateLoot.Mix;
     /// <summary>Objet précis (arme, vie…) quand <see cref="Loot"/> vaut <see cref="CrateLoot.Specific"/>.</summary>
     public string LootItem { get; set; } = "objects/pickup_knife";
+    /// <summary>Étape de relais ajoutée par le logiciel pour éviter une longue marche sans ennemis.</summary>
+    public bool Relay { get; set; }
 
     public int Total => Enemies.Sum(e => Math.Max(0, e.Count));
 
@@ -65,7 +67,7 @@ public sealed class MapStop
     {
         Position = Position, Enemies = Enemies.Select(e => e.Clone()).ToList(), Rhythm = Rhythm,
         GroupSize = GroupSize, DelaySeconds = DelaySeconds, Side = Side,
-        Crates = Crates, CrateKind = CrateKind, Loot = Loot, LootItem = LootItem,
+        Crates = Crates, CrateKind = CrateKind, Loot = Loot, LootItem = LootItem, Relay = Relay,
     };
 }
 
@@ -74,7 +76,7 @@ public sealed class NewMapSpec
 {
     /// <summary>Origine de l'image : « dessinee » (par le logiciel) ou « image » (celle de l'utilisateur).</summary>
     public string Source { get; set; } = SourceDrawn;
-    public const string SourceDrawn = "dessinee", SourceImage = "image";
+    public const string SourceDrawn = "dessinee", SourceImage = "image", SourceAi = "ia";
     /// <summary>Taille de l'image de fond, en pixels (100 pixels = 1 unité du jeu).</summary>
     public int WidthPx { get; set; } = 6000;
     public int HeightPx { get; set; } = 1400;
@@ -82,9 +84,14 @@ public sealed class NewMapSpec
     public int FloorBottomPx { get; set; } = 30;
     public int FloorTopPx { get; set; } = 420;
     public List<MapStop> Stops { get; set; } = new();
+    /// <summary>Graine du tirage du butin (un même niveau donne toujours le même butin).</summary>
+    public int Seed { get; set; }
+    /// <summary>Description de l'image (carte créée par IA), pour la refaire.</summary>
+    public string? Prompt { get; set; }
 
     public NewMapSpec Clone() => new()
     {
+        Seed = Seed, Prompt = Prompt,
         Source = Source, WidthPx = WidthPx, HeightPx = HeightPx, FloorBottomPx = FloorBottomPx, FloorTopPx = FloorTopPx,
         Stops = Stops.Select(s => s.Clone()).ToList(),
     };
@@ -123,21 +130,54 @@ public static class NewMapBuilder
         ("objects/object_barrel_explosion", "💥 Tonneau explosif"),
     };
 
-    /// <summary>Ravitaillement contenu dans les objets cassables (le mélange suit l'ordre de la liste).</summary>
-    public static IReadOnlyList<string> LootFor(CrateLoot loot, string? item = null) => loot switch
+    /// <summary>Objets possibles pour un ravitaillement (sans ordre ni poids : voir <see cref="LootWeights"/>).</summary>
+    public static IReadOnlyList<string> LootFor(CrateLoot loot, string? item = null) => LootWeights(loot, item).Select(w => w.Item).ToList();
+
+    /// <summary>
+    /// Objets d'un ravitaillement et leur poids, proches du jeu d'origine : surtout de l'argent et des pommes,
+    /// un poulet de temps en temps, plus rarement une arme ; l'étoile et le poulet doré restent rares.
+    /// </summary>
+    public static IReadOnlyList<(string Item, double Weight)> LootWeights(CrateLoot loot, string? item = null) => loot switch
     {
-        CrateLoot.Apple => new[] { "objects/pickup_apple" },
-        CrateLoot.Chicken => new[] { "objects/pickup_chicken" },
-        CrateLoot.GoldenChicken => new[] { "objects/pickup_golden_chicken" },
-        CrateLoot.Money => new[] { "objects/pickup_money_small", "objects/pickup_money_big" },
-        CrateLoot.Star => new[] { "objects/pickup_star" },
-        CrateLoot.Weapons => WeaponMix,
-        CrateLoot.Everything => new[] { "objects/pickup_apple", "objects/pickup_lead_pipe", "objects/pickup_money_small", "objects/pickup_chicken",
-                                         "objects/pickup_knife", "objects/pickup_star", "objects/pickup_money_big", "objects/pickup_bat" },
-        CrateLoot.Specific => string.IsNullOrEmpty(item) ? Array.Empty<string>() : new[] { item },
-        CrateLoot.Nothing => Array.Empty<string>(),
-        _ => new[] { "objects/pickup_apple", "objects/pickup_money_small", "objects/pickup_chicken", "objects/pickup_money_big" },
+        CrateLoot.Apple => new[] { ("objects/pickup_apple", 1.0) },
+        CrateLoot.Chicken => new[] { ("objects/pickup_chicken", 1.0) },
+        CrateLoot.GoldenChicken => new[] { ("objects/pickup_golden_chicken", 1.0) },
+        CrateLoot.Money => new[] { ("objects/pickup_money_small", 3.0), ("objects/pickup_money_big", 1.0) },
+        CrateLoot.Star => new[] { ("objects/pickup_star", 1.0) },
+        CrateLoot.Weapons => WeaponMix.Select(w => (w, 1.0)).ToArray(),
+        CrateLoot.Everything => new[]
+        {
+            ("objects/pickup_apple", 4.0), ("objects/pickup_money_small", 3.0), ("objects/pickup_chicken", 1.5), ("objects/pickup_money_big", 1.0),
+            ("objects/pickup_knife", 1.0), ("objects/pickup_lead_pipe", 1.0), ("objects/pickup_bat", 0.8), ("objects/pickup_tonfa", 0.6),
+            ("objects/pickup_katana", 0.4), ("objects/pickup_grenade", 0.4), ("objects/pickup_star", 0.6), ("objects/pickup_golden_chicken", 0.15),
+        },
+        CrateLoot.Specific => string.IsNullOrEmpty(item) ? Array.Empty<(string, double)>() : new[] { (item, 1.0) },
+        CrateLoot.Nothing => Array.Empty<(string, double)>(),
+        _ => new[] { ("objects/pickup_apple", 4.0), ("objects/pickup_money_small", 3.0), ("objects/pickup_chicken", 1.5), ("objects/pickup_money_big", 1.0) },
     };
+
+    /// <summary>
+    /// Tirage du butin d'une étape : au hasard selon les poids, mais toujours le même pour un même niveau
+    /// (graine de la carte + numéro d'étape), et jamais deux fois le même objet de suite quand c'est possible.
+    /// </summary>
+    public static List<string> DrawLoot(NewMapSpec s, int stopIndex, MapStop stop, int count)
+    {
+        var weights = LootWeights(stop.Loot, stop.LootItem);
+        var result = new List<string>();
+        if (weights.Count == 0 || count <= 0) return result;
+        var rnd = new Random(unchecked(s.Seed * 7919 + (stopIndex + 1) * 104729 + (int)stop.Loot * 31));
+        string? last = null;
+        for (int i = 0; i < count; i++)
+        {
+            var pool = weights.Count > 1 ? weights.Where(w => w.Item != last).ToList() : weights.ToList();
+            double total = pool.Sum(w => w.Weight), r = rnd.NextDouble() * total;
+            string pick = pool[^1].Item;
+            foreach (var (it, w) in pool) { if (r < w) { pick = it; break; } r -= w; }
+            result.Add(pick);
+            last = pick;
+        }
+        return result;
+    }
 
     private static readonly string[] WeaponMix =
     {
@@ -176,7 +216,7 @@ public static class NewMapBuilder
             1 => (SpawnRhythm.Groups, 3, 2, SpawnSide.Both),
             _ => (SpawnRhythm.Groups, 5, 1, SpawnSide.Both),
         };
-        (stop.Crates, stop.Loot) = level switch { 0 => (2, CrateLoot.Apple), 1 => (3, CrateLoot.Mix), _ => (4, CrateLoot.Chicken) };
+        (stop.Crates, stop.Loot) = level switch { 0 => (2, CrateLoot.Mix), 1 => (3, CrateLoot.Mix), _ => (4, CrateLoot.Everything) };
     }
 
     /// <summary>Répartit les étapes régulièrement le long de la carte.</summary>
@@ -184,6 +224,69 @@ public static class NewMapBuilder
     {
         int n = s.Stops.Count;
         for (int i = 0; i < n; i++) s.Stops[i].Position = n == 1 ? 0.5 : i / (double)(n - 1);
+    }
+
+    /// <summary>Au plus cette distance (unités du jeu, environ un écran) à marcher sans ennemis entre deux zones de combat.</summary>
+    public const double MaxWalkGap = 18.0;
+    /// <summary>Nombre minimal d'étapes d'une carte neuve (le jeu d'origine en compte souvent davantage).</summary>
+    public const int MinStops = 4;
+
+    /// <summary>Nombre d'étapes nécessaire pour qu'il n'y ait jamais plus de <see cref="MaxWalkGap"/> à marcher entre deux combats.</summary>
+    public static int StopsNeeded(NewMapSpec s)
+    {
+        double min = Left + 12.0, max = Math.Max(min, Right(s) - ArenaWidth - 24.0);
+        int n = 1 + (int)Math.Ceiling((max - min) / (ArenaWidth + MaxWalkGap) - 1e-9);
+        // L'arrivée de la dernière étape à la sortie compte aussi, et la carte doit pouvoir les contenir.
+        int fit = 1 + (int)Math.Floor((max - min) / (ArenaWidth + 2) + 1e-9);
+        return Math.Clamp(Math.Max(MinStops, n), 1, Math.Min(MaxStops, Math.Max(1, fit)));
+    }
+
+    /// <summary>
+    /// Ajoute des étapes de relais là où la marche sans ennemis serait trop longue, et au moins <see cref="MinStops"/> étapes.
+    /// Un relais reprend les ennemis de l'étape qui le précède, en un peu moins nombreux ; les étapes restent régulièrement réparties.
+    /// Renvoie le nombre d'étapes ajoutées.
+    /// </summary>
+    public static int Densify(NewMapSpec s)
+    {
+        int k = s.Stops.Count, n = StopsNeeded(s);
+        if (k == 0 || n <= k) { Spread(s); return 0; }
+        var slots = new MapStop?[n];
+        for (int j = 0; j < k; j++) slots[k == 1 ? 0 : (int)Math.Round(j * (n - 1) / (double)(k - 1))] = s.Stops[j];
+        MapStop prev = s.Stops[0];
+        for (int i = 0; i < n; i++)
+        {
+            if (slots[i] != null) { prev = slots[i]!; continue; }
+            var next = slots.Skip(i + 1).FirstOrDefault(x => x != null) ?? prev;
+            slots[i] = Relay(prev, next);
+        }
+        s.Stops = slots.Select(x => x!).ToList();
+        Spread(s);
+        return n - k;
+    }
+
+    /// <summary>Étape de relais entre deux étapes : les ennemis courants des deux, un peu moins nombreux, sans boss.</summary>
+    public static MapStop Relay(MapStop prev, MapStop next)
+    {
+        var src = prev.Enemies.Concat(next.Enemies).Where(e => e.Count > 0 && !LevelBuilder.Bosses.Any(b => b.Path == e.Character)).ToList();
+        var enemies = src.GroupBy(e => e.Character).Select(g => new StopEnemy { Character = g.Key, Count = Math.Max(1, (int)Math.Round(g.Max(e => e.Count) * 0.6)) })
+            .Take(3).ToList();
+        if (enemies.Count == 0) enemies = prev.Enemies.Where(e => e.Count > 0).Take(1).Select(e => new StopEnemy { Character = e.Character, Count = 3 }).ToList();
+        return new MapStop
+        {
+            Enemies = enemies, Rhythm = SpawnRhythm.Groups, GroupSize = 3, DelaySeconds = 2, Side = SpawnSide.Both,
+            Crates = Math.Min(2, Math.Max(1, prev.Crates)), CrateKind = prev.CrateKind, Loot = CrateLoot.Mix, Relay = true,
+        };
+    }
+
+    /// <summary>Empreinte stable d'un texte (identique d'une exécution à l'autre, contrairement à GetHashCode).</summary>
+    public static int StableHash(string text)
+    {
+        unchecked
+        {
+            int h = (int)2166136261;
+            foreach (char c in text) h = (h ^ c) * 16777619;
+            return h == 0 ? 1 : h;
+        }
     }
 
     // Repères de la carte (unités du jeu, y vers le haut) : comme au début du niveau 1-1 qui sert de modèle.
@@ -650,14 +753,14 @@ public static class NewMapBuilder
         var list = new List<(double, double, string, string?)>();
         int n = Math.Clamp(stop.Crates, 0, MaxCrates);
         if (n == 0) return list;
-        var loot = LootFor(stop.Loot, stop.LootItem);
+        var loot = DrawLoot(s, Math.Max(0, s.Stops.IndexOf(stop)), stop, n);
         double x0 = StopX(s, stop) + 3, span = ArenaWidth - 6;
         double yLow = Bottom + s.FloorBottomPx / PxPerUnit + 0.6, yHigh = Bottom + s.FloorTopPx / PxPerUnit - 0.6;
         for (int i = 0; i < n; i++)
         {
             double x = x0 + (n == 1 ? span / 2 : span * i / (n - 1));
             double y = i % 2 == 0 ? yHigh : yLow;
-            list.Add((x, y, stop.CrateKind, loot.Count == 0 ? null : loot[i % loot.Count]));
+            list.Add((x, y, stop.CrateKind, loot.Count == 0 ? null : loot[i]));
         }
         return list;
     }
@@ -791,8 +894,12 @@ public static class NewMapBuilder
     }
 
     /// <summary>Toutes les entrées d'une carte neuve (sprite, décor, niveau) et la mise à jour du cache.</summary>
-    public static List<BigfileEntry> Write(Bigfile bf, string id, string levelPath, NewMapSpec s)
+    public static List<BigfileEntry> Write(Bigfile bf, string id, string levelPath, NewMapSpec spec)
     {
+        // Copie de travail : relais contre les longues marches sans ennemis, graine du butin propre au niveau.
+        var s = spec.Clone();
+        Densify(s);
+        if (s.Seed == 0) s.Seed = StableHash(id);
         var chars = bf.OfType("CharacterData").Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
         Validate(s, chars.Contains);
         foreach (var c in s.Stops.SelectMany(st => CratePlaces(s, st)))

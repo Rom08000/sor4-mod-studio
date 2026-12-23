@@ -28,6 +28,7 @@ public partial class MainWindow : Window
             ["personnages"] = () => new CharactersPage(),
             ["histoires"] = () => new StoriesPage(),
             ["niveaux"] = () => new LevelsPage(),
+            ["survie"] = () => new SurvivalPage(),
             ["reglages"] = () => new SettingsPage(),
             ["aide"] = () => new HelpPage(),
         };
@@ -160,12 +161,15 @@ public partial class MainWindow : Window
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
         var radio = tag switch
         {
-            "mods" => NavMods, "joueurs" => NavJoueurs, "personnages" => NavPersos, "histoires" => NavHistoires, "niveaux" => NavNiveaux, "reglages" => NavReglages, "aide" => NavAide, _ => NavAccueil,
+            "mods" => NavMods, "joueurs" => NavJoueurs, "personnages" => NavPersos, "histoires" => NavHistoires, "niveaux" => NavNiveaux, "survie" => NavSurvie, "reglages" => NavReglages, "aide" => NavAide, _ => NavAccueil,
         };
         if (radio.IsChecked != true) radio.IsChecked = true;
     }
 
     public void SetStatus(string text) => StatusText.Text = text;
+
+    /// <summary>Change le texte du voile « occupé » pendant une tâche longue (appelable depuis n'importe quel fil).</summary>
+    public void SetBusyText(string text) => Dispatcher.Invoke(() => BusyText.Text = text);
 
     /// <summary>Exécute une tâche longue avec le voile « occupé » ; affiche les erreurs en français.</summary>
     public async Task<bool> RunBusy(string message, Func<IProgress<double>, Task> work, string emoji = "🥊")

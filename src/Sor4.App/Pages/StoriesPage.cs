@@ -1,3 +1,5 @@
+using Sor4.Core.Levels;
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -112,9 +114,112 @@ public sealed class StoriesPage : UserControl, IRefreshable
                     Chapters = new() { new() { (_levels.FirstOrDefault(l => l.EndsChapter) ?? _levels[0]).Path } },
                 }, null)))), Ui.Res("Orange")));
 
+        // 3) Histoire créée automatiquement
+        _root.Children.Add(GeneratorCard(studio));
+
         _editor = new StackPanel();
         _root.Children.Add(_editor);
         if (_edit != null) DrawEditor();
+    }
+
+    /// <summary>« Générer automatiquement une nouvelle histoire » : des cartes neuves, de zéro, en crescendo.</summary>
+    private UIElement GeneratorCard(Sor4.Core.ModStudio studio)
+    {
+        var client = AiKeyStore.Client();
+        var name = new TextBox { Text = NewName("Histoire auto"), Width = 300, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 6) };
+        AutomationProperties.SetName(name, "Nom de l'histoire générée");
+        var countLabel = Ui.Text("", 16, FontWeights.Bold, Ui.Res("Violet"));
+        var count = new Slider { Minimum = 2, Maximum = 12, Value = 6, TickFrequency = 1, IsSnapToTickEnabled = true, Width = 360, HorizontalAlignment = HorizontalAlignment.Left };
+        AutomationProperties.SetName(count, "Nombre de niveaux");
+        void Upd() => countLabel.Text = $"🗺️ {count.Value:0} niveaux (1 niveau = 1 chapitre, avec son boss)";
+        count.ValueChanged += (_, _) => Upd(); Upd();
+        ComboBox Combo(string label, params string[] items)
+        {
+            var c = new ComboBox { Width = 300, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 6) };
+            foreach (var i in items) c.Items.Add(i);
+            c.SelectedIndex = 1;
+            AutomationProperties.SetName(c, label);
+            return c;
+        }
+        var diff = Combo("Difficulté", "🙂 Facile", "😠 Normal", "🔥 Difficile", "💀 Mania");
+        var vol = Combo("Volume", "⚡ Court (4 à 6 étapes par niveau)", "⚔️ Normal (5 à 7 étapes)", "🏋️ Long (6 à 8 étapes)");
+        var retro = new CheckBox { Content = "🕹️ Ajouter des ennemis rétro (SOR1 à 3) dans la 2e moitié", FontSize = 14, Margin = new Thickness(0, 2, 0, 4) };
+        var useDesign = new CheckBox { Content = "🧠 Laisser l'IA imaginer les niveaux (noms, décors, familles d'ennemis, boss)", FontSize = 14, IsEnabled = client.CanDesign, IsChecked = client.CanDesign, Margin = new Thickness(0, 2, 0, 4) };
+        var useDraw = new CheckBox { Content = "✨ Faire créer les images des cartes par l'IA (sinon : carte dessinée par le logiciel)", FontSize = 14, IsEnabled = client.CanDraw, IsChecked = client.CanDraw, Margin = new Thickness(0, 2, 0, 4) };
+        AutomationProperties.SetName(useDesign, "IA de conception"); AutomationProperties.SetName(useDraw, "IA des images");
+        var go = Ui.Button("🪄 Générer l'histoire", async (_, _) =>
+        {
+            string n = name.Text.Trim();
+            if (n.Length == 0) { MainWindow.ShowWarning("Donnez un nom à l'histoire."); return; }
+            if (studio.State.Stories.Any(s => s.Name == n)) { MainWindow.ShowWarning($"Une histoire s'appelle déjà « {n} »."); return; }
+            var req = new StoryRequest { Name = n, Levels = (int)count.Value, Difficulty = diff.SelectedIndex, Volume = vol.SelectedIndex, Retro = retro.IsChecked == true };
+            bool design = useDesign.IsChecked == true, draw = useDraw.IsChecked == true;
+            if (draw && !MainWindow.Confirm($"L'IA va créer environ {req.Levels * 5} images ({req.Levels} cartes). Avec une IA locale, comptez souvent une minute par image ; avec OpenAI, c'est payant. On y va ?")) return;
+            List<CustomLevel>? made = null;
+            string? title = null;
+            var images = new Dictionary<string, Sor4.Core.Textures.RgbaImage>();
+            bool ok = await MainWindow.Instance.RunBusy("🪄 Création de l'histoire…", async p =>
+            {
+                var (_, enemies) = await Task.Run(studio.ReadLevelCatalog);
+                var ideas = StoryGenerator.DefaultIdeas(req);
+                if (design)
+                {
+                    MainWindow.Instance.SetBusyText("🧠 L'IA imagine les niveaux…");
+                    var (sys, prompt) = StoryGenerator.DesignPrompt(req);
+                    string json = await client.DesignAsync(sys, prompt);
+                    (title, ideas) = StoryGenerator.ParseDesign(json, req);
+                }
+                var taken = studio.State.Levels.Select(l => l.Name).ToHashSet();
+                made = StoryGenerator.Generate(req, enemies, ideas, taken);
+                for (int i = 0; i < made.Count; i++)
+                {
+                    var lv = made[i]; var spec = lv.Map!;
+                    MainWindow.Instance.SetBusyText($"🖼️ Carte {i + 1} sur {made.Count} : {lv.Name}…");
+                    p.Report(i / (double)made.Count);
+                    if (draw && !string.IsNullOrWhiteSpace(spec.Prompt))
+                    {
+                        var img = await AiMaps.DrawAsync(spec.Prompt!, spec.WidthPx, null, $"carte {i + 1}/{made.Count}");
+                        spec.Source = NewMapSpec.SourceAi; spec.WidthPx = img.Width; spec.HeightPx = img.Height;
+                        images[lv.Id] = img;
+                    }
+                    else images[lv.Id] = await Task.Run(() => MapImage.Generate(spec.WidthPx, spec.HeightPx, spec.FloorBottomPx, spec.FloorTopPx, seed: spec.Seed));
+                }
+                await Task.Run(() =>
+                {
+                    foreach (var (id, img) in images)
+                    {
+                        string file = studio.LevelImagePath(id);
+                        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+                        File.WriteAllBytes(file, Sor4.Core.Textures.TextureCodec.EncodePng(img));
+                    }
+                });
+            }, "🪄");
+            if (!ok || made == null) return;
+            studio.State.Levels.AddRange(made.Select(l => l.Clone()));
+            var story = new CustomStory { Name = n, Chapters = StoryGenerator.Chapters(made) };
+            studio.State.Stories.Add(story);
+            studio.SaveState();
+            MainWindow.ShowInfo($"🎉 « {n} » est prête : {made.Count} niveaux neufs ({string.Join(", ", made.Select(l => l.Name))}).\n\n" +
+                                "Choisissez-la dans « 🎬 Histoire jouée », puis prenez un emplacement de sauvegarde vide. Chaque niveau reste modifiable dans la page Niveaux.");
+            Refresh();
+        }, big: true);
+        AutomationProperties.SetName(go, "Générer l'histoire");
+        string aiState = (client.CanDesign, client.CanDraw) switch
+        {
+            (false, false) => "🤖 Aucune IA réglée : le logiciel crée tout seul (décors dessinés). Pour des décors créés par IA : Réglages ➜ 🤖 Intelligence artificielle.",
+            _ => "🤖 IA prête : " + string.Join(" et ", new[] { client.CanDesign ? "conception des niveaux" : null, client.CanDraw ? "images des cartes" : null }.OfType<string>()) + ".",
+        };
+        return Ui.Card(Ui.Stack(
+            Ui.Sub("🪄 Générer automatiquement une nouvelle histoire"),
+            Ui.Muted("Le logiciel crée de zéro des cartes neuves, une par niveau, de plus en plus dures : d'abord des Galsia et des Donovan, puis la police, Diamond, Raven, Gold, les karatékas, Big Ben et l'Élite, " +
+                     "des groupes plus gros qui arrivent des deux côtés, un mini-boss au milieu des niveaux avancés et un boss du jeu à la fin de chaque niveau. Tonneaux, poubelles et caisses cachent pommes, poulets, argent, armes ou étoiles."),
+            Ui.Text("📝 Nom", 14, FontWeights.SemiBold), name,
+            countLabel, count,
+            Ui.Text("🎚️ Difficulté", 14, FontWeights.SemiBold), diff,
+            Ui.Text("📏 Volume (longueur des niveaux)", 14, FontWeights.SemiBold), vol,
+            retro, useDesign, useDraw,
+            Ui.Muted(aiState),
+            go), Ui.Res("J3"));
     }
 
     private string NewName(string baseName)

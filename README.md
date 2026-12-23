@@ -50,6 +50,9 @@
 | 🗂️ | **Vos parties** | Copie de la sauvegarde du jeu en un clic, et retour à une copie. |
 | 🎨 | **Personnages** | Raccourcis propres à chaque personnage (Jupe, Bottes, Pelage, Gants…), ou clic sur une partie, puis une couleur, ombres gardées ; ou vos propres images. Aperçu avant/après. |
 | 🛠️ | **Niveaux** | Créez vos niveaux sur une carte neuve (dessinée par le logiciel ou votre image) : à chaque étape, les ennemis ligne par ligne (type et nombre), leur arrivée (par groupes, un par un, d'un coup) et leur côté ; un clic pour les jouer en mode Histoire. |
+| 🪄 | **Histoire automatique** | Générez une histoire complète de 2 à 12 niveaux neufs, en crescendo (familles d'ennemis du jeu, mini-boss, boss de fin, tonneaux et butin), avec difficulté et volume au choix ; décors et idées par IA en option. |
+| 🏟️ | **Survie** | Des survies personnalisées qui remplacent le contenu du mode Survie : force des vagues, montée en puissance, étoiles, soin, armes. |
+| 🤖 | **IA (facultatif)** | IA locale (ex. FLUX.2 klein), OpenAI ou Claude pour créer les décors et imaginer les niveaux ; clés chiffrées sur le PC. |
 | 📖 | **Histoires** | Créez une seconde histoire (ou plusieurs) en enchaînant les niveaux du jeu chapitre par chapitre, et choisissez sur l'Accueil l'histoire jouée avant de lancer le jeu. |
 | 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |
 | 🤖 | **Bots « Rage Bots »** | Si le mod tiers Rage Bots est installé : choix des bots, de leur personnage, tenue, agressivité, niveau et comportement. |
@@ -65,6 +68,8 @@
 | ![Accueil](docs/images/capture-accueil.png) | ![Catalogue GameBanana](docs/images/capture-catalogue.png) |
 | **📚 Bibliothèque (mod de textures actif)** | **👥 Joueurs et bots** |
 | ![Bibliothèque](docs/images/capture-bibliotheque.png) | ![Joueurs](docs/images/capture-joueurs.png) |
+| **🪄 Histoire générée automatiquement** | **🏟️ Survie personnalisée** |
+| ![Histoire automatique](docs/images/capture-histoire-auto.png) | ![Survie](docs/images/capture-survie.png) |
 | **⚙️ Réglages** | |
 | ![Réglages](docs/images/capture-reglages.png) | |
 
@@ -81,7 +86,7 @@
 Voir [PHASES.md](PHASES.md) et le [journal des modifications](CHANGELOG.md). Prochaines étapes :
 - reprise en Survie avec une question dans le jeu (« Reprendre ? ») ;
 - personnage entièrement nouveau (nom, place dans le menu, coups) ;
-- vraies nouvelles cartes à partir de vos images, et placement des ennemis un par un ;
+- cartes assemblées à partir des décors du jeu, pièges et objets posés au sol ;
 - fusion de plusieurs mods « bigfile » ;
 - liens `nxm://` de Nexus Mods.
 

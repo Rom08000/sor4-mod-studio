@@ -1,0 +1,197 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Sor4.Core.Ai;
+
+/// <summary>
+/// Réglages de l'intelligence artificielle (gardés dans l'état de l'appli). Les clés n'y sont jamais :
+/// l'appli les range à part, chiffrées pour l'utilisateur Windows.
+/// </summary>
+public sealed class AiSettings
+{
+    public const string None = "aucune", OpenAi = "openai", Anthropic = "anthropic", Local = "locale";
+
+    /// <summary>Qui dessine les cartes : aucune, openai ou locale.</summary>
+    public string ImageProvider { get; set; } = None;
+    /// <summary>Qui imagine les niveaux (noms, décors, ennemis) : aucune (le logiciel seul), anthropic, openai ou locale.</summary>
+    public string TextProvider { get; set; } = None;
+    /// <summary>Adresse de l'IA locale compatible OpenAI (ex. « http://ordinateur:8888 »), saisie par l'utilisateur.</summary>
+    public string LocalUrl { get; set; } = "";
+    public string LocalTextModel { get; set; } = "";
+    /// <summary>Taille demandée à l'IA locale (multiple de 16).</summary>
+    public int LocalWidth { get; set; } = 1792;
+    public int LocalHeight { get; set; } = 768;
+    public string OpenAiImageModel { get; set; } = "gpt-image-1";
+    public string OpenAiTextModel { get; set; } = "gpt-4.1-mini";
+    public string AnthropicModel { get; set; } = "claude-sonnet-4-5";
+
+    public AiSettings Clone() => (AiSettings)MemberwiseClone();
+}
+
+/// <summary>Clés d'accès (jamais enregistrées dans l'état ni dans le dépôt).</summary>
+public sealed record AiKeys(string? OpenAi, string? Anthropic, string? Local);
+
+public sealed class AiException : Exception
+{
+    public AiException(string message, Exception? inner = null) : base(message, inner) { }
+}
+
+/// <summary>Appels aux IA : images (OpenAI ou IA locale) et texte JSON (Anthropic, OpenAI ou IA locale).</summary>
+public sealed class AiClient
+{
+    public const string OpenAiBase = "https://api.openai.com", AnthropicBase = "https://api.anthropic.com";
+    private readonly HttpClient _http;
+    private readonly AiSettings _s;
+    private readonly AiKeys _keys;
+
+    public AiClient(HttpClient http, AiSettings settings, AiKeys keys)
+    {
+        _http = http; _s = settings; _keys = keys;
+    }
+
+    public bool CanDraw => _s.ImageProvider switch
+    {
+        AiSettings.OpenAi => !string.IsNullOrWhiteSpace(_keys.OpenAi),
+        AiSettings.Local => LocalBase() != null,
+        _ => false,
+    };
+
+    public bool CanDesign => _s.TextProvider switch
+    {
+        AiSettings.OpenAi => !string.IsNullOrWhiteSpace(_keys.OpenAi),
+        AiSettings.Anthropic => !string.IsNullOrWhiteSpace(_keys.Anthropic),
+        AiSettings.Local => LocalBase() != null,
+        _ => false,
+    };
+
+    /// <summary>Taille d'une image demandée (une carte en assemble plusieurs).</summary>
+    public (int W, int H) ImageSize => _s.ImageProvider == AiSettings.Local
+        ? (Math.Clamp(_s.LocalWidth / 16 * 16, 256, 2048), Math.Clamp(_s.LocalHeight / 16 * 16, 256, 2048))
+        : (1536, 1024);
+
+    private string? LocalBase()
+    {
+        string u = (_s.LocalUrl ?? "").Trim().TrimEnd('/');
+        if (u.EndsWith("/v1", StringComparison.OrdinalIgnoreCase)) u = u[..^3];
+        return Uri.TryCreate(u, UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https") ? u : null;
+    }
+
+    // ---------- Images ----------
+
+    /// <summary>Crée une image (PNG ou JPG) à partir d'une description.</summary>
+    public async Task<byte[]> DrawAsync(string prompt, CancellationToken ct = default)
+    {
+        var (w, h) = ImageSize;
+        JsonObject body;
+        string url, who;
+        string? key;
+        if (_s.ImageProvider == AiSettings.OpenAi)
+        {
+            who = "OpenAI"; key = _keys.OpenAi; url = OpenAiBase + "/v1/images/generations";
+            body = new JsonObject { ["model"] = _s.OpenAiImageModel, ["prompt"] = prompt, ["n"] = 1, ["size"] = $"{w}x{h}" };
+            if (!_s.OpenAiImageModel.StartsWith("gpt-image", StringComparison.OrdinalIgnoreCase)) body["response_format"] = "b64_json";
+        }
+        else if (_s.ImageProvider == AiSettings.Local && LocalBase() is { } b)
+        {
+            who = "l'IA locale"; key = _keys.Local; url = b + "/v1/images/generations";
+            body = new JsonObject { ["prompt"] = prompt, ["n"] = 1, ["width"] = w, ["height"] = h, ["response_format"] = "b64_json", ["output_format"] = "png" };
+        }
+        else throw new AiException("Aucune IA d'images n'est réglée : voir Réglages ➜ Intelligence artificielle.");
+
+        var json = await PostAsync(url, body, key, who, bearer: true, ct);
+        var item = json["data"]?.AsArray().FirstOrDefault();
+        if (item?["b64_json"]?.GetValue<string>() is { Length: > 0 } b64) return Convert.FromBase64String(b64);
+        if (item?["url"]?.GetValue<string>() is { Length: > 0 } link)
+        {
+            var abs = Uri.TryCreate(link, UriKind.Absolute, out var u) ? u : new Uri(new Uri(url), link);
+            using var req = new HttpRequestMessage(HttpMethod.Get, abs);
+            if (!string.IsNullOrWhiteSpace(key) && _s.ImageProvider == AiSettings.Local) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            using var res = await _http.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode) throw new AiException($"{who} : image introuvable ({(int)res.StatusCode}).");
+            return await res.Content.ReadAsByteArrayAsync(ct);
+        }
+        throw new AiException($"{who} n'a renvoyé aucune image.");
+    }
+
+    // ---------- Texte ----------
+
+    /// <summary>Demande une réponse JSON (objet) ; renvoie le texte JSON.</summary>
+    public async Task<string> DesignAsync(string system, string prompt, CancellationToken ct = default)
+    {
+        string text;
+        if (_s.TextProvider == AiSettings.Anthropic)
+        {
+            var body = new JsonObject
+            {
+                ["model"] = _s.AnthropicModel, ["max_tokens"] = 8000, ["system"] = system,
+                ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = prompt }),
+            };
+            var json = await PostAsync(AnthropicBase + "/v1/messages", body, _keys.Anthropic, "Claude (Anthropic)", bearer: false, ct);
+            text = string.Concat(json["content"]?.AsArray().Select(c => c?["type"]?.GetValue<string>() == "text" ? c["text"]?.GetValue<string>() : null) ?? Array.Empty<string>());
+        }
+        else if (_s.TextProvider is AiSettings.OpenAi or AiSettings.Local)
+        {
+            bool local = _s.TextProvider == AiSettings.Local;
+            string url = local ? (LocalBase() ?? throw new AiException("Adresse de l'IA locale invalide.")) + "/v1/chat/completions" : OpenAiBase + "/v1/chat/completions";
+            var body = new JsonObject
+            {
+                ["model"] = local ? (string.IsNullOrWhiteSpace(_s.LocalTextModel) ? "local" : _s.LocalTextModel) : _s.OpenAiTextModel,
+                ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system }, new JsonObject { ["role"] = "user", ["content"] = prompt }),
+            };
+            if (!local) body["response_format"] = new JsonObject { ["type"] = "json_object" };
+            var json = await PostAsync(url, body, local ? _keys.Local : _keys.OpenAi, local ? "l'IA locale" : "OpenAI", bearer: true, ct);
+            text = json["choices"]?.AsArray().FirstOrDefault()?["message"]?["content"]?.GetValue<string>() ?? "";
+        }
+        else throw new AiException("Aucune IA de conception n'est réglée : voir Réglages ➜ Intelligence artificielle.");
+        return ExtractJson(text);
+    }
+
+    /// <summary>Garde l'objet JSON d'une réponse (l'IA ajoute parfois du texte ou des balises ```).</summary>
+    public static string ExtractJson(string text)
+    {
+        int a = text.IndexOf('{'), b = text.LastIndexOf('}');
+        if (a < 0 || b <= a) throw new AiException("Réponse de l'IA sans données exploitables.");
+        return text[a..(b + 1)];
+    }
+
+    private async Task<JsonNode> PostAsync(string url, JsonObject body, string? key, string who, bool bearer, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        if (!string.IsNullOrWhiteSpace(key))
+        {
+            if (bearer) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key.Trim());
+            else req.Headers.Add("x-api-key", key.Trim());
+        }
+        if (!bearer) req.Headers.Add("anthropic-version", "2023-06-01");
+        HttpResponseMessage res;
+        try { res = await _http.SendAsync(req, ct); }
+        catch (HttpRequestException ex) { throw new AiException($"{who} injoignable : {ex.Message}", ex); }
+        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested) { throw new AiException($"{who} ne répond pas (délai dépassé).", ex); }
+        using (res)
+        {
+            string txt = await res.Content.ReadAsStringAsync(ct);
+            if (!res.IsSuccessStatusCode)
+            {
+                string detail = txt;
+                try { detail = JsonNode.Parse(txt)?["error"]?["message"]?.GetValue<string>() ?? JsonNode.Parse(txt)?["detail"]?.ToString() ?? txt; } catch (JsonException) { }
+                if (detail.Length > 300) detail = detail[..300] + "…";
+                detail = detail.Trim().TrimEnd('.');
+                string hint = (int)res.StatusCode switch
+                {
+                    401 or 403 => " Vérifiez la clé dans Réglages.",
+                    429 => " Quota ou limite atteinte : réessayez plus tard.",
+                    503 when who == "l'IA locale" => " Chargez d'abord un modèle dans votre IA locale (par exemple FLUX.2 klein dans Unsloth Studio), puis réessayez.",
+                    _ => "",
+                };
+                throw new AiException($"{who} a refusé la demande ({(int)res.StatusCode}) : {detail}.{hint}");
+            }
+            try { return JsonNode.Parse(txt) ?? throw new AiException($"{who} : réponse vide."); }
+            catch (JsonException ex) { throw new AiException($"{who} : réponse illisible.", ex); }
+        }
+    }
+}

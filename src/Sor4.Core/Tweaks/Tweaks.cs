@@ -51,6 +51,9 @@ public sealed class TweakSettings
     /// <summary>Niveaux créés à écrire dans le jeu (ceux de l'histoire jouée).</summary>
     public List<Sor4.Core.Levels.CustomLevel> Levels { get; set; } = new();
 
+    /// <summary>Survie jouée dans le mode Survie (null = Survie d'origine).</summary>
+    public Sor4.Core.Survival.CustomSurvival? Survival { get; set; }
+
     public const double MinHealthMultiplier = 0.5;
     public const double MaxHealthMultiplier = 3.0;
 
@@ -58,7 +61,7 @@ public sealed class TweakSettings
                              && HealthByCharacter.Values.All(v => Math.Abs(v - 1.0) < 1e-9)
                              && Math.Abs(FoodMultiplier - 1.0) < 1e-9 && Math.Abs(WeaponDurabilityMultiplier - 1.0) < 1e-9
                              && Math.Abs(EnemyDamageMultiplier - 1.0) < 1e-9 && Math.Abs(EnemyHealthMultiplier - 1.0) < 1e-9
-                             && Story == null && Levels.Count == 0;
+                             && Story == null && Levels.Count == 0 && Survival == null;
 
     public TweakSettings Clone() => new()
     {
@@ -73,6 +76,7 @@ public sealed class TweakSettings
         EnemyHealthMultiplier = EnemyHealthMultiplier,
         Story = Story?.Clone(),
         Levels = Levels.Select(l => l.Clone()).ToList(),
+        Survival = Survival?.Clone(),
     };
 
     /// <summary>Raccourci « Armes pour tous » : coche tous les jouables connus.</summary>
@@ -561,6 +565,7 @@ public static class TweakEngine
             list.Add(new EnemyTweak(s.EnemyDamageMultiplier, s.EnemyHealthMultiplier));
         if (s.Levels.Count > 0) list.Add(new Sor4.Core.Levels.LevelsTweak(s.Levels)); // avant l'histoire, qui s'y réfère
         if (s.Story != null) list.Add(new Sor4.Core.Story.StoryTweak(s.Story.Chapters));
+        if (s.Survival != null) list.Add(new Sor4.Core.Survival.SurvivalTweak(s.Survival));
         // Nombre d'ennemis : demande de modifier les vagues des niveaux (à venir). (emplacement des niveaux de difficulté non confirmé).
         return list;
     }

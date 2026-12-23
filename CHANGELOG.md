@@ -5,6 +5,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.35] - 2026-12-23
+
+### Ajouté
+- **🪄 Générer automatiquement une nouvelle histoire** (page Histoires) : de 2 à 12 niveaux, créés de zéro sur des cartes neuves, en crescendo. Vous choisissez la difficulté (facile à mania) et le volume (4 à 8 étapes par niveau). Comme dans le jeu d'origine : d'abord des Galsia et des Donovan, puis la police, Diamond, Raven, Gold, les karatékas, Big Ben et l'Élite ; des variantes plus fortes au fil de l'histoire ; des groupes plus gros qui arrivent des deux côtés ; un mini-boss au milieu des niveaux avancés ; un boss du jeu différent à la fin de chaque niveau ; des objets cassables à chaque étape. En option : ennemis rétro dans la 2e moitié.
+- **🤖 Intelligence artificielle** (Réglages, facultatif) : une IA d'images (IA locale compatible OpenAI, par exemple FLUX.2 klein dans Unsloth Studio, ou OpenAI) crée le décor des cartes à partir d'une description ; une IA de texte (Claude d'Anthropic, OpenAI ou IA locale) imagine les niveaux d'une histoire (noms, décors, familles d'ennemis, boss), toujours vérifiés contre les listes du jeu. Les clés sont chiffrées pour votre compte Windows (DPAPI), jamais écrites en clair ; l'adresse de l'IA locale se règle dans le logiciel.
+- **✨ Image créée par l'IA** dans la carte d'un niveau (page Niveaux) : une description, puis « Créer l'image ». Plusieurs images sont assemblées en une longue rue avec un fondu.
+- **🏟️ Survie** (nouvelle page) : des survies personnalisées qui remplacent le contenu du mode Survie du jeu (même menu, mêmes arènes, mêmes ennemis et bonus). Réglages : force des vagues au départ, montée en puissance, plafond, pause entre vagues, étoiles à chaque niveau, armes de l'arène, niveaux de boss en plus (🧪), soin entre les niveaux. Modèles Détente, Marathon, Boss, Brutale. « 🏟️ Survie d'origine » remet le jeu normal.
+
+### Modifié
+- **Moins de marche sans ennemis** : sur une carte longue, le logiciel ajoute des **étapes de relais** entre vos étapes (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'environ un écran sans combattre. Un nouveau niveau propose 5 étapes au lieu de 3. Les niveaux déjà créés sont réécrits automatiquement.
+- **Butin varié** : les objets « vie et argent » ou « de tout » sont tirés au sort avec des proportions proches du jeu (surtout pommes et argent, poulets plus rares), jamais deux fois le même objet de suite dans une étape. Le tirage est fixe pour un niveau donné.
+
 ## [0.1.34] - 2026-12-23
 
 ### Ajouté

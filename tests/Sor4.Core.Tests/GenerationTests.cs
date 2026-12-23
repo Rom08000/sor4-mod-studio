@@ -1,0 +1,163 @@
+using Sor4.Core.Formats;
+using Sor4.Core.Levels;
+using Sor4.Core.Story;
+using Sor4.Core.Survival;
+using Sor4.Core.Textures;
+
+namespace Sor4.Core.Tests;
+
+public class GenerationTests
+{
+    private const string Galsia = "characters/sor4_enemies/galsia/chrsor4_l0_galsia";
+
+    private static NewMapSpec Wide(int stops, int width)
+    {
+        var s = new NewMapSpec { WidthPx = width, HeightPx = MapImage.StandardHeight };
+        for (int i = 0; i < stops; i++) s.Stops.Add(new MapStop { Enemies = { new() { Character = Galsia, Count = 5 } } });
+        NewMapBuilder.Spread(s);
+        return s;
+    }
+
+    [Fact]
+    public void Long_maps_get_relay_stops_so_the_walk_without_enemies_stays_short()
+    {
+        var s = Wide(3, 18410);   // la carte « Docks » de l'essai : 3 étapes sur 184 unités
+        int added = NewMapBuilder.Densify(s);
+        Assert.True(added >= 2, $"ajoutées : {added}");
+        Assert.True(s.Stops.Count >= NewMapBuilder.MinStops);
+        var xs = s.Stops.Select(st => NewMapBuilder.StopX(s, st)).OrderBy(x => x).ToList();
+        for (int i = 1; i < xs.Count; i++) Assert.InRange(xs[i] - xs[i - 1] - NewMapBuilder.ArenaWidth, 2, NewMapBuilder.MaxWalkGap);
+        Assert.All(s.Stops, st => Assert.True(st.Total > 0));
+        NewMapBuilder.Validate(s, _ => true);
+    }
+
+    [Fact]
+    public void Short_maps_are_left_alone()
+    {
+        var s = Wide(2, NewMapBuilder.WidthFor(2));
+        Assert.Equal(0, NewMapBuilder.Densify(s));
+        Assert.Equal(2, s.Stops.Count);
+    }
+
+    [Fact]
+    public void Mixed_loot_varies_and_is_mostly_apples_and_money_like_the_game()
+    {
+        var s = Wide(1, 8000);
+        s.Seed = 1234;
+        var counts = new Dictionary<string, int>();
+        for (int i = 0; i < 200; i++)
+            foreach (var it in NewMapBuilder.DrawLoot(s, i, new MapStop { Loot = CrateLoot.Mix }, 4))
+                counts[it] = counts.GetValueOrDefault(it) + 1;
+        int total = counts.Values.Sum();
+        Assert.Equal(4, counts.Count);
+        Assert.InRange(counts["objects/pickup_chicken"] / (double)total, 0.08, 0.30);
+        Assert.True(counts["objects/pickup_apple"] > counts["objects/pickup_chicken"]);
+        // Jamais deux fois le même objet de suite dans une étape.
+        var one = NewMapBuilder.DrawLoot(s, 0, new MapStop { Loot = CrateLoot.Mix }, 8);
+        for (int i = 1; i < one.Count; i++) Assert.NotEqual(one[i - 1], one[i]);
+        // Même niveau, même étape : même butin (pas de surprise d'une application à l'autre).
+        Assert.Equal(one, NewMapBuilder.DrawLoot(s, 0, new MapStop { Loot = CrateLoot.Mix }, 8));
+    }
+
+    private static List<EnemyKind> Kinds() => new[]
+    {
+        "galsia/chrsor4_l0_galsia", "galsia/chrsor4_l3_bt", "galsia/chrsor4_l6_garam", "donovan/chrsor4_l0_donovan", "donovan/chrsor4_l2_gudden",
+        "signal/chrsor4_l0_signal_y", "dylan/chrsor4_l0_dylan", "cop/chrsor4cop_l0_cop", "sugar/chrsor4sugar_l0_sugar",
+        "diamond/chrsor4_l0_diamond", "raven/chrsor4raven_l0_raven", "gold/chrsor4_l0_gold", "victoria/chrsor4victoria_l1_victoria",
+        "karate/chrsor4karate_l0_masa", "karate/chrsor4karate_l7_tiger", "bigben/chrsor4bigben_l0_bigben", "koobo/chrsor4baabo", "elite/chrsor4_l0_elite",
+    }.Select(p => new EnemyKind("characters/sor4_enemies/" + p, p, "SOR4")).ToList();
+
+    [Fact]
+    public void Generated_story_goes_crescendo_with_a_boss_per_level()
+    {
+        var r = new StoryRequest { Levels = 8, Difficulty = 1, Volume = 1, Seed = 42 };
+        var levels = StoryGenerator.Generate(r, Kinds(), StoryGenerator.DefaultIdeas(r));
+        Assert.Equal(8, levels.Count);
+        Assert.Equal(8, levels.Select(l => l.Name).Distinct().Count());
+        double Strength(CustomLevel l) => l.Map!.Stops.SelectMany(s => s.Enemies).Where(e => !LevelBuilder.IsBoss(e.Character) && !e.Character.EndsWith("koobo"))
+            .Sum(e => e.Count * (1 + StoryGenerator.FamilyRank(e.Character) / 4.0 + StoryGenerator.Variant(e.Character) / 8.0));
+        Assert.True(Strength(levels[^1]) > Strength(levels[0]) * 1.8, $"{Strength(levels[0])} → {Strength(levels[^1])}");
+        Assert.True(levels[^1].Map!.Stops.Count >= levels[0].Map!.Stops.Count);
+        var bosses = new List<string>();
+        foreach (var l in levels)
+        {
+            Assert.True(l.Map!.Stops.Count >= NewMapBuilder.MinStops);
+            var last = l.Map.Stops[^1];
+            var boss = last.Enemies.Single(e => LevelBuilder.Bosses.Any(b => b.Path == e.Character));
+            Assert.Equal(1, boss.Count);
+            bosses.Add(boss.Character);
+            NewMapBuilder.Validate(l.Map, _ => true);
+            Assert.Equal(0, NewMapBuilder.Densify(l.Map.Clone()) > 1 ? 1 : 0); // déjà bien réparti
+        }
+        Assert.Equal(bosses.Count, bosses.Distinct().Count());
+        // Le premier niveau ne présente que les familles de début de jeu.
+        Assert.All(levels[0].Map!.Stops.SelectMany(s => s.Enemies).Where(e => !LevelBuilder.IsBoss(e.Character) && !LevelBuilder.Bosses.Any(b => b.Path == e.Character)),
+            e => Assert.True(StoryGenerator.FamilyRank(e.Character) <= 2.5, e.Character));
+        Assert.Equal(8, StoryGenerator.Chapters(levels).Count);
+    }
+
+    [Fact]
+    public void Ai_design_is_checked_against_the_game_lists()
+    {
+        var r = new StoryRequest { Levels = 3, Seed = 1 };
+        string json = "Voici : {\"title\":\"Nuit rouge\",\"levels\":[{\"name\":\"Quai 9\",\"scene\":\"docks\",\"families\":[\"galsia\",\"ninja\",\"COP\"],\"boss\":\"diva\"},{\"name\":\"\",\"families\":[]}]}";
+        var (title, ideas) = StoryGenerator.ParseDesign(json, r);
+        Assert.Equal("Nuit rouge", title);
+        Assert.Equal(3, ideas.Count);
+        Assert.Equal(new[] { "galsia", "cop" }, ideas[0].Families);
+        Assert.Equal(LevelBuilder.Bosses[0].Path, ideas[0].Boss);
+        Assert.False(string.IsNullOrEmpty(ideas[1].Name));
+        Assert.NotEmpty(ideas[2].Families);
+    }
+
+    [Fact]
+    public void Ai_images_are_joined_into_one_long_map()
+    {
+        var a = new RgbaImage(64, 32, Enumerable.Repeat((byte)200, 64 * 32 * 4).ToArray(), false);
+        var b = new RgbaImage(64, 32, Enumerable.Repeat((byte)20, 64 * 32 * 4).ToArray(), false);
+        var map = StoryGenerator.Compose(new[] { a, b }, 900, 140, blend: 20);
+        Assert.Equal(900, map.Width);
+        Assert.Equal(140, map.Height);
+        Assert.Equal(200, map.Pixels[0]);
+        Assert.Equal(20, map.Pixels[(10 * 900 + 300) * 4]);
+        Assert.InRange(StoryGenerator.PartsFor(15000, 1792, 768), 4, 6);
+    }
+
+    [SampleFact]
+    public void Custom_survival_changes_the_game_survival_settings()
+    {
+        var bf = Samples.Vanilla();
+        var before = SurvivalConfig.Read(bf)!;
+        ulong first = before.Get(SurvivalConfig.FFirstRank)!.Varint;
+        var biomes = SurvivalConfig.Biomes(bf);
+        Assert.True(biomes.Count >= 4, string.Join(", ", biomes.Select(x => x.Key)));
+        Assert.True(biomes[0].IsStart);
+        var c = new CustomSurvival { StartPercent = 50, StarsPerLevel = 2, HealingItem = SurvivalConfig.Chicken, PauseSeconds = 4 };
+        var changed = SurvivalConfig.Apply(bf, c);
+        Assert.Equal(new[] { SurvivalConfig.Name }, changed);
+        var after = SurvivalConfig.Read(bf)!;
+        Assert.Equal(Math.Max(1, Math.Round(first * 0.5)), after.Get(SurvivalConfig.FFirstRank)!.Varint);
+        Assert.Equal(2, ScaledInt.Read(after.GetMessage(SurvivalConfig.FStars)!));
+        Assert.Equal(SurvivalConfig.Chicken, after.GetMessage(SurvivalConfig.FHealing)!.Get(1)!.String);
+        Assert.Equal(240UL, after.Get(SurvivalConfig.FPause)!.Varint);
+        Assert.Equal(biomes.Count, SurvivalConfig.Biomes(bf).Count);
+        // La Survie d'origine, sans réglage : rien ne change.
+        var bf2 = Samples.Vanilla();
+        Assert.Empty(SurvivalConfig.Apply(bf2, new CustomSurvival()));
+    }
+
+    [SampleFact]
+    public void Generated_story_is_written_into_the_game_data()
+    {
+        var bf = Samples.Vanilla();
+        var kinds = LevelBuilder.EnemyKinds(bf);
+        var r = new StoryRequest { Levels = 4, Difficulty = 2, Volume = 2, Retro = true, Seed = 7 };
+        var levels = StoryGenerator.Generate(r, kinds, StoryGenerator.DefaultIdeas(r));
+        var known = kinds.Select(k => k.Path).Concat(LevelBuilder.Bosses.Select(b => b.Path)).ToHashSet();
+        foreach (var l in levels) NewMapBuilder.Validate(l.Map!, known.Contains);
+        var written = LevelBuilder.Write(bf, levels);
+        Assert.NotEmpty(written);
+        foreach (var l in levels) Assert.NotNull(bf.Find("LevelData", l.StagePath(0)));
+        Assert.True(StoryCampaign.Write(bf, StoryCampaign.PadToGameChapters(StoryGenerator.Chapters(levels), 12)));
+    }
+}

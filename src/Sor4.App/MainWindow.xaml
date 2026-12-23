@@ -43,6 +43,7 @@
           <RadioButton x:Name="NavPersos" Style="{StaticResource Nav}" GroupName="nav" Content="🎨  Personnages" Checked="OnNav" Tag="personnages" />
           <RadioButton x:Name="NavNiveaux" Style="{StaticResource Nav}" GroupName="nav" Content="🛠️  Niveaux" Checked="OnNav" Tag="niveaux" />
           <RadioButton x:Name="NavHistoires" Style="{StaticResource Nav}" GroupName="nav" Content="📖  Histoires" Checked="OnNav" Tag="histoires" />
+          <RadioButton x:Name="NavSurvie" Style="{StaticResource Nav}" GroupName="nav" Content="🏟️  Survie" Checked="OnNav" Tag="survie" />
           <RadioButton x:Name="NavReglages" Style="{StaticResource Nav}" GroupName="nav" Content="🎛️  Réglages" Checked="OnNav" Tag="reglages" />
           <RadioButton x:Name="NavAide" Style="{StaticResource Nav}" GroupName="nav" Content="❓  Aide" Checked="OnNav" Tag="aide" />
         </StackPanel>

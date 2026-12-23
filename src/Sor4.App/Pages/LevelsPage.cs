@@ -101,10 +101,11 @@ public sealed class LevelsPage : UserControl, IRefreshable
     private CustomLevel NewLevel()
     {
         var spec = new NewMapSpec();
-        for (int i = 0; i < 3; i++)
+        int[] presets = { 0, 1, 1, 2, 2 };   // 5 étapes, de plus en plus dures (comme un niveau du jeu)
+        for (int i = 0; i < presets.Length; i++)
         {
             var stop = new MapStop();
-            NewMapBuilder.ApplyPreset(stop, Math.Min(i, 2), DefaultEnemies());
+            NewMapBuilder.ApplyPreset(stop, presets[i], DefaultEnemies());
             spec.Stops.Add(stop);
         }
         spec.WidthPx = NewMapBuilder.WidthFor(spec.Stops.Count);
@@ -124,7 +125,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
         _edit = lv; _isNew = isNew;
         _pickedImage = null;
         _previewImage = null;
-        if (!isNew && lv.Map?.Source == NewMapSpec.SourceImage)
+        if (!isNew && lv.Map?.Source is NewMapSpec.SourceImage or NewMapSpec.SourceAi)
         {
             string file = Services.Studio!.LevelImagePath(lv.Id);
             if (File.Exists(file)) { try { _pickedImage = TextureCodec.DecodePng(File.ReadAllBytes(file)); } catch (InvalidDataException) { } }
@@ -169,7 +170,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
 
     private RgbaImage CurrentImage(NewMapSpec spec)
     {
-        if (spec.Source == NewMapSpec.SourceImage && _pickedImage != null) return _pickedImage;
+        if (spec.Source is NewMapSpec.SourceImage or NewMapSpec.SourceAi && _pickedImage != null) return _pickedImage;
         if (_previewImage == null || _previewImage.Width != spec.WidthPx)
             _previewImage = MapImage.Generate(spec.WidthPx, spec.HeightPx, spec.FloorBottomPx, spec.FloorTopPx);
         return _previewImage;
@@ -238,10 +239,27 @@ public sealed class LevelsPage : UserControl, IRefreshable
         var card = Ui.Stack(Ui.Text("🖼️ La carte", 16, FontWeights.Bold),
             Ui.Muted("Une seule grande image qui défile de gauche à droite. Le logiciel la met à 1 400 pixels de haut ; la bande du sol (en vert) est l'endroit où l'on marche."));
 
-        var drawn = new RadioButton { Content = "🎨 Carte dessinée par le logiciel (ville au coucher du soleil)", GroupName = "source", IsChecked = spec.Source != NewMapSpec.SourceImage, FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
+        var drawn = new RadioButton { Content = "🎨 Carte dessinée par le logiciel (ville au coucher du soleil)", GroupName = "source", IsChecked = spec.Source is not (NewMapSpec.SourceImage or NewMapSpec.SourceAi), FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
         var mine = new RadioButton { Content = "📁 Mon image (PNG ou JPG, en largeur : un long décor)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceImage, FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
         var assemble = new RadioButton { Content = "🧱 Assembler des décors du jeu — prochaine version", GroupName = "source", IsEnabled = false, FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
-        var ai = new RadioButton { Content = "✨ Image créée sur votre PC à partir d'une description — prochaine version", GroupName = "source", IsEnabled = false, FontSize = 14, Margin = new Thickness(0, 2, 0, 6) };
+        var ai = new RadioButton { Content = "✨ Image créée par l'IA à partir d'une description (IA locale ou OpenAI, voir Réglages)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceAi, FontSize = 14, Margin = new Thickness(0, 2, 0, 2) };
+        AutomationProperties.SetName(ai, "Image créée par l'IA");
+        var prompt = new TextBox { Text = spec.Prompt ?? StoryGenerator.Scenes[0].Scene, Width = 620, FontSize = 14, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(24, 2, 0, 2) };
+        AutomationProperties.SetName(prompt, "Description du décor");
+        var draw = Ui.Button("✨ Créer l'image", async (_, _) =>
+        {
+            spec.Prompt = prompt.Text.Trim();
+            if (spec.Prompt.Length < 5) { MainWindow.ShowWarning("Décrivez le décor en quelques mots (en anglais de préférence), par exemple : harbour docks at night with containers."); return; }
+            int width = Math.Max(spec.WidthPx, NewMapBuilder.WidthFor(Math.Max(spec.Stops.Count, NewMapBuilder.MinStops)) + 3000);
+            RgbaImage? made = null;
+            bool done = await MainWindow.Instance.RunBusy("✨ Création de l'image de la carte…", async p => made = await AiMaps.DrawAsync(spec.Prompt, width, p), "✨");
+            if (!done || made == null) return;
+            _pickedImage = made;
+            spec.Source = NewMapSpec.SourceAi; spec.WidthPx = made.Width; spec.HeightPx = made.Height;
+            spec.FloorBottomPx = 30; spec.FloorTopPx = 420;
+            DrawEditor();
+        });
+        AutomationProperties.SetName(draw, "Créer l'image");
         AutomationProperties.SetName(drawn, "Carte dessinée");
         AutomationProperties.SetName(mine, "Mon image");
         var pick = Ui.Button("📂 Choisir une image…", (_, _) =>
@@ -266,10 +284,16 @@ public sealed class LevelsPage : UserControl, IRefreshable
             spec.WidthPx = NewMapBuilder.WidthFor(spec.Stops.Count); spec.HeightPx = MapImage.StandardHeight;
             DrawEditor();
         };
+        ai.Checked += (_, _) =>
+        {
+            if (spec.Source == NewMapSpec.SourceAi) return;
+            if (_pickedImage == null || spec.Source == NewMapSpec.SourceDrawn) { draw.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); return; }
+            spec.Source = NewMapSpec.SourceAi; DrawEditor();
+        };
         mine.Checked += (_, _) =>
         {
             if (spec.Source == NewMapSpec.SourceImage) return;
-            if (_pickedImage == null) { pick.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); if (_pickedImage == null) drawn.IsChecked = true; return; }
+            if (_pickedImage == null || spec.Source == NewMapSpec.SourceAi) { pick.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); if (_pickedImage == null) drawn.IsChecked = true; return; }
             spec.Source = NewMapSpec.SourceImage; spec.WidthPx = _pickedImage.Width; spec.HeightPx = _pickedImage.Height;
             DrawEditor();
         };
@@ -277,6 +301,8 @@ public sealed class LevelsPage : UserControl, IRefreshable
         card.Children.Add(Ui.Row(mine, pick));
         card.Children.Add(assemble);
         card.Children.Add(ai);
+        card.Children.Add(Ui.Row(prompt, draw));
+        card.Children.Add(Ui.Muted("💡 Décrivez un lieu, sans personnage : le style des décors de SOR4 et le sol en bas sont ajoutés tout seuls. L'image est faite de plusieurs morceaux mis bout à bout. Ajustez ensuite la bande verte du sol si besoin."));
 
         // Aperçu : image réduite, bande du sol et zones de combat des étapes.
         const int previewWidth = 900;
@@ -392,6 +418,9 @@ public sealed class LevelsPage : UserControl, IRefreshable
         var card = Ui.Stack(Ui.Text("⚔️ Étapes et ennemis", 16, FontWeights.Bold),
             Ui.Muted("Pour chaque étape : les ennemis (une ligne par type, avec leur nombre), comment ils arrivent et de quel côté. " +
                      "Les boutons 🙂 😠 🔥 remplissent l'étape d'un coup, à retoucher ensuite."));
+        int relays = NewMapBuilder.StopsNeeded(spec) - spec.Stops.Count;
+        if (relays > 0)
+            card.Children.Add(Ui.Text($"🔗 Carte longue : le logiciel ajoutera {relays} étape(s) de relais entre vos étapes (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'un écran sans combattre.", 14, FontWeights.SemiBold, Ui.Res("Violet")));
         var totalText = Ui.Text("", 15, FontWeights.SemiBold, Ui.Res("Violet"));
         void UpdTotal() => totalText.Text = $"👥 {spec.Stops.Sum(s => s.Total)} ennemis au total, sur {spec.Stops.Count} étape(s)";
 
@@ -539,7 +568,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
         var spec = lv.Map!;
         if (string.IsNullOrWhiteSpace(lv.Name)) { MainWindow.ShowWarning("Donnez un nom au niveau."); return; }
         if (studio.State.Levels.Any(l => l.Name == lv.Name && l.Id != lv.Id)) { MainWindow.ShowWarning($"Un niveau s'appelle déjà « {lv.Name} »."); return; }
-        if (spec.Source == NewMapSpec.SourceImage && _pickedImage == null) { MainWindow.ShowWarning("Choisissez l'image de la carte, ou prenez la carte dessinée par le logiciel."); return; }
+        if (spec.Source is NewMapSpec.SourceImage or NewMapSpec.SourceAi && _pickedImage == null) { MainWindow.ShowWarning("Choisissez ou créez l'image de la carte, ou prenez la carte dessinée par le logiciel."); return; }
         NewMapBuilder.Spread(spec);
         var known = _kinds.Select(k => k.Path).Concat(LevelBuilder.Bosses.Select(b => b.Path)).ToHashSet();
         try { NewMapBuilder.Validate(spec, known.Contains); }

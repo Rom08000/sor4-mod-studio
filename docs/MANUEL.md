@@ -186,13 +186,14 @@ Pour changer d'histoire avant de jouer : Accueil, liste **📖 Histoire jouée**
 Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les cartes neuves se créent dans 🛠️ Niveaux (voir plus bas).
 
 ## 6 quater. Créer un niveau 🛠️
-Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des niveaux du jeu (ni décor, ni ennemis). Ouvrez **Niveaux**, puis **➕ Créer un niveau**. Un niveau de 3 étapes (calme, normal, intense) est proposé tout de suite : il se joue tel quel ou se retouche.
+Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des niveaux du jeu (ni décor, ni ennemis). Ouvrez **Niveaux**, puis **➕ Créer un niveau**. Un niveau de 5 étapes (de calme à intense) est proposé tout de suite : il se joue tel quel ou se retouche.
 
 1. **Nom** du niveau.
 2. **🖼️ La carte** : une seule grande image qui défile de gauche à droite.
    - **🎨 Carte dessinée par le logiciel** : une ville au coucher du soleil, qui s'allonge toute seule quand on ajoute des étapes.
    - **📁 Mon image** : un PNG ou un JPG en largeur (un long décor). Le logiciel la met à 1 400 pixels de haut ; une image trop courte est répétée.
-   - « Assembler des décors du jeu » et « Image créée sur votre PC à partir d'une description » viendront dans une prochaine version.
+   - **✨ Image créée par l'IA** : décrivez le lieu en quelques mots (en anglais de préférence, sans personnage), puis **✨ Créer l'image**. Le style des décors de SOR4 et le sol en bas sont ajoutés tout seuls ; plusieurs images sont mises bout à bout. Il faut avoir réglé une IA d'images (voir « L'intelligence artificielle » plus bas). Ajustez ensuite la bande verte du sol si besoin.
+   - « Assembler des décors du jeu » viendra dans une prochaine version.
    - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol. Dans le jeu, la sortie est marquée par le **portail du mode Survie** 🌀, juste après la zone de combat de la dernière étape : il suffit de marcher dessus pour finir le niveau.
 3. **⚔️ Étapes et ennemis** : à chaque étape, la caméra s'arrête et les ennemis arrivent ; quand tous sont battus, « GO » s'affiche et on avance.
    - **Une ligne par type d'ennemi** : le nombre (− / +) et l'ennemi (SOR4, 👑 boss, rétro). **➕ Ajouter un type d'ennemi** pour en mélanger plusieurs. Les types sont mélangés à l'arrivée.
@@ -201,6 +202,8 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **Objets** : de 0 à 8 objets cassables par étape (tonneau, caisse, poubelle, vase, tonneau explosif…), qui contiennent au choix : 🎲 vie et argent, 🎁 de tout (vie, armes, étoile), 🔪 armes variées, 🍎 pommes, 🍗 poulets, 🍗✨ poulets dorés, ⭐ étoiles, 💰 argent, 🎯 un objet précis (une trentaine d'armes et de bonus du jeu : katana, épée de feu, grenade, sabre laser…) ou rien. L'aperçu les montre à leur place.
    - **🙂 Calme / 😠 Normal / 🔥 Intense** remplissent l'étape d'un coup (nombre, rythme, côté, objets), à retoucher ensuite.
    - Pour un boss de fin : sur la dernière étape, choisissez un 👑 boss (nombre 1), et ajoutez d'autres lignes pour son escorte.
+   - **🔗 Étapes de relais** : si la carte est longue, le logiciel ajoute tout seul des étapes entre les vôtres (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'environ un écran sans combattre. Un message violet l'annonce au-dessus des étapes.
+   - **Butin** : « vie et argent » et « de tout » sont tirés au sort comme dans le jeu (surtout pommes et argent, poulets plus rares), jamais deux fois le même objet de suite.
    - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
 4. **💾 Enregistrer** ou **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), l'image de la carte est ajoutée aux textures du jeu, puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.
 
@@ -256,18 +259,49 @@ Dans le cadre **🤖 Bots**, en bas de la page :
 - En jeu, appuyez sur **F7** pour faire venir les bots (voir le mode d'emploi de Rage Bots).
 - SOR4 Mod Studio modifie seulement le fichier de réglages `SoR4Bots.ini`, après en avoir fait une sauvegarde. Il ne touche jamais aux fichiers `.dll` de Rage Bots.
 
+## 6 quinquies. Générer une histoire automatiquement 🪄
+Page **Histoires**, carte **🪄 Générer automatiquement une nouvelle histoire** :
+
+1. Un **nom**, le **nombre de niveaux** (2 à 12 ; un niveau = un chapitre, avec son boss), la **difficulté** (🙂 facile à 💀 mania) et le **volume** (⚡ court : 4 à 6 étapes par niveau, ⚔️ normal : 5 à 7, 🏋️ long : 6 à 8).
+2. Options : **🕹️ ennemis rétro** (SOR1 à 3) dans la 2e moitié ; **🧠 laisser l'IA imaginer les niveaux** ; **✨ faire créer les images des cartes par l'IA**. Sans IA, le logiciel fait tout seul, avec des cartes dessinées.
+3. **🪄 Générer l'histoire**. Les niveaux sont créés de zéro et vont crescendo, comme dans le jeu : Galsia et Donovan d'abord, puis police, Diamond, Raven, Gold, karatékas, Big Ben, Élite ; des variantes plus fortes au fil des niveaux ; des groupes plus gros et des deux côtés ; un mini-boss au milieu des niveaux avancés ; un boss du jeu différent à la fin de chaque niveau ; tonneaux, poubelles et caisses à chaque étape.
+4. Choisissez l'histoire dans **🎬 Histoire jouée**, puis jouez sur un **emplacement de sauvegarde vide**. Chaque niveau reste modifiable dans **Niveaux**.
+
+Avec une IA d'images, comptez environ 5 images par carte ; une IA locale met souvent une minute par image.
+
+## 6 sexies. La Survie personnalisée 🏟️
+Le menu du jeu ne peut pas recevoir de nouveau mode : une survie personnalisée **remplace le contenu du mode Survie** du jeu. Le menu, les arènes, les ennemis et les bonus restent ceux du jeu ; c'est le dosage qui change.
+
+1. Page **Survie**, **📚 Mes survies** : partez d'un modèle (🙂 Détente, 🏃 Marathon, 👑 Boss, 💀 Brutale ou ➕ Vide).
+2. Réglez : force des vagues au 1er niveau, renforcement d'un niveau à l'autre, force maximale, pause entre deux vagues, étoiles posées à chaque niveau, chances d'armes de l'arène, niveaux de boss en plus (🧪 à l'essai), soin donné entre les niveaux.
+3. **▶️ Enregistrer et utiliser**, puis dans le jeu : **Survie**, comme d'habitude.
+
+Pour revenir à la Survie normale : **🎬 Survie jouée** = « 🏟️ Survie d'origine », puis **✅ Utiliser cette survie**. La reprise en Survie (Réglages) marche aussi avec une survie personnalisée.
+
+## 6 septies. L'intelligence artificielle 🤖
+Facultatif. **Réglages**, carte **🤖 Intelligence artificielle** :
+
+- **🖼️ Qui crée l'image des cartes ?** Aucune (carte dessinée), **IA locale** (un serveur compatible OpenAI sur votre PC ou votre réseau, par exemple Unsloth Studio avec FLUX.2 klein chargé) ou **OpenAI** (payant).
+- **🧠 Qui imagine les niveaux ?** Le logiciel seul (gratuit), **Claude d'Anthropic**, **OpenAI** ou l'**IA locale** (indiquez alors le nom du modèle de texte).
+- **Adresse de l'IA locale** (par exemple `http://mon-pc:8888`) et **taille d'une image** (multiples de 16).
+- **Clés** OpenAI, Anthropic, et de l'IA locale si elle en demande une. Elles sont chiffrées pour votre compte Windows et ne partent que vers le service choisi. Laissez une case vide pour garder la clé enregistrée ; **🗑️ Effacer les clés** les supprime.
+
+L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss sont toujours choisis dans les listes du jeu et vérifiés par le logiciel.
+
 ## 9. En cas de problème 🧯
 - **« Streets of Rage 4 est en cours d'exécution »** : fermez le jeu, puis recommencez.
 - **Le jeu plante ou s'affiche bizarrement après un mod** : désactivez le mod, ou cliquez sur **↩️ Revenir au jeu d'origine**.
 - **Après une mise à jour du jeu par Steam** : revenez au jeu d'origine, puis réactivez vos mods. Les mods faits pour l'ancienne version peuvent ne plus marcher.
 - **Si Steam a réparé le jeu (« Vérifier l'intégrité des fichiers »)**, vos modifications ont été effacées par Steam. Réappliquez vos réglages.
 - **Le catalogue ne s'affiche pas** : vérifiez votre connexion internet. GameBanana est peut-être momentanément indisponible.
+- **« Chargez d'abord un modèle dans votre IA locale »** : ouvrez votre IA locale et chargez un modèle d'images (par exemple FLUX.2 klein), puis réessayez.
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
 ## 10. Ce que la version 0.1.4 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
-- Assembler une carte à partir de décors du jeu, ou la créer à partir d'une description ; ajouter des objets cassables et des pièges sur une carte neuve.
+- Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
+- Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).
 - Combiner deux mods qui remplacent tous les deux le `bigfile`.
 - Ouvrir directement les liens « Mod Manager Download » de Nexus Mods.
 - Créer un personnage entièrement nouveau, avec son nom et ses coups (pour l'instant : nouvelle apparence d'une tenue).
