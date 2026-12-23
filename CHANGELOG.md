@@ -5,6 +5,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.37] - 2026-12-23
+
+### Ajouté
+- 🆓 **IA gratuites pour imaginer les niveaux** : Gemini (Google) et Groq, avec une clé gratuite (Réglages ➜ 🤖). Modèle au choix, par défaut `gemini-2.5-flash` et `openai/gpt-oss-120b`. Un service surchargé (503) est réessayé tout seul deux fois.
+- Page Histoires : une case IA grisée dit pourquoi, et comment l'activer.
+
+### Corrigé
+- Message d'erreur illisible quand Gemini refuse une demande.
+
 ## [0.1.36] - 2026-12-23
 
 ### Ajouté

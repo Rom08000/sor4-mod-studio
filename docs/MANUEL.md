@@ -295,10 +295,10 @@ Pour revenir à la Survie normale : **🎬 Survie jouée** = « 🏟️ Survie d
 Facultatif. **Réglages**, carte **🤖 Intelligence artificielle** :
 
 - **🖼️ Qui crée l'image des cartes ?** Aucune (carte dessinée), **IA locale** (un serveur compatible OpenAI sur votre PC ou votre réseau, par exemple Unsloth Studio avec FLUX.2 klein chargé) ou **OpenAI** (payant).
-- **🧠 Qui imagine les niveaux ?** Le logiciel seul (gratuit), **Claude d'Anthropic**, **OpenAI** ou l'**IA locale** (indiquez alors le nom du modèle de texte).
+- **🧠 Qui imagine les niveaux ?** Le logiciel seul (gratuit), **🆓 Gemini** ou **🆓 Groq** (gratuits avec une clé gratuite : aistudio.google.com ➜ « Get API key », console.groq.com ➜ « API Keys »), **Claude d'Anthropic** ou **OpenAI** (payants à l'usage ; un abonnement Claude Pro ne donne pas de clé API) ou l'**IA locale** (indiquez alors le nom du modèle de texte). Si Gemini est surchargé, le logiciel réessaie tout seul ; sinon changez de modèle dans la liste.
 - **Adresse de l'IA locale** (par exemple `http://mon-pc:8888`) et **taille d'une image** (multiples de 16).
 - **🔌 Tester et lister les modèles** : dit si l'IA locale répond, si la clé est acceptée, et liste ses modèles d'images et de texte (✅ chargé, ⏸️ non chargé). Choisissez-les directement dans les listes. Le test se refait tout seul à l'ouverture des Réglages ; l'état s'affiche aussi dans la carte 🪄 des Histoires. Avant une création, le logiciel vérifie qu'un modèle d'images est bien chargé et le dit clairement sinon.
-- **Clés** OpenAI, Anthropic, et de l'IA locale si elle en demande une. Elles sont chiffrées pour votre compte Windows et ne partent que vers le service choisi. Laissez une case vide pour garder la clé enregistrée ; **🗑️ Effacer les clés** les supprime.
+- **Clés** OpenAI, Anthropic, Gemini, Groq, et de l'IA locale si elle en demande une. Elles sont chiffrées pour votre compte Windows et ne partent que vers le service choisi. Laissez une case vide pour garder la clé enregistrée ; **🗑️ Effacer les clés** les supprime.
 
 L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss sont toujours choisis dans les listes du jeu et vérifiés par le logiciel.
 

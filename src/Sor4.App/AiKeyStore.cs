@@ -21,6 +21,8 @@ public static class AiKeyStore
         public string? OpenAi { get; set; }
         public string? Anthropic { get; set; }
         public string? Local { get; set; }
+        public string? Groq { get; set; }
+        public string? Gemini { get; set; }
     }
 
     public static AiKeys Load()
@@ -30,7 +32,7 @@ public static class AiKeyStore
             if (!File.Exists(FilePath)) return new AiKeys(null, null, null);
             var plain = ProtectedData.Unprotect(File.ReadAllBytes(FilePath), Entropy, DataProtectionScope.CurrentUser);
             var d = JsonSerializer.Deserialize<Data>(plain) ?? new Data();
-            return new AiKeys(d.OpenAi, d.Anthropic, d.Local);
+            return new AiKeys(d.OpenAi, d.Anthropic, d.Local, d.Groq, d.Gemini);
         }
         catch (Exception ex) when (ex is CryptographicException or JsonException or IOException)
         {
@@ -39,12 +41,13 @@ public static class AiKeyStore
     }
 
     /// <summary>Enregistre les clés ; une valeur null garde l'ancienne, une chaîne vide l'efface.</summary>
-    public static void Save(string? openAi, string? anthropic, string? local)
+    public static void Save(string? openAi, string? anthropic, string? local, string? groq = null, string? gemini = null)
     {
         var old = Load();
         var d = new Data
         {
             OpenAi = Pick(openAi, old.OpenAi), Anthropic = Pick(anthropic, old.Anthropic), Local = Pick(local, old.Local),
+            Groq = Pick(groq, old.Groq), Gemini = Pick(gemini, old.Gemini),
         };
         var plain = JsonSerializer.SerializeToUtf8Bytes(d);
         var enc = ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser);

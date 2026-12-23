@@ -148,6 +148,25 @@ public sealed class StoriesPage : UserControl, IRefreshable
         var useDesign = new CheckBox { Content = "🧠 Laisser l'IA imaginer les niveaux (noms, décors, familles d'ennemis, boss)", FontSize = 14, IsEnabled = client.CanDesign, IsChecked = client.CanDesign, Margin = new Thickness(0, 2, 0, 4) };
         var useDraw = new CheckBox { Content = "✨ Faire créer les images des cartes par l'IA (sinon : carte dessinée par le logiciel)", FontSize = 14, IsEnabled = client.CanDraw, IsChecked = client.CanDraw, Margin = new Thickness(0, 2, 0, 4) };
         AutomationProperties.SetName(useDesign, "IA de conception"); AutomationProperties.SetName(useDraw, "IA des images");
+        // Case grisée : dire pourquoi, et comment l'activer (au survol et en clair sous la case).
+        string WhyNot(bool images) => (images ? studio.State.Ai.ImageProvider : studio.State.Ai.TextProvider) switch
+        {
+            AiSettings.OpenAi => "il manque la clé OpenAI (Réglages ➜ 🤖 Intelligence artificielle).",
+            AiSettings.Anthropic => "il manque la clé Anthropic (Réglages ➜ 🤖 Intelligence artificielle).",
+            AiSettings.Gemini => "il manque la clé Gemini, gratuite (Réglages ➜ 🤖 Intelligence artificielle).",
+            AiSettings.Groq => "il manque la clé Groq, gratuite (Réglages ➜ 🤖 Intelligence artificielle).",
+            AiSettings.Local => "l'adresse de l'IA locale est vide (Réglages ➜ 🤖 Intelligence artificielle).",
+            _ => images ? "choisissez une IA dans Réglages ➜ 🤖 ➜ « Qui crée l'image des cartes ? »."
+                        : "choisissez une IA dans Réglages ➜ 🤖 ➜ « Qui imagine les niveaux ? » (Gemini ou Groq gratuits, Claude, OpenAI ou votre IA locale).",
+        };
+        UIElement WithHint(CheckBox box, bool images)
+        {
+            if (box.IsEnabled) return box;
+            string why = "Indisponible : " + WhyNot(images);
+            box.ToolTip = why; ToolTipService.SetShowOnDisabled(box, true);
+            var hint = Ui.Muted("   ↳ " + why); hint.Margin = new Thickness(26, -4, 0, 4);
+            return Ui.Stack(box, hint);
+        }
         var go = Ui.Button("🪄 Générer l'histoire", async (_, _) =>
         {
             string n = name.Text.Trim();
@@ -220,7 +239,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
             countLabel, count,
             Ui.Text("🎚️ Difficulté", 14, FontWeights.SemiBold), diff,
             Ui.Text("📏 Volume (longueur des niveaux)", 14, FontWeights.SemiBold), vol,
-            retro, useDesign, useDraw,
+            retro, WithHint(useDesign, false), WithHint(useDraw, true),
             aiLine,
             go), Ui.Res("J3"));
     }

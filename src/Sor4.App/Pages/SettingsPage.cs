@@ -246,7 +246,9 @@ public sealed class SettingsPage : UserControl, IRefreshable
         var text = Combo("IA de conception", new[]
         {
             (AiSettings.None, "🎲 Le logiciel seul (gratuit, sans Internet)"),
-            (AiSettings.Anthropic, "🧠 Claude d'Anthropic (payant, clé nécessaire)"),
+            (AiSettings.Gemini, "🆓 Gemini de Google (gratuit avec limites, clé gratuite)"),
+            (AiSettings.Groq, "🆓 Groq (gratuit avec limites, clé gratuite)"),
+            (AiSettings.Anthropic, "🧠 Claude d'Anthropic (payant à l'usage, clé API — l'abonnement Claude Pro ne suffit pas)"),
             (AiSettings.OpenAi, "☁️ OpenAI (payant, clé nécessaire)"),
             (AiSettings.Local, "🖥️ IA locale (modèle de texte compatible OpenAI)"),
         }, ai.TextProvider);
@@ -293,26 +295,37 @@ public sealed class SettingsPage : UserControl, IRefreshable
         var keys = AiKeyStore.Load();
         PasswordBox Key(string name) { var p = new PasswordBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) }; AutomationProperties.SetName(p, name); return p; }
         var kOpen = Key("Clé OpenAI"); var kAnt = Key("Clé Anthropic"); var kLoc = Key("Clé de l'IA locale");
+        var kGroq = Key("Clé Groq"); var kGem = Key("Clé Gemini");
+        ComboBox Suggest(string name, string current, params string[] ids)
+        {
+            var c = new ComboBox { IsEditable = true, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+            foreach (var id in ids) c.Items.Add(id);
+            c.Text = current; AutomationProperties.SetName(c, name); return c;
+        }
+        var gemModel = Suggest("Modèle Gemini", ai.GeminiModel, "gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest");
+        var groqModel = Suggest("Modèle Groq", ai.GroqModel, "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b");
         kLocRef = kLoc;
         string Known(string? k) => string.IsNullOrEmpty(k) ? "aucune clé enregistrée" : "clé enregistrée ✔️ (laisser vide pour la garder)";
         var save = Ui.Button("💾 Enregistrer", (_, _) =>
         {
             string Tag(ComboBox c) => (c.SelectedItem as ComboBoxItem)?.Tag as string ?? AiSettings.None;
             ai.ImageProvider = Tag(image); ai.TextProvider = Tag(text); ai.LocalUrl = url.Text.Trim(); ai.LocalTextModel = ModelId(model); ai.LocalImageModel = ModelId(imgModel);
+            ai.GeminiModel = gemModel.Text.Trim(); ai.GroqModel = groqModel.Text.Trim();
             var m = System.Text.RegularExpressions.Regex.Match(size.Text, @"^\s*(\d+)\s*[xX×]\s*(\d+)\s*$");
             if (m.Success) { ai.LocalWidth = Math.Clamp(int.Parse(m.Groups[1].Value) / 16 * 16, 256, 2048); ai.LocalHeight = Math.Clamp(int.Parse(m.Groups[2].Value) / 16 * 16, 256, 2048); }
             if (ai.LocalUrl.Length > 0 && !Uri.TryCreate(ai.LocalUrl, UriKind.Absolute, out _)) { MainWindow.ShowWarning("Adresse de l'IA locale invalide : par exemple http://mon-pc:8888"); return; }
-            try { AiKeyStore.Save(kOpen.Password.Length > 0 ? kOpen.Password : null, kAnt.Password.Length > 0 ? kAnt.Password : null, kLoc.Password.Length > 0 ? kLoc.Password : null); }
+            try { AiKeyStore.Save(kOpen.Password.Length > 0 ? kOpen.Password : null, kAnt.Password.Length > 0 ? kAnt.Password : null, kLoc.Password.Length > 0 ? kLoc.Password : null,
+                                     kGroq.Password.Length > 0 ? kGroq.Password : null, kGem.Password.Length > 0 ? kGem.Password : null); }
             catch (Exception ex) { MainWindow.ShowWarning("Clés non enregistrées : " + ex.Message); return; }
-            kOpen.Clear(); kAnt.Clear(); kLoc.Clear();
+            kOpen.Clear(); kAnt.Clear(); kLoc.Clear(); kGroq.Clear(); kGem.Clear();
             studio.SaveState();
             MainWindow.ShowInfo("🤖 Réglages de l'IA enregistrés. Les clés restent chiffrées sur ce PC (elles ne quittent le PC que vers le service choisi).");
             Refresh();
         });
         var forget = Ui.Button("🗑️ Effacer les clés", (_, _) =>
         {
-            if (!MainWindow.Confirm("Effacer les clés OpenAI, Anthropic et de l'IA locale enregistrées sur ce PC ?")) return;
-            try { AiKeyStore.Save("", "", ""); } catch (Exception ex) { MainWindow.ShowWarning(ex.Message); return; }
+            if (!MainWindow.Confirm("Effacer toutes les clés d'IA enregistrées sur ce PC (OpenAI, Anthropic, Gemini, Groq, IA locale) ?")) return;
+            try { AiKeyStore.Save("", "", "", "", ""); } catch (Exception ex) { MainWindow.ShowWarning(ex.Message); return; }
             Refresh();
         });
         AutomationProperties.SetName(save, "Enregistrer l'IA");
@@ -330,6 +343,11 @@ public sealed class SettingsPage : UserControl, IRefreshable
             Ui.Text("📐 Taille d'une image locale (largeur x hauteur, multiples de 16)", 14, FontWeights.SemiBold), size,
             Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 14, FontWeights.SemiBold), kOpen,
             Ui.Text("🔑 Clé Anthropic — " + Known(keys.Anthropic), 14, FontWeights.SemiBold), kAnt,
+            Ui.Muted("🆓 Gratuit pour imaginer les niveaux : Gemini (clé gratuite sur aistudio.google.com ➜ « Get API key ») ou Groq (clé gratuite sur console.groq.com ➜ « API Keys »). Une histoire ne demande qu'un seul appel, bien en dessous des limites gratuites."),
+            Ui.Text("🔑 Clé Gemini — " + Known(keys.Gemini), 14, FontWeights.SemiBold), kGem,
+            Ui.Text("🆓 Modèle Gemini", 14, FontWeights.SemiBold), gemModel,
+            Ui.Text("🔑 Clé Groq — " + Known(keys.Groq), 14, FontWeights.SemiBold), kGroq,
+            Ui.Text("🆓 Modèle Groq", 14, FontWeights.SemiBold), groqModel,
             Ui.Text("🔑 Clé de l'IA locale (si elle en demande une) — " + Known(keys.Local), 14, FontWeights.SemiBold), kLoc,
             Ui.Row(save, forget)), Ui.Res("J1"));
     }

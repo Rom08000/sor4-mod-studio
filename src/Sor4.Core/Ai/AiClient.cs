@@ -11,7 +11,7 @@ namespace Sor4.Core.Ai;
 /// </summary>
 public sealed class AiSettings
 {
-    public const string None = "aucune", OpenAi = "openai", Anthropic = "anthropic", Local = "locale";
+    public const string None = "aucune", OpenAi = "openai", Anthropic = "anthropic", Local = "locale", Groq = "groq", Gemini = "gemini";
 
     /// <summary>Qui dessine les cartes : aucune, openai ou locale.</summary>
     public string ImageProvider { get; set; } = None;
@@ -28,12 +28,15 @@ public sealed class AiSettings
     public string OpenAiImageModel { get; set; } = "gpt-image-1";
     public string OpenAiTextModel { get; set; } = "gpt-4.1-mini";
     public string AnthropicModel { get; set; } = "claude-sonnet-4-5";
+    /// <summary>Groq et Gemini : offres gratuites (avec limites d'usage), clé gratuite à créer sur leur site.</summary>
+    public string GroqModel { get; set; } = "openai/gpt-oss-120b";
+    public string GeminiModel { get; set; } = "gemini-2.5-flash";
 
     public AiSettings Clone() => (AiSettings)MemberwiseClone();
 }
 
 /// <summary>Clés d'accès (jamais enregistrées dans l'état ni dans le dépôt).</summary>
-public sealed record AiKeys(string? OpenAi, string? Anthropic, string? Local);
+public sealed record AiKeys(string? OpenAi, string? Anthropic, string? Local, string? Groq = null, string? Gemini = null);
 
 /// <summary>Un modèle proposé par l'IA locale. <see cref="Loaded"/> : null = l'IA ne le dit pas.</summary>
 public sealed record LocalModel(string Id, string Name, bool IsImage, bool? Loaded);
@@ -54,7 +57,8 @@ public sealed class AiException : Exception
 /// <summary>Appels aux IA : images (OpenAI ou IA locale) et texte JSON (Anthropic, OpenAI ou IA locale).</summary>
 public sealed class AiClient
 {
-    public const string OpenAiBase = "https://api.openai.com", AnthropicBase = "https://api.anthropic.com";
+    public const string OpenAiBase = "https://api.openai.com", AnthropicBase = "https://api.anthropic.com",
+        GroqBase = "https://api.groq.com/openai", GeminiBase = "https://generativelanguage.googleapis.com/v1beta/openai";
     private readonly HttpClient _http;
     private readonly AiSettings _s;
     private readonly AiKeys _keys;
@@ -76,6 +80,8 @@ public sealed class AiClient
         AiSettings.OpenAi => !string.IsNullOrWhiteSpace(_keys.OpenAi),
         AiSettings.Anthropic => !string.IsNullOrWhiteSpace(_keys.Anthropic),
         AiSettings.Local => LocalBase() != null,
+        AiSettings.Groq => !string.IsNullOrWhiteSpace(_keys.Groq),
+        AiSettings.Gemini => !string.IsNullOrWhiteSpace(_keys.Gemini),
         _ => false,
     };
 
@@ -221,22 +227,31 @@ public sealed class AiClient
             var json = await PostAsync(AnthropicBase + "/v1/messages", body, _keys.Anthropic, "Claude (Anthropic)", bearer: false, ct);
             text = string.Concat(json["content"]?.AsArray().Select(c => c?["type"]?.GetValue<string>() == "text" ? c["text"]?.GetValue<string>() : null) ?? Array.Empty<string>());
         }
-        else if (_s.TextProvider is AiSettings.OpenAi or AiSettings.Local)
+        else if (_s.TextProvider is AiSettings.OpenAi or AiSettings.Local or AiSettings.Groq or AiSettings.Gemini)
         {
             bool local = _s.TextProvider == AiSettings.Local;
-            string url = local ? (LocalBase() ?? throw new AiException("Adresse de l'IA locale invalide.")) + "/v1/chat/completions" : OpenAiBase + "/v1/chat/completions";
+            var (url, model, key, who) = _s.TextProvider switch
+            {
+                AiSettings.Local => ((LocalBase() ?? throw new AiException("Adresse de l'IA locale invalide.")) + "/v1/chat/completions",
+                                     string.IsNullOrWhiteSpace(_s.LocalTextModel) ? "local" : _s.LocalTextModel, _keys.Local, "l'IA locale"),
+                AiSettings.Groq => (GroqBase + "/v1/chat/completions", OrDefault(_s.GroqModel, "openai/gpt-oss-120b"), _keys.Groq, "Groq"),
+                AiSettings.Gemini => (GeminiBase + "/chat/completions", OrDefault(_s.GeminiModel, "gemini-2.5-flash"), _keys.Gemini, "Gemini (Google)"),
+                _ => (OpenAiBase + "/v1/chat/completions", _s.OpenAiTextModel, _keys.OpenAi, "OpenAI"),
+            };
             var body = new JsonObject
             {
-                ["model"] = local ? (string.IsNullOrWhiteSpace(_s.LocalTextModel) ? "local" : _s.LocalTextModel) : _s.OpenAiTextModel,
+                ["model"] = model,
                 ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system }, new JsonObject { ["role"] = "user", ["content"] = prompt }),
             };
             if (!local) body["response_format"] = new JsonObject { ["type"] = "json_object" };
-            var json = await PostAsync(url, body, local ? _keys.Local : _keys.OpenAi, local ? "l'IA locale" : "OpenAI", bearer: true, ct);
+            var json = await PostAsync(url, body, key, who, bearer: true, ct);
             text = json["choices"]?.AsArray().FirstOrDefault()?["message"]?["content"]?.GetValue<string>() ?? "";
         }
         else throw new AiException("Aucune IA de conception n'est réglée : voir Réglages ➜ Intelligence artificielle.");
         return ExtractJson(text);
     }
+
+    private static string OrDefault(string? v, string d) => string.IsNullOrWhiteSpace(v) ? d : v.Trim();
 
     /// <summary>Garde l'objet JSON d'une réponse (l'IA ajoute parfois du texte ou des balises ```).</summary>
     public static string ExtractJson(string text)
@@ -246,7 +261,21 @@ public sealed class AiClient
         return text[a..(b + 1)];
     }
 
+    /// <summary>Services en ligne : un « surchargé » (503/529) passager est réessayé 2 fois (après 4 puis 10 s).</summary>
     private async Task<JsonNode> PostAsync(string url, JsonObject body, string? key, string who, bool bearer, CancellationToken ct)
+    {
+        bool online = who != "l'IA locale";
+        for (int attempt = 0; ; attempt++)
+        {
+            try { return await PostOnceAsync(url, body, key, who, bearer, ct); }
+            catch (AiException ex) when (online && attempt < 2 && (ex.Message.Contains("(503)") || ex.Message.Contains("(529)")))
+            {
+                await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 4 : 10), ct);
+            }
+        }
+    }
+
+    private async Task<JsonNode> PostOnceAsync(string url, JsonObject body, string? key, string who, bool bearer, CancellationToken ct)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, url)
         {
@@ -268,7 +297,13 @@ public sealed class AiClient
             if (!res.IsSuccessStatusCode)
             {
                 string detail = txt;
-                try { detail = JsonNode.Parse(txt)?["error"]?["message"]?.GetValue<string>() ?? JsonNode.Parse(txt)?["detail"]?.ToString() ?? txt; } catch (JsonException) { }
+                try
+                {
+                    var n = JsonNode.Parse(txt);
+                    if (n is JsonArray arr && arr.Count > 0) n = arr[0];   // Gemini renvoie [ { "error": … } ]
+                    if (n is JsonObject o) detail = o["error"]?["message"]?.ToString() ?? o["detail"]?.ToString() ?? txt;
+                }
+                catch (Exception e) when (e is JsonException or InvalidOperationException) { }
                 if (detail.Length > 300) detail = detail[..300] + "…";
                 detail = detail.Trim().TrimEnd('.');
                 string hint = (int)res.StatusCode switch
@@ -276,6 +311,7 @@ public sealed class AiClient
                     401 or 403 => " Vérifiez la clé dans Réglages.",
                     429 => " Quota ou limite atteinte : réessayez plus tard.",
                     503 when who == "l'IA locale" => " Chargez d'abord un modèle dans votre IA locale (par exemple FLUX.2 klein dans Unsloth Studio), puis réessayez.",
+                    503 or 529 => " Service surchargé pour le moment : réessayez dans une minute, ou choisissez un autre modèle dans Réglages.",
                     _ => "",
                 };
                 throw new AiException($"{who} a refusé la demande ({(int)res.StatusCode}) : {detail}.{hint}");
