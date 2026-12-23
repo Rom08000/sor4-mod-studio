@@ -5,6 +5,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.39] - 2026-12-23
+
+### Corrigé
+- 🖼️ **Cartes dessinées par l'IA locale** (Unsloth Studio) : les images d'une carte ne sont plus dessinées chacune de son côté. Chaque image **prolonge la précédente** (l'IA reprend la fin de l'image d'avant et dessine la suite) : plus de cassure ni de changement de teinte à la jointure.
+- 📏 **Ligne du sol identique dans tous les niveaux** : la 1re image part d'une esquisse vue de face (façades, bordure du trottoir, sol) qui place le pied des façades juste au-dessus de la bande où l'on se bat. Fini les ruelles en perspective où les personnages semblaient marcher sur les murs.
+- 🎨 Demande d'image revue : décor strictement de côté, sans point de fuite, sol plat sur le tiers bas.
+
 ## [0.1.38] - 2026-12-23
 
 ### Ajouté

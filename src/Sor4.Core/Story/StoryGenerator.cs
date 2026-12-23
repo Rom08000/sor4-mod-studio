@@ -67,9 +67,11 @@ public static class StoryGenerator
 
     /// <summary>Style commun des images : celui des décors du jeu, avec le sol en bas pour marcher.</summary>
     public const string StylePrompt =
-        "Side-scrolling beat 'em up background in the hand-drawn comic style of Streets of Rage 4, wide horizontal panorama, " +
-        "flat walkable ground filling the bottom third of the image, seen from the side, rich colours, ink outlines, " +
-        "no characters, no people, no text, no logo, no UI.";
+        "Side-scrolling beat 'em up background in the hand-drawn comic style of Streets of Rage 4, ink outlines, rich colours. " +
+        "Strict side view: the scenery is flat and parallel to the picture, like a theatre backdrop; " +
+        "no street or alley going into the distance, no vanishing point, no corner. " +
+        "A wide flat walkable ground fills the whole bottom third of the image, its edge is a straight horizontal line. " +
+        "No characters, no people, no text, no logo, no UI.";
 
     public static double FamilyRank(string path)
     {

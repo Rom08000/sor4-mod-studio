@@ -1,4 +1,4 @@
-# Manuel d'utilisation — SOR4 Mod Studio 0.1.38
+# Manuel d'utilisation — SOR4 Mod Studio 0.1.39
 
 *Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
 
@@ -301,7 +301,7 @@ Page **📖 Histoires**, onglet **✨ Créer automatiquement** (l'🧙 Assistant
 3. **🪄 Générer l'histoire**. Les niveaux sont créés de zéro et vont crescendo, comme dans le jeu : Galsia et Donovan d'abord, puis police, Diamond, Raven, Gold, karatékas, Big Ben, Élite ; des variantes plus fortes au fil des niveaux ; des groupes plus gros et des deux côtés ; un mini-boss au milieu des niveaux avancés ; un boss du jeu différent à la fin de chaque niveau ; tonneaux, poubelles et caisses à chaque étape.
 4. Choisissez l'histoire dans **🎬 Histoire jouée**, puis jouez sur un **emplacement de sauvegarde vide**. Chaque niveau reste modifiable dans **Niveaux**.
 
-Avec une IA d'images, comptez environ 5 images par carte. Avec FLUX.2 klein dans Unsloth Studio, la première image prend 3 à 4 minutes (préparation du modèle), les suivantes 15 à 30 secondes selon la carte graphique.
+Avec une IA d'images, comptez environ 5 images par carte. Avec l'IA locale (Unsloth Studio), chaque image **prolonge la précédente** : la rue est continue, sans cassure entre deux images, et le bas des façades tombe toujours à la même hauteur, juste au-dessus du sol où l'on se bat, dans tous les niveaux. Avec OpenAI, les images sont dessinées séparément puis fondues entre elles. Avec FLUX.2 klein dans Unsloth Studio, la première image prend 3 à 4 minutes (préparation du modèle), les suivantes 15 à 30 secondes selon la carte graphique.
 
 ### 12.4 📝 Voir et modifier la demande envoyée à l'IA
 Sous les cases IA, la section repliable **📝 Demande envoyée à l'IA** montre exactement ce qui part vers l'IA (locale, Gemini, Groq, OpenAI ou Claude) :
@@ -398,7 +398,7 @@ L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss 
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 16. Ce que la version 0.1.38 ne fait pas encore
+## 16. Ce que la version 0.1.39 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
 - Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
 - Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).

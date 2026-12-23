@@ -13,13 +13,39 @@ public static class AiMaps
         var client = AiKeyStore.Client();
         if (!client.CanDraw) throw new InvalidOperationException("Aucune IA d'images n'est prête : réglez-la dans Réglages ➜ 🤖 Intelligence artificielle (IA locale avec son adresse, ou OpenAI avec sa clé).");
         var (w, h) = client.ImageSize;
+        string style = Services.Studio?.State.Ai.CustomImageStyle ?? "";
+        int target = Math.Clamp(width, NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx);
+        if (client.CanChain)
+        {
+            // Une rue continue : chaque image prolonge la précédente, la limite mur / sol reste à la même hauteur.
+            int n = ChainedMap.PartsFor(target, w, h);
+            long seed = Random.Shared.NextInt64(1, 1L << 40);
+            var chain = new List<RgbaImage>();
+            byte[] mask = await Task.Run(() => TextureCodec.EncodePng(ChainedMap.Mask(w, h)));
+            for (int i = 0; i < n; i++)
+            {
+                MainWindow.Instance.SetBusyText($"✨ {(title == null ? "" : title + " — ")}image {i + 1} sur {n}… (la première peut prendre quelques minutes)");
+                progress?.Report(i / (double)n);
+                var prev = i == 0 ? null : chain[^1];
+                byte[] init = await Task.Run(() => TextureCodec.EncodePng(prev == null ? ChainedMap.Guide(w, h, (int)(seed % int.MaxValue)) : ChainedMap.NextGuide(prev)));
+                var bytes = await client.DrawFromAsync(StoryGenerator.ImagePrompt(scene, i, n, style), init, prev == null ? null : mask, 0.95, seed + i);
+                var img = await Task.Run(() =>
+                {
+                    var im = ChainedMap.Resize(TextureCodec.DecodePng(bytes), w, h);
+                    return prev == null ? im : ChainedMap.MatchColors(im, prev);
+                });
+                chain.Add(img);
+            }
+            progress?.Report(1);
+            return await Task.Run(() => ChainedMap.ToMap(ChainedMap.Stitch(chain), target));
+        }
         int parts = StoryGenerator.PartsFor(width, w, h);
         var images = new List<RgbaImage>();
         for (int i = 0; i < parts; i++)
         {
             MainWindow.Instance.SetBusyText($"✨ {(title == null ? "" : title + " — ")}image {i + 1} sur {parts}… (une IA locale met souvent une minute par image)");
             progress?.Report(i / (double)parts);
-            var bytes = await client.DrawAsync(StoryGenerator.ImagePrompt(scene, i, parts, Services.Studio?.State.Ai.CustomImageStyle));
+            var bytes = await client.DrawAsync(StoryGenerator.ImagePrompt(scene, i, parts, style));
             images.Add(await Task.Run(() => TextureCodec.DecodePng(bytes)));
         }
         progress?.Report(1);

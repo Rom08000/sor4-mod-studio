@@ -288,6 +288,43 @@ public sealed class AiClient
         throw new AiException($"{who} n'a renvoyé aucune image.");
     }
 
+    /// <summary>Vrai si l'IA d'images sait prolonger une image (IA locale Unsloth Studio : esquisse + inpainting).</summary>
+    public bool CanChain => _s.ImageProvider == AiSettings.Local && LocalBase() != null;
+
+    /// <summary>
+    /// IA locale (Unsloth Studio) : dessine à partir d'une esquisse (<paramref name="init"/>), et seulement dans la zone
+    /// blanche de <paramref name="mask"/> s'il est donné. L'image passe par la galerie d'Unsloth Studio et en est retirée aussitôt.
+    /// </summary>
+    public async Task<byte[]> DrawFromAsync(string prompt, byte[] init, byte[]? mask, double strength, long seed, CancellationToken ct = default)
+    {
+        string b = LocalBase() ?? throw new AiException("Adresse de l'IA locale invalide.");
+        var (w, h) = ImageSize;
+        var body = new JsonObject
+        {
+            ["prompt"] = prompt, ["width"] = w, ["height"] = h, ["seed"] = seed, ["strength"] = strength,
+            ["init_image"] = "data:image/png;base64," + Convert.ToBase64String(init),
+        };
+        if (mask != null) body["mask_image"] = "data:image/png;base64," + Convert.ToBase64String(mask);
+        var json = await PostAsync(b + "/api/inference/images/generate", body, _keys.Local, "l'IA locale", bearer: true, ct);
+        string id = json["images"]?.AsArray().FirstOrDefault()?["id"]?.ToString() ?? throw new AiException("L'IA locale n'a renvoyé aucune image.");
+        using var get = new HttpRequestMessage(HttpMethod.Get, $"{b}/api/inference/images/gallery/{Uri.EscapeDataString(id)}/file");
+        if (!string.IsNullOrWhiteSpace(_keys.Local)) get.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _keys.Local.Trim());
+        byte[] png;
+        using (var res = await _http.SendAsync(get, ct))
+        {
+            if (!res.IsSuccessStatusCode) throw new AiException($"L'IA locale : image introuvable ({(int)res.StatusCode}).");
+            png = await res.Content.ReadAsByteArrayAsync(ct);
+        }
+        try
+        {
+            using var del = new HttpRequestMessage(HttpMethod.Delete, $"{b}/api/inference/images/gallery/{Uri.EscapeDataString(id)}");
+            if (!string.IsNullOrWhiteSpace(_keys.Local)) del.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _keys.Local.Trim());
+            using var _ = await _http.SendAsync(del, ct);
+        }
+        catch (HttpRequestException) { /* la galerie garde l'image : sans gravité */ }
+        return png;
+    }
+
     // ---------- Texte ----------
 
     /// <summary>Demande une réponse JSON (objet) ; renvoie le texte JSON.</summary>
