@@ -176,6 +176,7 @@ Le menu du jeu ne peut pas recevoir de nouvelle entrée : c'est le contenu du **
    - ou **➕ Histoire entièrement nouvelle** : un seul chapitre pour commencer.
 2. Pour chaque chapitre, choisissez ses niveaux dans l'ordre où ils seront joués : niveaux de l'histoire (« 2-1 Le commissariat »), niveaux bonus rétro, Boss Rush et arènes de Survie (🧪 essai). **➕ Ajouter un niveau**, **↑** pour monter un niveau, **🗑️** pour le retirer, **↩️ Comme à l'origine** pour retrouver le chapitre du jeu.
    - **Chaque chapitre doit se terminer par un niveau marqué 🏁** : une fin de chapitre du jeu (1-3, 2-3, 3-2…), le Boss Rush ou une carte neuve. Le jeu ne sait clore un chapitre que sur ce genre de niveau ; sans cela il plante à la sortie. Le logiciel refuse d'enregistrer une histoire qui ne respecte pas cette règle. Une carte neuve termine toujours son chapitre : placez-la en dernier.
+   - **Jouez sur un emplacement de sauvegarde vide** pour commencer au chapitre 1 : un emplacement déjà avancé reprend à son chapitre (« Niveau 12 » lance le 12e chapitre).
    - Le jeu compte toujours 12 chapitres. Une histoire plus courte est répétée jusqu'au 12e : avec 2 chapitres, le chapitre 3 rejoue le 1er, le 4e le 2e, etc. La fin du jeu (générique) ne vient qu'après le chapitre 12.
 3. Donnez un nom, puis **💾 Enregistrer et utiliser**.
 4. Dans le jeu : **Histoire**, puis choisissez le chapitre. Le chapitre 1 joue les niveaux que vous avez mis dans le chapitre 1, et ainsi de suite.

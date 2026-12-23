@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.34] - 2026-12-23
+
+### Ajouté
+- **Histoires** : rappel qu'il faut un emplacement de sauvegarde vide pour jouer une histoire depuis le chapitre 1 (un emplacement déjà avancé reprend à son chapitre, par exemple le 12e).
+
 ## [0.1.33] - 2026-12-23
 
 ### Modifié

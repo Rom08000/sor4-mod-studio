@@ -75,6 +75,8 @@ public sealed class StoriesPage : UserControl, IRefreshable
             Ui.Sub("🎬 Histoire jouée"),
             Ui.Muted("Choisissez l'histoire que le jeu jouera, puis lancez le jeu. Dans le jeu : mode Histoire, puis choisissez le chapitre. " +
                      "Le menu du jeu reste le même : c'est le contenu des chapitres qui change. Vous revenez à l'histoire d'origine quand vous voulez."),
+            Ui.Text("💡 Pour jouer votre histoire depuis le début, prenez un emplacement de sauvegarde vide (nouvelle partie). " +
+                    "Un emplacement déjà avancé reprend à son chapitre : par exemple « Niveau 12 » lance le 12e chapitre.", 14, FontWeights.SemiBold, Ui.Res("Violet")),
             Ui.Text(current == null ? "En ce moment : 📕 histoire d'origine" : $"En ce moment : 📗 {current.Name} ({current.Chapters.Count} chapitres)", 16, FontWeights.SemiBold, Ui.Res("Violet")),
             Ui.Row(picker, Ui.Button("✅ Utiliser cette histoire", async (_, _) =>
             {
