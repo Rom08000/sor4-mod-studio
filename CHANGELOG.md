@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.40] - 2026-12-23
+
+### Modifié
+- 🇫🇷 **Demandes envoyées à l'IA en français** : la demande de conception d'une histoire (Gemini, Groq, Claude, OpenAI ou locale) et le style des images sont rédigés en français, ainsi que la description du décor de chaque niveau. Essayé avec Groq et avec FLUX.2 klein : réponses et images correctes. Une demande déjà personnalisée par vos soins reste telle quelle (↩️ Reprendre la demande automatique pour passer à la version française).
+
 ## [0.1.39] - 2026-12-23
 
 ### Corrigé

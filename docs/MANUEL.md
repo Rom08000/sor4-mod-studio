@@ -1,4 +1,4 @@
-# Manuel d'utilisation — SOR4 Mod Studio 0.1.39
+# Manuel d'utilisation — SOR4 Mod Studio 0.1.40
 
 *Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
 
@@ -308,6 +308,8 @@ Sous les cases IA, la section repliable **📝 Demande envoyée à l'IA** montre
 - **la demande de conception** (ce que l'IA doit imaginer : noms, décors, ennemis, boss) ;
 - **le style des images** (ajouté à chaque décor).
 
+Ces deux textes sont rédigés en français ; vous pouvez les modifier en français.
+
 Par défaut elle est **grisée** : le logiciel l'écrit tout seul et la met à jour quand vous changez le nombre de niveaux, la difficulté, etc. **✏️ Écrire ma propre demande** la rend modifiable (elle est enregistrée aussitôt) ; **↩️ Reprendre la demande automatique** annule vos changements. Gardez la fin « Format: {…} » : le logiciel en a besoin pour lire la réponse. Quoi que demande le texte, les ennemis et les boss restent vérifiés contre les listes du jeu.
 
 La page 🛠️ Niveaux a la même section pour le style de l'image créée par l'IA.
@@ -398,7 +400,7 @@ L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss 
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 16. Ce que la version 0.1.39 ne fait pas encore
+## 16. Ce que la version 0.1.40 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
 - Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
 - Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).

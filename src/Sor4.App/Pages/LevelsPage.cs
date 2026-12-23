@@ -450,7 +450,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         var studio = Services.Studio!;
         var aiSet = studio.State.Ai;
         var style = PromptEditor.Build("Style demandé à l'IA des images",
-            "Envoyé à l'IA avant votre description du décor, pour chaque morceau de la carte. Gardez « no characters, no text » pour éviter des personnages ou du texte dans le décor.",
+            "Envoyé à l'IA avant votre description du décor, pour chaque morceau de la carte. Gardez « Aucun personnage, aucun texte » pour éviter des personnages ou du texte dans le décor.",
             () => StoryGenerator.StylePrompt, () => aiSet.CustomImageStyle, v => { aiSet.CustomImageStyle = v; studio.SaveState(); });
         style.Margin = new Thickness(24, 4, 0, 4);
         style.IsEnabled = ai.IsChecked == true;

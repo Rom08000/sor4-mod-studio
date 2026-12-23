@@ -67,11 +67,11 @@ public static class StoryGenerator
 
     /// <summary>Style commun des images : celui des décors du jeu, avec le sol en bas pour marcher.</summary>
     public const string StylePrompt =
-        "Side-scrolling beat 'em up background in the hand-drawn comic style of Streets of Rage 4, ink outlines, rich colours. " +
-        "Strict side view: the scenery is flat and parallel to the picture, like a theatre backdrop; " +
-        "no street or alley going into the distance, no vanishing point, no corner. " +
-        "A wide flat walkable ground fills the whole bottom third of the image, its edge is a straight horizontal line. " +
-        "No characters, no people, no text, no logo, no UI.";
+        "Décor de jeu de baston à défilement horizontal, dessiné à la main dans le style bande dessinée de Streets of Rage 4, contours à l'encre, couleurs riches. " +
+        "Vue strictement de côté : le décor est plat et parallèle à l'image, comme une toile de fond de théâtre ; " +
+        "aucune rue ni ruelle qui s'enfonce au loin, aucun point de fuite, aucun angle de bâtiment. " +
+        "Un large sol plat, où l'on peut marcher, occupe tout le tiers bas de l'image ; son bord est une ligne droite horizontale. " +
+        "Aucun personnage, aucune personne, aucun texte, aucun logo, aucune interface.";
 
     public static double FamilyRank(string path)
     {
@@ -117,14 +117,14 @@ public static class StoryGenerator
     /// <summary>Consigne donnée à l'IA de conception : un objet JSON, des familles choisies dans la liste.</summary>
     public static (string System, string Prompt) DesignPrompt(StoryRequest r)
     {
-        string fams = string.Join(", ", Families.Select(f => $"{f.Family} (rank {f.Rank})"));
+        string fams = string.Join(", ", Families.Select(f => $"{f.Family} (rang {f.Rank.ToString(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))})"));
         string bosses = string.Join(", ", LevelBuilder.Bosses.Select(b => $"\"{b.Label}\""));
-        string system = "You design levels for a Streets of Rage 4 fan campaign. Answer with one JSON object only, no comments.";
+        string system = "Tu conçois les niveaux d'une campagne de fan pour Streets of Rage 4. Réponds par un seul objet JSON, sans commentaire.";
         string prompt =
-            $"Create a story of {r.Levels} levels that gets harder level after level (difficulty: {new[] { "easy", "normal", "hard", "mania" }[Math.Clamp(r.Difficulty, 0, 3)]}). " +
-            "For each level give: \"name\" (short, in French, like a stage title of the game), \"scene\" (one English sentence describing the background scenery: " +
-            "an urban place like the original game, no characters), \"families\" (2 or 3 enemy families taken ONLY from this list, introducing tougher families later: " +
-            fams + "), \"boss\" (one of: " + bosses + "). " +
+            $"Crée une histoire de {r.Levels} niveaux, de plus en plus difficiles (difficulté : {new[] { "facile", "normale", "difficile", "mania" }[Math.Clamp(r.Difficulty, 0, 3)]}). " +
+            "Pour chaque niveau, donne : \"name\" (court, en français, comme un titre de niveau du jeu), \"scene\" (une phrase en français qui décrit le décor de fond : " +
+            "un lieu urbain comme dans le jeu d'origine, sans personnage), \"families\" (2 ou 3 familles d'ennemis prises UNIQUEMENT dans cette liste, les plus fortes arrivant plus tard : " +
+            fams + "), \"boss\" (un parmi : " + bosses + "). " +
             "Format: {\"title\": \"...\", \"levels\": [{\"name\": \"...\", \"scene\": \"...\", \"families\": [\"galsia\", \"donovan\"], \"boss\": \"Diva\"}]}";
         return (system, prompt);
     }
@@ -298,7 +298,7 @@ public static class StoryGenerator
 
     /// <summary>Description complète envoyée à l'IA d'images pour une partie de la carte.</summary>
     public static string ImagePrompt(string scene, int part, int parts, string? style = null) =>
-        $"{(string.IsNullOrWhiteSpace(style) ? StylePrompt : style.Trim())} Scene: {scene}. " + (parts > 1 ? $"Part {part + 1} of {parts} of one continuous street, same lighting and palette." : "");
+        $"{(string.IsNullOrWhiteSpace(style) ? StylePrompt : style.Trim())} Décor : {scene}. " + (parts > 1 ? $"Partie {part + 1} sur {parts} d'un même décor continu, même lumière et mêmes couleurs." : "");
 
     /// <summary>
     /// Assemble des images côte à côte en une longue carte (1 400 px de haut), avec un fondu entre deux images,

@@ -190,7 +190,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
             "Les familles d'ennemis et les boss restent vérifiés contre les listes du jeu.",
             () => StoryGenerator.DesignPrompt(CurrentRequest()).Prompt, () => ai.CustomStoryPrompt, v => { ai.CustomStoryPrompt = v; studio.SaveState(); });
         var imageStyle = PromptEditor.Build("Style demandé à l'IA des images",
-            "Ce texte est envoyé avant la description du décor de chaque carte. Gardez « no characters, no text » pour éviter des personnages ou du texte dans le décor.",
+            "Ce texte est envoyé avant la description du décor de chaque carte. Gardez « Aucun personnage, aucun texte » pour éviter des personnages ou du texte dans le décor.",
             () => StoryGenerator.StylePrompt, () => ai.CustomImageStyle, v => { ai.CustomImageStyle = v; studio.SaveState(); });
         void Gate() { storyPrompt.IsEnabled = useDesign.IsChecked == true; imageStyle.IsEnabled = useDraw.IsChecked == true; }
         useDesign.Checked += (_, _) => Gate(); useDesign.Unchecked += (_, _) => Gate();
