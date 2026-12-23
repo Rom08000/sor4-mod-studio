@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.25] - 2026-12-23
+
+### Corrigé
+- La correction de la 0.1.24 ne s'appliquait qu'en enregistrant à nouveau un niveau : un jeu déjà modifié par la 0.1.23 continuait de planter au démarrage. Au lancement du logiciel, les fichiers du jeu sont désormais réécrits automatiquement avec la correction.
+
 ## [0.1.24] - 2026-12-23
 
 ### Corrigé
