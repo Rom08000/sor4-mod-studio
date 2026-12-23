@@ -123,6 +123,7 @@ public static class LevelBuilder
 
     public static string EnemyLabel(string path)
     {
+        foreach (var b in Bosses) if (b.Path == path) return b.Label;
         string n = path[(path.LastIndexOf('/') + 1)..];
         var game = Regex.Match(n, @"^chrsor(\d)").Groups[1].Value;
         n = Regex.Replace(n, @"^chrsor\d", "");

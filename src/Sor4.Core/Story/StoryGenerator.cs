@@ -138,6 +138,8 @@ public static class StoryGenerator
         "Vue strictement de côté : le décor est plat et parallèle à l'image, comme une toile de fond de théâtre ; " +
         "aucune rue ni ruelle qui s'enfonce au loin, aucun point de fuite, aucun angle de bâtiment. " +
         "Un large sol plat, où l'on peut marcher, occupe tout le tiers bas de l'image ; son bord est une ligne droite horizontale. " +
+        "Ce sol est riche en détails, comme dans le jeu : trottoir en dalles usées et fissurées, bordure, chaussée avec taches, " +
+        "plaques d'égout, marquages effacés, papiers et petits débris ; jamais un aplat uni. " +
         "Aucun personnage, aucune personne, aucun texte, aucun logo, aucune interface.";
 
     public static double FamilyRank(string path)
@@ -282,7 +284,7 @@ public static class StoryGenerator
                 if (m.Count == 0) continue;
                 var ok = m.Where(x => Variant(x) <= maxVariant).ToList();
                 if (ok.Count == 0) ok = m.Take(1).ToList();
-                cast.AddRange(ok.OrderBy(_ => rnd.Next()).Take(p < 0.4 ? 2 : 3));
+                cast.AddRange(ok.OrderBy(_ => rnd.Next()).Take(p < 0.4 ? 3 : 4));
             }
             // Personnages demandés par l'IA : gardés s'ils ne sont pas trop forts pour ce niveau, sinon remplacés
             // par le plus fort autorisé de leur famille (le crescendo reste garanti par le logiciel).
@@ -311,6 +313,8 @@ public static class StoryGenerator
             strong.Remove(final);
             if (weak.Count == 0) weak.Add(strong.Count > 0 ? strong[0] : pool.Select(e => e.Path).First(x => x != final));
             if (strong.Count == 0) strong.Add(weak[^1]);
+            // Variété : chaque étape privilégie les ennemis absents des étapes précédentes (les moins récents d'abord).
+            var lastSeen = new Dictionary<string, int>();
             string crate = Scenes.FirstOrDefault(s => s.Scene == idea.Scene).Crate ?? NewMapBuilder.CrateKinds[rnd.Next(NewMapBuilder.CrateKinds.Length - 1)].Path;
 
             for (int s = 0; s < stops; s++)
@@ -335,7 +339,12 @@ public static class StoryGenerator
                 void Add(IReadOnlyList<string> list, int count)
                 {
                     if (count <= 0) return;
-                    var pick = list.OrderBy(_ => rnd.Next()).Take(Math.Min(list.Count, count >= 4 ? 2 : 1)).ToList();
+                    // Crescendo dans le niveau : les variantes les plus fortes n'arrivent que dans les dernières étapes.
+                    var allowed = list.Where(c => Variant(c) <= maxVariant - 2 + (int)Math.Round(2 * q)).ToList();
+                    if (allowed.Count == 0) allowed = list.OrderBy(Variant).Take(1).ToList();
+                    int kinds = Math.Min(allowed.Count, count >= 7 ? 3 : count >= 3 ? 2 : 1);
+                    var pick = allowed.OrderBy(c => lastSeen.TryGetValue(c, out int at) ? at : -1).ThenBy(_ => rnd.Next()).Take(kinds).ToList();
+                    foreach (var c in pick) lastSeen[c] = s;
                     for (int k = 0; k < pick.Count; k++)
                     {
                         int c = count / pick.Count + (k < count % pick.Count ? 1 : 0);

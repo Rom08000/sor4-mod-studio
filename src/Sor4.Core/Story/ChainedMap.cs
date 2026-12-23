@@ -59,34 +59,95 @@ public static class ChainedMap
             x += bw;
         }
         Fill(0, floor - 6, w, floor + 6, (90, 70, 90));                  // bordure du trottoir
-        Fill(0, floor + 6, w, h, (165, 155, 170));                       // sol : dalles vues de face (joints droits)
-        Fill(0, floor + 6, w, floor + 40, (135, 125, 140));             // bord du trottoir
-        for (int y = floor + 40, row = 0; y < h; y += 34 + row * 8, row++)
+        // Sol détaillé, comme dans le jeu : trottoir en dalles de teintes inégales, bordure, puis chaussée usée
+        // (taches, fissures, plaques d'égout, marquage effacé). Un sol uni dans l'esquisse donne un sol uni dans l'image.
+        int walk = floor + 6, curb = walk + (h - walk) * 2 / 5;
+        Fill(0, walk, w, curb, (160, 150, 165));
+        for (int y = walk, row = 0; y < curb; row++)
         {
-            Fill(0, y, w, y + 3, (110, 100, 115));
-            for (int x = (row % 2) * 70; x < w; x += 140 + row * 20) Fill(x, y, x + 3, y + 34 + row * 8, (110, 100, 115));
+            int rh = 22 + row * 7;
+            for (int x = -rnd.Next(0, 90); x < w; )
+            {
+                int sw = rnd.Next(80, 170), t = rnd.Next(-22, 18);
+                Fill(x + 2, y + 2, x + sw, Math.Min(curb, y + rh), (160 + t, 150 + t, 165 + t));
+                if (rnd.Next(5) == 0) Crack(x + rnd.Next(sw), y + 2, rh, (100, 90, 105));
+                x += sw;
+            }
+            y += rh;
         }
+        Fill(0, curb, w, curb + 10, (185, 175, 185));                   // bordure du trottoir (face)
+        Fill(0, curb + 10, w, curb + 16, (85, 75, 90));                 // caniveau
+        Fill(0, curb + 16, w, h, (105, 98, 115));                       // chaussée
+        for (int i = 0; i < w / 40; i++)                                 // taches et reprises du bitume
+            Ellipse(rnd.Next(w), rnd.Next(curb + 16, h), rnd.Next(20, 120), rnd.Next(6, 26), rnd.Next(2) == 0 ? (88, 82, 98) : (122, 114, 130));
+        for (int i = 0; i < w / 150; i++) Crack(rnd.Next(w), rnd.Next(curb + 16, h - 20), rnd.Next(30, 90), (70, 64, 80));
+        for (int x = rnd.Next(100, 300); x < w; x += rnd.Next(500, 800))  // plaques d'égout
+        { int cy = rnd.Next(curb + 40, h - 25); Ellipse(x, cy, 46, 14, (70, 66, 78)); Ellipse(x, cy, 38, 10, (95, 90, 102)); }
+        int mark = (curb + 16 + h) / 2;
+        for (int x = rnd.Next(0, 120); x < w; x += 260)                 // marquage au sol effacé
+            if (rnd.Next(4) != 0) Fill(x, mark, x + 130, mark + 7, (150, 145, 140));
         for (int i = 0; i < px.Length; i += 4)
         {
             int n = (int)((rnd.NextDouble() + rnd.NextDouble() - 1) * 30);
             for (int c = 0; c < 3; c++) px[i + c] = Clamp(px[i + c] + n);
         }
         return new RgbaImage(w, h, px, false);
+
+        void Ellipse(int cx, int cy, int rx, int ry, (int r, int g, int b) c)
+        {
+            for (int y = cy - ry; y <= cy + ry; y++)
+                for (int x = cx - rx; x <= cx + rx; x++)
+                {
+                    double dx = (x - cx) / (double)rx, dy = (y - cy) / (double)ry;
+                    if (dx * dx + dy * dy <= 1) Fill(x, y, x + 1, y + 1, c);
+                }
+        }
+        void Crack(int x, int y, int len, (int r, int g, int b) c)
+        {
+            for (int i = 0; i < len; i++) { Fill(x, y, x + 2, y + 2, c); x += rnd.Next(-2, 3); y += rnd.Next(0, 2); }
+        }
     }
 
-    /// <summary>Esquisse d'une image suivante : l'image précédente retournée et floutée, avec la fin de la précédente à gauche.</summary>
-    public static RgbaImage NextGuide(RgbaImage prev, int blur = 20)
+    /// <summary>
+    /// Esquisse d'une image suivante : la fin de la précédente à gauche (gardée), puis
+    /// - au-dessus du sol, la précédente retournée et très floutée (couleurs et lumière, sans recopier ses bâtiments) ;
+    /// - pour le sol, un sol neuf et détaillé (mêmes rangées de dalles que l'esquisse de la 1re image), pas un reflet.
+    /// Juste après le raccord, l'esquisse passe en douceur du prolongement en miroir à ce contenu : sans cassure
+    /// dans l'esquisse, l'IA n'en dessine pas, et sans reflet plus loin, elle ne dessine pas un décor symétrique.
+    /// </summary>
+    public static RgbaImage NextGuide(RgbaImage prev, int blur = 40, int seed = 1)
     {
-        int w = prev.Width, h = prev.Height, keep = Keep(w);
+        int w = prev.Width, h = prev.Height, keep = Keep(w), fade = 200;
+        int floor = (int)Math.Round(h * FloorLine) + 8;
+        var mirror = new byte[w * h * 4];
         var flipped = new byte[w * h * 4];
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
+            {
+                int mx = x < keep ? w - keep + x : Math.Max(0, w - 1 - (x - keep));
+                Buffer.BlockCopy(prev.Pixels, (y * w + mx) * 4, mirror, (y * w + x) * 4, 4);
                 Buffer.BlockCopy(prev.Pixels, (y * w + (w - 1 - x)) * 4, flipped, (y * w + x) * 4, 4);
-        var px = BoxBlur(flipped, w, h, blur);
-        // Le sol garde sa texture (dalles, planches) : sans elle, l'IA le laisse uni.
-        int floor = (int)Math.Round(h * FloorLine) + 8;
-        Buffer.BlockCopy(flipped, floor * w * 4, px, floor * w * 4, (h - floor) * w * 4);
-        for (int y = 0; y < h; y++) Buffer.BlockCopy(prev.Pixels, (y * w + w - keep) * 4, px, y * w * 4, keep * 4);
+            }
+        var bm = BoxBlur(mirror, w, h, blur);
+        var bf = BoxBlur(flipped, w, h, blur);
+        var ground = Guide(w, h, seed).Pixels;
+        var px = new byte[w * h * 4];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int i = (y * w + x) * 4;
+                if (x < keep) { Buffer.BlockCopy(prev.Pixels, (y * w + w - keep + x) * 4, px, i, 4); continue; }
+                double a = Math.Clamp((x - keep) / (double)fade, 0, 1);   // 0 au raccord, 1 après le fondu
+                bool low = y >= floor;
+                for (int c = 0; c < 3; c++)
+                {
+                    // Au sol : prolongement de la dernière colonne gardée (continu, sans motif à refléter).
+                    double near = low ? prev.Pixels[(y * w + w - 1) * 4 + c] : bm[i + c];
+                    double far = low ? ground[i + c] : bf[i + c];
+                    px[i + c] = Clamp(near * (1 - a) + far * a);
+                }
+                px[i + 3] = 255;
+            }
         return new RgbaImage(w, h, px, false);
     }
 

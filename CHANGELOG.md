@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.42] - 2026-12-23
+
+### Corrigé
+- 🧵 **Raccords des cartes IA locales** : l'esquisse de chaque image suivante avait une cassure au raccord (l'IA la recopiait, surtout au sol). Elle est maintenant continue au raccord, sans reflet du décor précédent (plus d'effet miroir).
+- 🛣️ **Sol plus détaillé** : trottoir en dalles inégales et fissurées, bordure, caniveau, chaussée tachée avec plaques d'égout et marquage effacé, dans l'esquisse comme dans la demande d'image ; fini le sol uni.
+- 🏷️ Les boss portent leur nom (« Shiva », « Mr. Y ») dans la liste des ennemis d'une étape.
+
+### Modifié
+- 🔀 **Ennemis variés au fil du niveau** : chaque étape privilégie les ennemis absents des étapes précédentes, et les variantes les plus fortes n'arrivent qu'en fin de niveau.
+
 ## [0.1.41] - 2026-12-23
 
 ### Ajouté

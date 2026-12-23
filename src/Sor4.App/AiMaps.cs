@@ -27,7 +27,7 @@ public static class AiMaps
                 MainWindow.Instance.SetBusyText($"✨ {(title == null ? "" : title + " — ")}image {i + 1} sur {n}… (la première peut prendre quelques minutes)");
                 progress?.Report(i / (double)n);
                 var prev = i == 0 ? null : chain[^1];
-                byte[] init = await Task.Run(() => TextureCodec.EncodePng(prev == null ? ChainedMap.Guide(w, h, (int)(seed % int.MaxValue)) : ChainedMap.NextGuide(prev)));
+                byte[] init = await Task.Run(() => TextureCodec.EncodePng(prev == null ? ChainedMap.Guide(w, h, (int)(seed % int.MaxValue)) : ChainedMap.NextGuide(prev, seed: (int)((seed + chain.Count) % int.MaxValue))));
                 var bytes = await client.DrawFromAsync(StoryGenerator.ImagePrompt(scene, i, n, style), init, prev == null ? null : mask, 0.95, seed + i);
                 var img = await Task.Run(() =>
                 {

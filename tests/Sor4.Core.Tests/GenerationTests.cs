@@ -123,6 +123,21 @@ public class GenerationTests
         Assert.Equal("characters/sor4_enemies/karate/chrsor4karate_l3_goro", more[0].Boss);
     }
 
+    [SampleFact]
+    public void Enemies_change_from_one_stop_to_the_next()
+    {
+        var kinds = LevelBuilder.EnemyKinds(Samples.Vanilla());
+        var r = new StoryRequest { Levels = 6, Difficulty = 1, Seed = 3 };
+        var levels = StoryGenerator.Generate(r, kinds, StoryGenerator.DefaultIdeas(r));
+        // Dans les niveaux avancés, deux étapes qui se suivent n'ont jamais exactement les mêmes ennemis.
+        foreach (var l in levels.Skip(levels.Count / 2))
+        {
+            for (int k = 1; k < l.Map!.Stops.Count; k++)
+                Assert.False(l.Map.Stops[k].Enemies.Select(e => e.Character).ToHashSet().SetEquals(l.Map.Stops[k - 1].Enemies.Select(e => e.Character)), $"{l.Name} étape {k + 1}");
+            Assert.True(l.Map.Stops.SelectMany(st => st.Enemies).Select(e => e.Character).Distinct().Count() >= 8, l.Name);
+        }
+    }
+
     [Fact]
     public void Design_prompt_lists_every_sor4_character_and_final_opponent()
     {
