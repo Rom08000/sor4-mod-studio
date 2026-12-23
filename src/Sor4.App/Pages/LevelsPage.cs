@@ -28,6 +28,11 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
     }
 
     public const string MyStoryName = "🛠️ Mes niveaux";
+    /// <summary>Histoire jouée après « Enregistrer et jouer » : ce seul niveau, en chapitre 1 (rapide à mettre en place).</summary>
+    public const string TestStoryName = "🎮 Niveau à l'essai";
+
+    private static CustomStory TestStory(CustomLevel lv) =>
+        new() { Name = TestStoryName, Chapters = { lv.StagePaths().ToList() } };
     private readonly StackPanel _root = new();
     private List<EnemyKind> _kinds = new();
     private CustomLevel? _edit;
@@ -119,17 +124,21 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         if (studio.State.Levels.Count == 0)
             _list.Children.Add(Ui.Muted("Aucun niveau pour l'instant. Cliquez sur « ➕ Créer un niveau » !"));
         string group = "lv" + _list.GetHashCode();
-        foreach (var lv in studio.State.Levels)
+        var active = studio.State.Settings.Story;
+        for (int n = 0; n < studio.State.Levels.Count; n++)
         {
+            var lv = studio.State.Levels[n];
             string sub = lv.Map != null ? $"{lv.Map.Stops.Count} étape(s) · {lv.Map.Stops.Sum(s => s.Total)} ennemis" : "ancien format";
             if (lv.Map != null && _missing.Contains(lv.Id)) sub += " · 📁❓";
+            if (active?.Name == TestStoryName && active.Chapters.Any(c => c.Any(p => lv.StagePaths().Contains(p))))
+                sub += " · 🎮 dans le jeu : chapitre 1";
             var row = new RadioButton
             {
                 Style = Ui.Style("Ligne"), GroupName = group,
-                Content = Ui.Stack(Ui.Text("🗺️ " + lv.Name, 13, FontWeights.SemiBold), Ui.Text(sub, 11.5, FontWeights.Normal, Ui.Res("Texte2"))),
+                Content = Ui.Stack(Ui.Text($"N° {n + 1} · 🗺️ {lv.Name}", 13, FontWeights.SemiBold), Ui.Text(sub, 11.5, FontWeights.Normal, Ui.Res("Texte2"))),
                 IsChecked = _edit != null && !_isNew && _edit.Id == lv.Id,
             };
-            AutomationProperties.SetName(row, "Niveau " + lv.Name);
+            AutomationProperties.SetName(row, $"Niveau {n + 1} {lv.Name}");
             var level = lv;
             row.Checked += (_, _) => { if (_edit?.Id != level.Id) StartEdit(level.Clone(), false); };
             _list.Children.Add(row);
@@ -765,7 +774,13 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             // Si l'histoire jouée contient ce niveau, on la remet à jour dans le jeu.
             var active = studio.State.Settings.Story;
             if (active != null && active.Chapters.Any(c => c.Any(p => lv.StagePaths().Contains(p))))
-                await StoriesPage.UseStoryAsync(studio.State.Stories.FirstOrDefault(s => s.Name == active.Name));
+            {
+                if (active.Name == TestStoryName) await StoriesPage.UseStoryAsync(TestStory(lv));
+                // « Mes niveaux » complète (jusqu'à 24 cartes) est longue à réécrire : pas à chaque enregistrement.
+                else if (active.Name == MyStoryName)
+                    MainWindow.Instance.SetStatus($"Niveau « {lv.Name} » enregistré 💾 — pour l'essayer dans le jeu : ▶ Enregistrer et jouer.");
+                else await StoriesPage.UseStoryAsync(studio.State.Stories.FirstOrDefault(s => s.Name == active.Name));
+            }
             Refresh();
         }
     }
@@ -796,16 +811,19 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         return all.Where(keep.Contains).ToList();
     }
 
+    /// <summary>Met ce seul niveau dans le jeu, en chapitre 1 : quelques secondes, toujours au même endroit.</summary>
     private async Task PlayAsync(string id)
     {
         var studio = Services.Studio!;
-        var story = SyncMyStory(studio, id);
+        var lv = studio.State.Levels.FirstOrDefault(l => l.Id == id);
+        if (lv == null) return;
+        SyncMyStory(studio);
         studio.SaveState();
-        int chapter = MyStoryLevels(studio, id).FindIndex(l => l.Id == id) + 1;
-        if (await StoriesPage.UseStoryAsync(story))
+        const int chapter = 1;
+        if (await StoriesPage.UseStoryAsync(TestStory(lv)))
         {
             MainWindow.Instance.SetStatus($"Prêt ✅ : dans le jeu, mode Histoire, chapitre {chapter}.");
-            if (MainWindow.Confirm($"Niveau prêt ✅\n\nDans le jeu : Histoire, puis chapitre {chapter}.\n\nLancer le jeu maintenant ?"))
+            if (MainWindow.Confirm($"Niveau « {lv.Name} » prêt ✅\n\nDans le jeu : Histoire, puis le chapitre 1 (« {StoryCampaign.ChapterName(0)} »), de préférence sur un emplacement de sauvegarde vide.\n\nLancer le jeu maintenant ?"))
                 HomePage.Play();
         }
         Refresh();
@@ -825,7 +843,8 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         studio.SaveState();
         try { studio.LevelLibrary.MoveToTrash(lv); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MainWindow.ShowWarning("Le dossier du niveau n'a pas pu aller dans « _corbeille » (ouvert dans l'Explorateur ?) : " + ex.Message); }
         var active = studio.State.Settings.Story;
-        if (active != null)
+        if (active?.Name == TestStoryName && !active.Chapters.Any(c => c.Any(paths.Contains))) { /* autre niveau à l'essai : rien à changer */ }
+        else if (active != null)
             await StoriesPage.UseStoryAsync(studio.State.Stories.FirstOrDefault(s => s.Name == active.Name));
         _edit = null;
         Refresh();

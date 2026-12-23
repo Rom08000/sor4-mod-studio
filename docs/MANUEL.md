@@ -1,4 +1,4 @@
-# Manuel d'utilisation — SOR4 Mod Studio 0.1.45
+# Manuel d'utilisation — SOR4 Mod Studio 0.1.46
 
 *Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
 
@@ -245,7 +245,7 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **🔗 Étapes de relais** : si la carte est longue, le logiciel ajoute tout seul des étapes entre les vôtres (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'environ un écran sans combattre. Un message violet l'annonce au-dessus des étapes.
    - **Butin** : « vie et argent » et « de tout » sont tirés au sort comme dans le jeu (surtout pommes et argent, poulets plus rares), jamais deux fois le même objet de suite.
    - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
-4. **💾 Enregistrer** ou **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), l'image de la carte est ajoutée aux textures du jeu, puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.
+4. **💾 Enregistrer** garde le niveau dans le logiciel (et l'histoire « 🛠️ Mes niveaux », à choisir dans la page Histoires, qui regroupe vos 24 derniers niveaux). **▶ Enregistrer et jouer** met **ce seul niveau** dans le jeu, en quelques secondes, puis propose de lancer le jeu. Dans le jeu : **Histoire**, puis le **chapitre 1 (« Les rues »)**, de préférence sur un emplacement de sauvegarde vide. Pour enchaîner plusieurs niveaux, faites une histoire (page Histoires). Dans la liste, chaque niveau porte son **N°** (ordre de création, c'est aussi son chapitre dans « 🛠️ Mes niveaux ») et la mention **🎮 dans le jeu : chapitre 1** pour celui qui est à l'essai.
 
 Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés dans le dossier des niveaux.
 
@@ -401,7 +401,7 @@ L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss 
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 16. Ce que la version 0.1.45 ne fait pas encore
+## 16. Ce que la version 0.1.46 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
 - Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
 - Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).

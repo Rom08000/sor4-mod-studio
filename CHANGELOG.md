@@ -5,6 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.46] - 2026-12-24
+
+### Modifié
+- ⚡ **« Enregistrer et jouer » rapide** : seul le niveau enregistré est mis dans le jeu, toujours en **chapitre 1 (« Les rues »)** — quelques secondes au lieu de réécrire jusqu'à 24 cartes (plusieurs minutes, ~7 Go de mémoire). « 💾 Enregistrer » seul ne réécrit plus « Mes niveaux » dans le jeu.
+- 🔢 **N° devant chaque niveau** dans la liste (ordre de création, = chapitre dans « 🛠️ Mes niveaux »), et « 🎮 dans le jeu : chapitre 1 » sur le niveau à l'essai.
+
 ## [0.1.45] - 2026-12-24
 
 ### Corrigé
