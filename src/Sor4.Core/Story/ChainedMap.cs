@@ -18,6 +18,8 @@ public static class ChainedMap
     public static double FloorLine => 1 - new NewMapSpec().FloorTopPx / (double)MapImage.StandardHeight;
 
     /// <summary>Largeur reprise de l'image précédente (576 px pour une image de 1 792).</summary>
+    /// <summary>Force de la 2e passe de la 1re image : garde le décor libre, assez pour redessiner le sol imposé.</summary>
+    public const double FirstStrength = 0.7;
     public static int Keep(int w) => w * 9 / 28 / 16 * 16;
 
     /// <summary>Nombre d'images pour couvrir une carte de <paramref name="mapWidth"/> px (à 1 400 px de haut).</summary>
@@ -115,6 +117,87 @@ public static class ChainedMap
     /// Juste après le raccord, l'esquisse passe en douceur du prolongement en miroir à ce contenu : sans cassure
     /// dans l'esquisse, l'IA n'en dessine pas, et sans reflet plus loin, elle ne dessine pas un décor symétrique.
     /// </summary>
+    /// <summary>
+    /// Esquisse de la 1re image : une image dessinée librement par l'IA d'après le lieu (couleurs, ambiance, décor
+    /// propres au thème), dont on n'impose que le sol : sous la ligne du sol, un sol détaillé aux couleurs du sol
+    /// de cette image, mêlé à celle-ci. L'IA la redessine ensuite (force moyenne) pour tout harmoniser.
+    /// Sans cela, la 1re image partait toujours de la même rue de façades roses, et toute la carte en héritait.
+    /// </summary>
+    public static RgbaImage FirstGuide(RgbaImage free, int seed)
+    {
+        int w = free.Width, h = free.Height, floor = (int)Math.Round(h * FloorLine);
+        var ground = TintedGround(w, h, seed, free);
+        var px = (byte[])free.Pixels.Clone();
+        for (int y = floor; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int i = (y * w + x) * 4;
+                double a = Math.Min(1, (y - floor) / 24.0) * 0.35;      // sol imposé à 35 % : le sol du thème reste visible
+                for (int c = 0; c < 3; c++) px[i + c] = Clamp(free.Pixels[i + c] * (1 - a) + ground[i + c] * a);
+                px[i + 3] = 255;
+            }
+        // Bordure nette à la ligne du sol (c'est elle qui fixe la hauteur du sol).
+        for (int y = Math.Max(0, floor - 4); y < Math.Min(h, floor + 4); y++)
+            for (int x = 0; x < w; x++)
+            {
+                int i = (y * w + x) * 4;
+                for (int c = 0; c < 3; c++) px[i + c] = Clamp(px[i + c] * 0.45);
+            }
+        return new RgbaImage(w, h, px, false);
+    }
+
+    /// <summary>
+    /// Sol neutre (valable pour une rue comme pour un intérieur) : variations douces, taches et quelques joints
+    /// horizontaux, sans trottoir ni plaques d'égout ; l'IA en fait le sol qui convient au lieu.
+    /// </summary>
+    private static byte[] PlainGround(int w, int h, int seed)
+    {
+        var rnd = new Random(seed);
+        int floor = (int)Math.Round(h * FloorLine);
+        var lum = new double[w * h];
+        for (int i = 0; i < lum.Length; i++) lum[i] = 150;
+        void Add(int cx, int cy, int rx, int ry, double d)
+        {
+            for (int y = Math.Max(floor, cy - ry); y <= Math.Min(h - 1, cy + ry); y++)
+                for (int x = Math.Max(0, cx - rx); x <= Math.Min(w - 1, cx + rx); x++)
+                {
+                    double dx = (x - cx) / (double)rx, dy = (y - cy) / (double)ry, r = dx * dx + dy * dy;
+                    if (r <= 1) lum[y * w + x] += d * (1 - r);
+                }
+        }
+        // Variations douces seulement : des taches sombres ou des joints marqués deviennent des flaques et une grille.
+        for (int k = 0; k < w / 25; k++) Add(rnd.Next(w), rnd.Next(floor, h), rnd.Next(40, 200), rnd.Next(10, 40), rnd.Next(-14, 15));
+        var px = new byte[w * h * 4];
+        for (int i = 0; i < lum.Length; i++)
+        {
+            double v = lum[i] + rnd.Next(-6, 7);
+            px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = Clamp(v); px[i * 4 + 3] = 255;
+        }
+        return px;
+    }
+
+    /// <summary>Sol détaillé de l'esquisse, recoloré avec la couleur moyenne du bas de <paramref name="reference"/>.</summary>
+    private static byte[] TintedGround(int w, int h, int seed, RgbaImage reference)
+    {
+        var g = PlainGround(w, h, seed);
+        int floor = (int)Math.Round(h * FloorLine);
+        int rw = reference.Width, rh = reference.Height;
+        double[] refMean = new double[3], gMean = new double[3]; long n = 0, m = 0;
+        for (int y = (int)(rh * (FloorLine + (1 - FloorLine) * 0.3)); y < rh; y++)
+            for (int x = 0; x < rw; x += 2) { int i = (y * rw + x) * 4; for (int c = 0; c < 3; c++) refMean[c] += reference.Pixels[i + c]; n++; }
+        for (int y = floor; y < h; y++)
+            for (int x = 0; x < w; x += 2) { int i = (y * w + x) * 4; for (int c = 0; c < 3; c++) gMean[c] += g[i + c]; m++; }
+        for (int c = 0; c < 3; c++) { refMean[c] /= Math.Max(1, n); gMean[c] /= Math.Max(1, m); }
+        var px = (byte[])g.Clone();
+        for (int y = floor; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int i = (y * w + x) * 4;
+                for (int c = 0; c < 3; c++) px[i + c] = Clamp(g[i + c] / Math.Max(1, gMean[c]) * refMean[c]);
+            }
+        return px;
+    }
+
     public static RgbaImage NextGuide(RgbaImage prev, int blur = 40, int seed = 1)
     {
         int w = prev.Width, h = prev.Height, keep = Keep(w), fade = 200;
@@ -130,7 +213,7 @@ public static class ChainedMap
             }
         var bm = BoxBlur(mirror, w, h, blur);
         var bf = BoxBlur(flipped, w, h, blur);
-        var ground = Guide(w, h, seed).Pixels;
+        var ground = TintedGround(w, h, seed, prev);
         var px = new byte[w * h * 4];
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)

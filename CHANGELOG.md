@@ -5,6 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.47] - 2026-12-24
+
+### Corrigé
+- 🎨 **Cartes IA locales plus belles et fidèles au lieu** : depuis la 0.1.39, la 1re image partait toujours de la même esquisse (rue de façades roses), et toute la carte en héritait, quel que soit le lieu. Elle est maintenant dessinée librement d'après la description (couleurs, ambiance, décor du thème), puis redessinée avec la ligne du sol imposée ; les images suivantes la prolongent comme avant.
+- 🪵 **Sol adapté au lieu** (parquet, marbre, bitume…) au lieu d'un trottoir partout, y compris dans les intérieurs.
+
 ## [0.1.46] - 2026-12-24
 
 ### Modifié

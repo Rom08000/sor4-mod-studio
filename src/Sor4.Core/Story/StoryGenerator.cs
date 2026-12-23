@@ -204,8 +204,8 @@ public static class StoryGenerator
         "Vue strictement de côté : le décor est plat et parallèle à l'image, comme une toile de fond de théâtre ; " +
         "aucune rue ni ruelle qui s'enfonce au loin, aucun point de fuite, aucun angle de bâtiment. " +
         "Un large sol plat, où l'on peut marcher, occupe tout le tiers bas de l'image ; son bord est une ligne droite horizontale. " +
-        "Ce sol est riche en détails, comme dans le jeu : trottoir en dalles usées et fissurées, bordure, chaussée avec taches, " +
-        "plaques d'égout, marquages effacés, papiers et petits débris ; jamais un aplat uni. " +
+        "Ce sol correspond au lieu (bitume, dalles, parquet, carrelage, moquette, métal, planches…) et il est riche en détails, comme dans le jeu : " +
+        "usure, taches, reflets, joints, petits débris ; jamais un aplat uni. " +
         "Aucun personnage, aucune personne, aucun texte, aucun logo, aucune interface.";
 
     public static double FamilyRank(string path)

@@ -27,8 +27,15 @@ public static class AiMaps
                 MainWindow.Instance.SetBusyText($"✨ {(title == null ? "" : title + " — ")}image {i + 1} sur {n}… (la première peut prendre quelques minutes)");
                 progress?.Report(i / (double)n);
                 var prev = i == 0 ? null : chain[^1];
-                byte[] init = await Task.Run(() => TextureCodec.EncodePng(prev == null ? ChainedMap.Guide(w, h, (int)(seed % int.MaxValue)) : ChainedMap.NextGuide(prev, seed: (int)((seed + chain.Count) % int.MaxValue))));
-                var bytes = await client.DrawFromAsync(StoryGenerator.ImagePrompt(scene, i, n, style), init, prev == null ? null : mask, 0.95, seed + i);
+                byte[] init;
+                if (prev == null)
+                {
+                    // 1re image : dessinée librement d'après le lieu (ambiance et décor du thème), puis sol imposé.
+                    var free = await client.DrawAsync(StoryGenerator.ImagePrompt(scene, 0, n, style));
+                    init = await Task.Run(() => TextureCodec.EncodePng(ChainedMap.FirstGuide(ChainedMap.Resize(TextureCodec.DecodePng(free), w, h), (int)(seed % int.MaxValue))));
+                }
+                else init = await Task.Run(() => TextureCodec.EncodePng(ChainedMap.NextGuide(prev, seed: (int)((seed + chain.Count) % int.MaxValue))));
+                var bytes = await client.DrawFromAsync(StoryGenerator.ImagePrompt(scene, i, n, style), init, prev == null ? null : mask, prev == null ? ChainedMap.FirstStrength : 0.95, seed + i);
                 var img = await Task.Run(() =>
                 {
                     var im = ChainedMap.Resize(TextureCodec.DecodePng(bytes), w, h);
