@@ -195,7 +195,8 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **Une ligne par type d'ennemi** : le nombre (− / +) et l'ennemi (SOR4, 👑 boss, rétro). **➕ Ajouter un type d'ennemi** pour en mélanger plusieurs. Les types sont mélangés à l'arrivée.
    - **Arrivée** : 👥 **Par groupes** de N (le groupe suivant arrive quand il ne reste qu'un ennemi, après une pause), ⏱️ **Un par un** toutes les N secondes, ou 💥 **Tous d'un coup**.
    - **Côté** : des deux côtés, par la gauche ou par la droite.
-   - **🙂 Calme / 😠 Normal / 🔥 Intense** remplissent l'étape d'un coup (nombre, rythme, côté), à retoucher ensuite.
+   - **Objets** : de 0 à 8 objets cassables par étape (tonneau, caisse, poubelle, vase, tonneau explosif…), qui contiennent du ravitaillement au choix : 🎲 un peu de tout, 🍎 pommes, 🍗 poulets, 💰 argent ou rien. L'aperçu les montre à leur place.
+   - **🙂 Calme / 😠 Normal / 🔥 Intense** remplissent l'étape d'un coup (nombre, rythme, côté, objets), à retoucher ensuite.
    - Pour un boss de fin : sur la dernière étape, choisissez un 👑 boss (nombre 1), et ajoutez d'autres lignes pour son escorte.
    - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
 4. **💾 Enregistrer** ou **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), l'image de la carte est ajoutée aux textures du jeu, puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.

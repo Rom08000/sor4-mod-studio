@@ -270,13 +270,21 @@ public sealed class LevelsPage : UserControl, IRefreshable
             zone.Child = new TextBlock { Text = $" ⚔️ {i + 1}", Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(4, 4, 0, 0) };
             Canvas.SetLeft(zone, left);
             canvas.Children.Add(zone);
+            // Objets cassables de l'étape (emplacements réels).
+            foreach (var c in NewMapBuilder.CratePlaces(spec, spec.Stops[i]))
+            {
+                var mark = new TextBlock { Text = c.Pickup switch { null => "📦", var p when p.Contains("apple") => "🍎", var p when p.Contains("chicken") => "🍗", _ => "💰" }, FontSize = 13 };
+                Canvas.SetLeft(mark, (c.X - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit * k - 7);
+                Canvas.SetTop(mark, (NewMapBuilder.Top(spec) - c.Y) * NewMapBuilder.PxPerUnit * k - 16);
+                canvas.Children.Add(mark);
+            }
         }
         var exit = new Border { Background = new SolidColorBrush(Color.FromArgb(200, 30, 160, 90)), CornerRadius = new CornerRadius(4), Padding = new Thickness(4, 1, 4, 1),
             Child = new TextBlock { Text = "SORTIE ➜", Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 11 } };
-        Canvas.SetLeft(exit, bmp.PixelWidth - 70); Canvas.SetTop(exit, 4);
+        Canvas.SetLeft(exit, Math.Min(bmp.PixelWidth - 70, (NewMapBuilder.ExitTriggerX(spec) - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit * k - 10)); Canvas.SetTop(exit, 4);
         canvas.Children.Add(exit);
         card.Children.Add(canvas);
-        card.Children.Add(Ui.Muted($"Taille : {spec.WidthPx:N0} × {spec.HeightPx:N0} pixels  ·  ⚔️ = zone de combat d'une étape  ·  SORTIE = fin du niveau"));
+        card.Children.Add(Ui.Muted($"Taille : {spec.WidthPx:N0} × {spec.HeightPx:N0} pixels  ·  ⚔️ = zone de combat d'une étape  ·  🍎🍗💰📦 = objets cassables et leur contenu  ·  SORTIE = fin du niveau"));
 
         // Sol : deux curseurs.
         Slider FloorSlider(string label, int value, int min, int max, Action<int> set, out TextBlock text)
@@ -302,6 +310,15 @@ public sealed class LevelsPage : UserControl, IRefreshable
         (SpawnRhythm.Groups, "👥 Par groupes"),
         (SpawnRhythm.Steady, "⏱️ Un par un"),
         (SpawnRhythm.Together, "💥 Tous d'un coup"),
+    };
+
+    private static readonly (CrateLoot Value, string Label)[] Loots =
+    {
+        (CrateLoot.Mix, "🎲 Un peu de tout"),
+        (CrateLoot.Apple, "🍎 Pommes"),
+        (CrateLoot.Chicken, "🍗 Poulets"),
+        (CrateLoot.Money, "💰 Argent"),
+        (CrateLoot.Nothing, "∅ Rien"),
     };
 
     private static readonly (SpawnSide Value, string Label)[] Sides =
@@ -428,6 +445,21 @@ public sealed class LevelsPage : UserControl, IRefreshable
             side.SelectionChanged += (_, _) => { if ((side.SelectedItem as ComboBoxItem)?.Tag is SpawnSide s) stop.Side = s; };
             box.Children.Add(Ui.Row(new TextBlock { Text = "Arrivée :", FontSize = 14, VerticalAlignment = VerticalAlignment.Center }, rhythm, detail));
             box.Children.Add(Ui.Row(new TextBlock { Text = "Côté :", FontSize = 14, VerticalAlignment = VerticalAlignment.Center }, side));
+
+            // Objets cassables et ravitaillement.
+            var crateKind = new ComboBox { Width = 190 };
+            AutomationProperties.SetName(crateKind, $"Objet cassable de l'étape {i + 1}");
+            foreach (var k in NewMapBuilder.CrateKinds) crateKind.Items.Add(new ComboBoxItem { Content = k.Label, Tag = k.Path });
+            crateKind.SelectedItem = crateKind.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (string)x.Tag == stop.CrateKind) ?? crateKind.Items[0];
+            crateKind.SelectionChanged += (_, _) => { if ((crateKind.SelectedItem as ComboBoxItem)?.Tag is string k) { stop.CrateKind = k; UpdStop(); } };
+            var loot = new ComboBox { Width = 170 };
+            AutomationProperties.SetName(loot, $"Contenu des objets de l'étape {i + 1}");
+            foreach (var l in Loots) loot.Items.Add(new ComboBoxItem { Content = l.Label, Tag = l.Value });
+            loot.SelectedItem = loot.Items.Cast<ComboBoxItem>().First(x => (CrateLoot)x.Tag == stop.Loot);
+            loot.SelectionChanged += (_, _) => { if ((loot.SelectedItem as ComboBoxItem)?.Tag is CrateLoot l) { stop.Loot = l; UpdStop(); } };
+            box.Children.Add(Ui.Row(new TextBlock { Text = "Objets :", FontSize = 14, VerticalAlignment = VerticalAlignment.Center },
+                Stepper($"Objets cassables étape {i + 1}", stop.Crates, 0, NewMapBuilder.MaxCrates, v => { stop.Crates = v; UpdStop(); }),
+                crateKind, new TextBlock { Text = "contenant", FontSize = 14, VerticalAlignment = VerticalAlignment.Center }, loot));
             UpdStop();
             card.Children.Add(Ui.Card(box, i % 2 == 0 ? Ui.Res("Orange") : Ui.Res("Violet")));
         }

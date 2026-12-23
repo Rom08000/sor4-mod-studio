@@ -18,6 +18,9 @@ public enum SpawnRhythm
 /// <summary>Côté d'arrivée des ennemis.</summary>
 public enum SpawnSide { Both, Left, Right }
 
+/// <summary>Ce que contiennent les objets cassables d'une étape.</summary>
+public enum CrateLoot { Mix, Apple, Chicken, Money, Nothing }
+
 /// <summary>Un type d'ennemi et son nombre, dans une étape.</summary>
 public sealed class StopEnemy
 {
@@ -41,6 +44,11 @@ public sealed class MapStop
     /// <summary>Secondes entre deux arrivées (rythme « en continu ») ou deux groupes.</summary>
     public int DelaySeconds { get; set; } = 2;
     public SpawnSide Side { get; set; } = SpawnSide.Both;
+    /// <summary>Objets cassables posés dans la zone de combat (tonneaux, caisses…).</summary>
+    public int Crates { get; set; } = 2;
+    /// <summary>Objet du jeu utilisé (voir <see cref="NewMapBuilder.CrateKinds"/>).</summary>
+    public string CrateKind { get; set; } = "objects/object_barrel_blue";
+    public CrateLoot Loot { get; set; } = CrateLoot.Mix;
 
     public int Total => Enemies.Sum(e => Math.Max(0, e.Count));
 
@@ -48,6 +56,7 @@ public sealed class MapStop
     {
         Position = Position, Enemies = Enemies.Select(e => e.Clone()).ToList(), Rhythm = Rhythm,
         GroupSize = GroupSize, DelaySeconds = DelaySeconds, Side = Side,
+        Crates = Crates, CrateKind = CrateKind, Loot = Loot,
     };
 }
 
@@ -87,7 +96,29 @@ public static class NewMapBuilder
     public const string TemplateDecor = "decors/main_campaign/stage_1/lvl_1/dcr_stage1_1";
     public const string TemplateSprite = "decors/main_campaign/stage_1/lvl_1/png/ul1";
     public const string CacheType = "AssetDependencyCacheData", CacheName = "dependencies";
-    public const int MaxEnemiesPerStop = 60, MaxStops = 12, MinWidthPx = 6000, MaxWidthPx = 40000;
+    public const int MaxEnemiesPerStop = 60, MaxStops = 12, MinWidthPx = 6000, MaxWidthPx = 40000, MaxCrates = 8;
+
+    /// <summary>Objets cassables proposés : objets du jeu, utilisés tels quels.</summary>
+    public static readonly (string Path, string Label)[] CrateKinds =
+    {
+        ("objects/object_barrel_blue", "🛢️ Tonneau"),
+        ("objects/object_big_crate", "📦 Grosse caisse"),
+        ("objects/object_tactical_box", "🧰 Caisse militaire"),
+        ("objects/object_garbage_can", "🗑️ Poubelle"),
+        ("objects/object_garbage_standart", "🗑️ Sac poubelle"),
+        ("objects/object_vase", "🏺 Vase"),
+        ("objects/object_barrel_explosion", "💥 Tonneau explosif"),
+    };
+
+    /// <summary>Ravitaillement contenu dans les objets cassables (le mélange suit l'ordre de la liste).</summary>
+    public static IReadOnlyList<string> LootFor(CrateLoot loot) => loot switch
+    {
+        CrateLoot.Apple => new[] { "objects/pickup_apple" },
+        CrateLoot.Chicken => new[] { "objects/pickup_chicken" },
+        CrateLoot.Money => new[] { "objects/pickup_money_small", "objects/pickup_money_big" },
+        CrateLoot.Nothing => Array.Empty<string>(),
+        _ => new[] { "objects/pickup_apple", "objects/pickup_money_small", "objects/pickup_chicken", "objects/pickup_money_big" },
+    };
 
     /// <summary>Largeur conseillée (pixels) pour un nombre d'étapes : chaque zone de combat a sa place.</summary>
     public static int WidthFor(int stops) => Math.Clamp((int)Math.Ceiling((58 + Math.Max(0, stops - 1) * (ArenaWidth + 2)) * PxPerUnit), MinWidthPx, MaxWidthPx);
@@ -103,6 +134,7 @@ public static class NewMapBuilder
             1 => (SpawnRhythm.Groups, 3, 2, SpawnSide.Both),
             _ => (SpawnRhythm.Groups, 5, 1, SpawnSide.Both),
         };
+        (stop.Crates, stop.Loot) = level switch { 0 => (2, CrateLoot.Apple), 1 => (3, CrateLoot.Mix), _ => (4, CrateLoot.Chicken) };
     }
 
     /// <summary>Répartit les étapes régulièrement le long de la carte.</summary>
@@ -149,6 +181,9 @@ public static class NewMapBuilder
     }
 
     public static double Right(NewMapSpec s) => Left + s.WidthPx / PxPerUnit;
+    /// <summary>Bord gauche de la dernière zone de caméra, et position de la sortie dans cette zone.</summary>
+    public static double ExitArenaX(NewMapSpec s) => Right(s) - 2.5 - ExitArenaWidth;
+    public static double ExitTriggerX(NewMapSpec s) => ExitArenaX(s) + 13.5;
     public static double Top(NewMapSpec s) => Bottom + s.HeightPx / PxPerUnit;
 
     /// <summary>
@@ -178,6 +213,8 @@ public static class NewMapBuilder
         {
             if (st.Total == 0) throw new InvalidDataException("Chaque étape doit avoir au moins un ennemi.");
             if (st.Total > MaxEnemiesPerStop) throw new InvalidDataException($"Au plus {MaxEnemiesPerStop} ennemis par étape.");
+            if (st.Crates < 0 || st.Crates > MaxCrates) throw new InvalidDataException($"Au plus {MaxCrates} objets cassables par étape.");
+            if (st.Crates > 0 && !CrateKinds.Any(k => k.Path == st.CrateKind)) throw new InvalidDataException("Objet cassable inconnu : " + st.CrateKind);
             foreach (var e in st.Enemies.Where(e => e.Count > 0))
                 if (!characterExists(e.Character)) throw new InvalidDataException("Personnage inconnu : " + e.Character);
         }
@@ -345,7 +382,7 @@ public static class NewMapBuilder
     private sealed class Models
     {
         public required ProtoMessage Init, CameraTrigger, Arena, SpawnTimeline, Transition, Exit;
-        public required ProtoMessage Spawn, Count, Activate;
+        public required ProtoMessage Spawn, Count, Activate, Crate;
     }
 
     private static IEnumerable<ProtoMessage> Groups(ProtoMessage level) =>
@@ -379,6 +416,9 @@ public static class NewMapBuilder
             Spawn = fns.First(f => f.Get(44) != null),
             Count = Nodes(wave).Select(n => n.GetMessage(9)).OfType<ProtoMessage>().SelectMany(Functions).First(f => f.GetMessage(23) is { } c && c.Get(4) == null && c.Get(2)?.Varint == 1),
             Activate = fns.First(f => f.Get(19) != null),
+            // Objet cassable le plus courant du jeu : un objet, un contenu (champs 4, 5, 7 = 0, 1, 0).
+            Crate = Groups(lvl).SelectMany(Nodes).First(n => n.GetMessage(11) is { } d && d.GetAll(2).Count() == 1
+                && d.Get(4)?.Varint == 0 && d.Get(5)?.Varint == 1 && d.Get(7)?.Varint == 0),
         };
     }
 
@@ -502,7 +542,8 @@ public static class NewMapBuilder
         foreach (var fn in Functions(tr.GetMessage(9)!))
             if (fn.GetMessage(25) is { } w) SetMessage(w, 1, Ref("0"));
 
-        foreach (var n in new[] { cam, tl, arena, tr }) group.Fields.Add(ProtoField.CreateMessage(6, n));
+        foreach (var n in new[] { cam, tl, arena, tr }.Concat(CrateNodes(md, s, stop, x)))
+            group.Fields.Add(ProtoField.CreateMessage(6, n));
         group.SetVarint(7, 0);
         group.SetVarint(17, unchecked((ulong)-1L));
         group.SetVarint(20, unchecked((ulong)-1L));
@@ -520,6 +561,43 @@ public static class NewMapBuilder
         node.Insert(ProtoField.CreateVarint(1, unchecked((ulong)id)));
     }
 
+    /// <summary>
+    /// Objets cassables de l'étape, répartis dans la zone de combat, en quinconce sur la profondeur du sol.
+    /// Le contenu alterne selon le ravitaillement choisi (vide si « rien »).
+    /// </summary>
+    public static List<(double X, double Y, string Object, string? Pickup)> CratePlaces(NewMapSpec s, MapStop stop)
+    {
+        var list = new List<(double, double, string, string?)>();
+        int n = Math.Clamp(stop.Crates, 0, MaxCrates);
+        if (n == 0) return list;
+        var loot = LootFor(stop.Loot);
+        double x0 = StopX(s, stop) + 3, span = ArenaWidth - 6;
+        double yLow = Bottom + s.FloorBottomPx / PxPerUnit + 0.6, yHigh = Bottom + s.FloorTopPx / PxPerUnit - 0.6;
+        for (int i = 0; i < n; i++)
+        {
+            double x = x0 + (n == 1 ? span / 2 : span * i / (n - 1));
+            double y = i % 2 == 0 ? yHigh : yLow;
+            list.Add((x, y, stop.CrateKind, loot.Count == 0 ? null : loot[i % loot.Count]));
+        }
+        return list;
+    }
+
+    private static IEnumerable<ProtoMessage> CrateNodes(Models md, NewMapSpec s, MapStop stop, double arenaX)
+    {
+        int id = 10;
+        foreach (var (x, y, obj, pickup) in CratePlaces(s, stop))
+        {
+            var node = Copy(md.Crate);
+            SetId(node, id++);
+            SetPosition(node, x, y);
+            var d = node.GetMessage(11)!;
+            SetMessage(d, 1, Ref(obj));
+            foreach (var f in d.GetAll(2).ToList()) d.Remove(f);
+            d.Insert(ProtoField.CreateMessage(2, Ref(pickup ?? "")));
+            yield return node;
+        }
+    }
+
     private static ProtoMessage ExitSection(Models md, NewMapSpec s)
     {
         // Section de sortie du niveau 1-2 : la musique, la dernière zone de caméra et la sortie à droite.
@@ -530,11 +608,18 @@ public static class NewMapBuilder
         {
             if (n.Get(8) != null)
             {
-                SetPosition(n, r - 4.0, y);
-                var size = n.GetMessage(8)!;
-                SetMessage(size, 1, Vec(2.3, (s.FloorTopPx - s.FloorBottomPx) / PxPerUnit + 4));
+                // Comme la sortie du niveau 1-2 : une bande haute, bien à l'intérieur de la dernière zone
+                // (14 unités après son bord gauche), qui couvre tout le sol quelle que soit la façon dont le jeu
+                // l'ancre (bas ou centre), et qui se déclenche dès qu'on y entre.
+                double floorLow = Bottom + s.FloorBottomPx / PxPerUnit, floorH = (s.FloorTopPx - s.FloorBottomPx) / PxPerUnit;
+                SetPosition(n, ExitTriggerX(s), floorLow - 1);
+                var trig = n.GetMessage(8)!;
+                SetMessage(trig, 1, Vec(3.6, floorH + 20));
+                var walk = new ProtoMessage();
+                walk.SetVarint(1, 0); walk.SetVarint(2, 0);
+                SetMessage(trig, 5, walk);
             }
-            else if (n.Get(6) != null) SetPosition(n, r - 2.5 - ExitArenaWidth, y);
+            else if (n.Get(6) != null) SetPosition(n, ExitArenaX(s), y);
         }
         return sec;
     }
@@ -603,13 +688,21 @@ public static class NewMapBuilder
     {
         var chars = bf.OfType("CharacterData").Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
         Validate(s, chars.Contains);
+        foreach (var c in s.Stops.SelectMany(st => CratePlaces(s, st)))
+        {
+            if (bf.Find("DestroyableObjectData", c.Object) == null) throw new InvalidDataException("Objet cassable absent du jeu : " + c.Object);
+            if (c.Pickup != null && bf.Find("PickupData", c.Pickup) == null) throw new InvalidDataException("Ravitaillement absent du jeu : " + c.Pickup);
+        }
         var entries = new List<BigfileEntry> { BuildSprite(bf, id, s), BuildDecor(bf, id, s), BuildLevel(bf, id, levelPath, s) };
         foreach (var entry in entries)
         {
             int i = bf.Entries.FindIndex(e => e.TypeName == entry.TypeName && e.Name == entry.Name);
             if (i >= 0) bf.Entries[i] = entry; else bf.Entries.Add(entry);
         }
-        var characters = s.Stops.SelectMany(st => st.Enemies).Where(e => e.Count > 0).Select(e => (e.Character, "CharacterData"));
+        var characters = s.Stops.SelectMany(st => st.Enemies).Where(e => e.Count > 0).Select(e => (e.Character, "CharacterData"))
+            .Concat(s.Stops.SelectMany(st => CratePlaces(s, st)).SelectMany(c =>
+                c.Pickup == null ? new[] { (c.Object, "DestroyableObjectData") } : new[] { (c.Object, "DestroyableObjectData"), (c.Pickup, "PickupData") }))
+            .Distinct();
         // Dépendances du modèle de départ (Init) et de la sortie : rien d'autre que le décor et les personnages.
         RegisterDependencies(bf, new (string, string, IEnumerable<(string, string)>)[]
         {

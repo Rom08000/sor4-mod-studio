@@ -95,6 +95,23 @@ public class NewMapTests
         Assert.Contains(LevelPath, keys);
         Assert.Contains(NewMapBuilder.DecorPath("essai"), keys);
 
+        // Objets cassables (2 par étape par défaut) avec leur ravitaillement, et déclarés dans les dépendances.
+        var crates = Nodes(sections[1].GetMessage(13)!).Select(n => n.GetMessage(11)).OfType<ProtoMessage>().ToList();
+        Assert.Equal(2, crates.Count);
+        Assert.All(crates, c => Assert.Equal("objects/object_barrel_blue", c.GetMessage(1)!.Get(1)!.String));
+        Assert.Equal("objects/pickup_apple", crates[0].GetMessage(2)!.Get(1)!.String);
+        var levelDeps = cache.GetAll(1).Select(f => f.AsMessage()!).First(e => e.GetMessage(1)!.Get(1)!.String == LevelPath)
+            .GetAll(2).Select(d => d.AsMessage()!.Get(1)!.String).ToList();
+        Assert.Contains("objects/object_barrel_blue", levelDeps);
+        Assert.Contains("objects/pickup_apple", levelDeps);
+
+        // Sortie : bien à l'intérieur de la dernière zone, haute, sans temps de marche minimal.
+        var exitNodes = Nodes(sections[3].GetMessage(13)!).ToList();
+        var trig = exitNodes.First(n => n.Get(8) != null);
+        double tx = (long)trig.GetMessage(2)!.GetMessage(1)!.Get(1)!.Varint / 65536.0;
+        Assert.InRange(tx, NewMapBuilder.ExitArenaX(s) + 5, NewMapBuilder.ExitArenaX(s) + NewMapBuilder.ExitArenaWidth - 4);
+        Assert.Equal(0UL, trig.GetMessage(8)!.GetMessage(5)!.Get(1)!.Varint);
+
         // Le jeu (protobuf-net) exige le champ de sous-type AVANT les champs communs, sinon il plante au démarrage.
         void DecorFirst(ProtoMessage o)
         {

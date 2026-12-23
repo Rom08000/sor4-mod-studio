@@ -5,6 +5,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.27] - 2026-12-23
+
+### Ajouté
+- **Niveaux sur carte neuve : objets cassables et ravitaillement.** Chaque étape peut recevoir de 0 à 8 objets du jeu (tonneau, grosse caisse, caisse militaire, poubelle, sac poubelle, vase, tonneau explosif) contenant au choix un peu de tout, des pommes, des poulets, de l'argent ou rien. Ils apparaissent dans l'aperçu ; les réglages rapides en posent 2 à 4. Les niveaux existants en reçoivent 2 par étape (tonneaux, contenu varié).
+
+### Corrigé
+- **Sortie des cartes neuves qui ne se déclenchait pas** : elle était collée au bord droit de la dernière zone, à moitié hors de portée, et ne couvrait que la moitié haute du sol. Elle est maintenant placée comme dans le niveau 1-2 du jeu (bien à l'intérieur de la zone, sur toute la profondeur du sol) et se déclenche dès qu'on y entre. À confirmer en jeu (🧪).
+- Les cartes déjà installées sont réécrites automatiquement au lancement.
+
 ## [0.1.26] - 2026-12-23
 
 ### Modifié
