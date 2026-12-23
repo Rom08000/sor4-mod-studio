@@ -770,22 +770,38 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         }
     }
 
-    /// <summary>L'histoire « Mes niveaux » : un chapitre par niveau créé, mise à jour à chaque enregistrement.</summary>
-    private static CustomStory SyncMyStory(Sor4.Core.ModStudio studio)
+    /// <summary>
+    /// L'histoire « Mes niveaux » : un chapitre par niveau créé, mise à jour à chaque enregistrement.
+    /// Le jeu accepte au plus <see cref="StoryCampaign.MaxChapters"/> chapitres : au-delà, elle garde les niveaux les
+    /// plus récents, et toujours celui qu'on veut jouer (<paramref name="focusId"/>).
+    /// </summary>
+    private static CustomStory SyncMyStory(Sor4.Core.ModStudio studio, string? focusId = null)
     {
         var story = studio.State.Stories.FirstOrDefault(s => s.Name == MyStoryName);
         if (story == null) { story = new CustomStory { Name = MyStoryName }; studio.State.Stories.Add(story); }
-        story.Chapters = studio.State.Levels.Select(l => l.StagePaths().ToList()).ToList();
+        story.Chapters = MyStoryLevels(studio, focusId).Select(l => l.StagePaths().ToList()).ToList();
         if (story.Chapters.Count == 0) studio.State.Stories.Remove(story);
         return story;
+    }
+
+    /// <summary>Niveaux mis dans « Mes niveaux », dans leur ordre de création (au plus 24, voir <see cref="SyncMyStory"/>).</summary>
+    private static List<CustomLevel> MyStoryLevels(Sor4.Core.ModStudio studio, string? focusId)
+    {
+        var all = studio.State.Levels;
+        int max = StoryCampaign.MaxChapters;
+        if (all.Count <= max) return all.ToList();
+        var keep = all.Skip(all.Count - max).ToList();
+        var focus = all.FirstOrDefault(l => l.Id == focusId);
+        if (focus != null && !keep.Contains(focus)) { keep.RemoveAt(0); keep.Add(focus); }
+        return all.Where(keep.Contains).ToList();
     }
 
     private async Task PlayAsync(string id)
     {
         var studio = Services.Studio!;
-        var story = SyncMyStory(studio);
+        var story = SyncMyStory(studio, id);
         studio.SaveState();
-        int chapter = studio.State.Levels.FindIndex(l => l.Id == id) + 1;
+        int chapter = MyStoryLevels(studio, id).FindIndex(l => l.Id == id) + 1;
         if (await StoriesPage.UseStoryAsync(story))
         {
             MainWindow.Instance.SetStatus($"Prêt ✅ : dans le jeu, mode Histoire, chapitre {chapter}.");

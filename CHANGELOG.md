@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.45] - 2026-12-24
+
+### Corrigé
+- 🛠️ **« Au plus 24 chapitres »** en jouant un niveau quand on en a créé plus de 24 : le jeu n'accepte que 24 chapitres, et « Mes niveaux » en mettait un par niveau. Elle garde maintenant les 24 plus récents, toujours avec le niveau que vous voulez jouer (le numéro du chapitre affiché en tient compte).
+
 ## [0.1.44] - 2026-12-24
 
 ### Corrigé
