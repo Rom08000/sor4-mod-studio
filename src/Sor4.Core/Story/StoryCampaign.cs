@@ -171,6 +171,7 @@ public static class StoryCampaign
         var meta = ProtoMessage.Parse(entry.Payload);
         var story = StoryBlock(meta);
         var old = story.GetAll(FieldChapter).ToList();
+        chapters = PadToGameChapters(chapters, ChapterNames.Length); // 12, même si le fichier en contient déjà plus
         if (old.Select(f => f.AsMessage()!.GetAll(FieldLevel).Select(l => l.AsMessage()!.Get(1)!.String))
                .Select(x => x.ToList()).SequenceEqual(chapters.Select(c => c.ToList()), new ListComparer()))
             return false;
@@ -192,6 +193,18 @@ public static class StoryCampaign
         }
         entry.Payload = meta.ToBytes();
         return true;
+    }
+
+    /// <summary>
+    /// Le jeu compte toujours au moins les 12 chapitres d'origine (écran des chapitres, « Stage 12 clear »,
+    /// seuils de score) : une liste plus courte le fait planter en fin de chapitre (IndexOutOfRange dans on_next).
+    /// Une histoire plus courte est donc répétée jusqu'au 12e chapitre : chapitre 1 = 1er chapitre de l'histoire,
+    /// et après son dernier chapitre on revient à son début.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyList<string>> PadToGameChapters(IReadOnlyList<IReadOnlyList<string>> chapters, int gameChapters)
+    {
+        if (chapters.Count == 0 || chapters.Count >= gameChapters) return chapters;
+        return Enumerable.Range(0, gameChapters).Select(i => chapters[i % chapters.Count]).ToList();
     }
 
     private sealed class ListComparer : IEqualityComparer<List<string>>

@@ -22,6 +22,19 @@ public class StoryCampaignTests
     }
 
     [SampleFact]
+    public void A_short_story_is_repeated_up_to_the_12_chapters_the_game_expects()
+    {
+        var bf = Samples.Vanilla();
+        StoryCampaign.Write(bf, new[] { new[] { L13 }, new[] { L21, "levels/main_campaign/lvl_stage2_3" } });
+        var ch = StoryCampaign.ReadChapters(Bigfile.ParseRaw(bf.ToRaw()));
+        Assert.Equal(12, ch.Count);
+        Assert.Equal(new[] { L13 }, ch[0]);
+        Assert.Equal(new[] { L21, "levels/main_campaign/lvl_stage2_3" }, ch[1]);
+        Assert.Equal(new[] { L13 }, ch[10]);
+        Assert.Equal(new[] { L21, "levels/main_campaign/lvl_stage2_3" }, ch[11]);
+    }
+
+    [SampleFact]
     public void A_chapter_must_end_on_a_level_that_ends_a_chapter()
     {
         var bf = Samples.Vanilla();

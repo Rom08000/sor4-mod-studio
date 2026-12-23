@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.31] - 2026-12-23
+
+### Corrigé
+- **Plantage après « Stage clear » dans une histoire de moins de 12 chapitres** (même erreur « IndexOutOfRangeException … on_next ») : le jeu compte toujours 12 chapitres. Une histoire plus courte est maintenant répétée jusqu'au 12e chapitre (chapitre 1 = 1er chapitre de l'histoire, puis on reboucle). Réécrite automatiquement au lancement. À confirmer en jeu (🧪).
+
 ## [0.1.30] - 2026-12-23
 
 ### Corrigé

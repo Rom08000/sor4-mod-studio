@@ -87,7 +87,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 16; // 16 = cartes neuves : la sortie termine le chapitre comme le jeu (0.1.30)
+    public const int TweakEngineRevision = 17; // 17 = histoires courtes répétées jusqu'aux 12 chapitres du jeu (0.1.31)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>
