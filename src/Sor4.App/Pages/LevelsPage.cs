@@ -49,6 +49,11 @@ public sealed class LevelsPage : UserControl, IRefreshable
         }
         _root.Children.RemoveAt(1);
 
+        // Dossier des niveaux : relu à chaque ouverture de la page (et avec « 🔄 Actualiser »).
+        var folderInfo = Ui.Stack();
+        await SyncFolderAsync(studio, folderInfo, quiet: !_verbose);
+        _verbose = false;
+
         var list = Ui.Stack();
         if (studio.State.Levels.Count == 0)
             list.Children.Add(Ui.Empty("🗺️", "Aucun niveau créé pour l'instant. Cliquez sur « ➕ Créer un niveau » !"));
@@ -57,6 +62,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
             string info = lv.Map != null
                 ? $"🗺️ {lv.Name}  ·  carte neuve  ·  {lv.Map.Stops.Count} étape(s)  ·  {lv.Map.Stops.Sum(s => s.Total)} ennemis"
                 : $"🗺️ {lv.Name}  ·  ancien format (copie de cartes du jeu)";
+            if (lv.Map != null && _missing.Contains(lv.Id)) info += "  ·  📁❓ dossier introuvable";
             var t = Ui.Text(info);
             t.VerticalAlignment = VerticalAlignment.Center; t.Width = 520; t.TextWrapping = TextWrapping.Wrap;
             var row = Ui.Row(t);
@@ -84,10 +90,89 @@ public sealed class LevelsPage : UserControl, IRefreshable
                      "« ▶ Jouer » prépare l'histoire « Mes niveaux » : dans le jeu, mode Histoire, chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…"),
             list,
             Ui.Row(Ui.Button("➕ Créer un niveau", (_, _) => StartEdit(NewLevel(), true), big: true))), Ui.Res("Orange")));
+        _root.Children.Add(FolderCard(studio, folderInfo));
 
         _editor = new StackPanel();
         _root.Children.Add(_editor);
         if (_edit != null) DrawEditor();
+    }
+
+    private HashSet<string> _missing = new();
+
+    /// <summary>Relit le dossier des niveaux et affiche ce qui a changé dans <paramref name="info"/>.</summary>
+    private async Task SyncFolderAsync(Sor4.Core.ModStudio studio, StackPanel info, bool quiet)
+    {
+        info.Children.Clear();
+        try
+        {
+            var taken = studio.State.Levels.Select(l => l.Name).ToHashSet();
+            var (rep, missing) = await Task.Run(() => studio.SyncLevelsFolder(ReadImage, (name, width) =>
+            {
+                var lv = NewLevel();
+                string n = name;
+                for (int i = 2; taken.Contains(n); i++) n = $"{name} {i}";
+                taken.Add(n);
+                lv.Name = n;
+                lv.Map!.WidthPx = width;
+                NewMapBuilder.Spread(lv.Map);
+                return lv;
+            }));
+            _missing = missing.Select(l => l.Id).ToHashSet();
+            if (rep.Imported.Count > 0)
+            {
+                SyncMyStory(studio); studio.SaveState();
+                info.Children.Add(Ui.Text("🆕 Nouveaux niveaux créés depuis vos images : " + string.Join(", ", rep.Imported.Select(l => "« " + l.Name + " »")) +
+                                          ". Ils ont 5 étapes de base : cliquez sur ✏️ Modifier pour régler les ennemis et le sol.", 14, FontWeights.SemiBold, Ui.Res("J3")));
+            }
+            foreach (var w in rep.Waiting) info.Children.Add(Ui.Muted($"⏳ « {w} » : sous-dossier vide. Déposez-y une ou plusieurs images (PNG, JPEG), puis 🔄 Actualiser."));
+            foreach (var p in rep.Problems) info.Children.Add(Ui.Text("⚠️ " + p, 14, FontWeights.Normal, Ui.Res("Rouge")));
+            foreach (var m in missing) info.Children.Add(Ui.Text($"📁❓ « {m.Name} » : son dossier n'est plus dans le dossier des niveaux. Remettez-le, ou supprimez le niveau.", 14, FontWeights.Normal, Ui.Res("J4")));
+            if (!quiet && info.Children.Count == 0) info.Children.Add(Ui.Muted($"✅ Dossier relu : {rep.Found.Count} niveau(x), rien de nouveau."));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            info.Children.Add(Ui.Text("⚠️ Dossier des niveaux illisible : " + ex.Message, 14, FontWeights.Normal, Ui.Res("Rouge")));
+        }
+    }
+
+    private UIElement FolderCard(Sor4.Core.ModStudio studio, StackPanel info)
+    {
+        string root = studio.LevelsFolder;
+        var name = new TextBox { Width = 260, FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        AutomationProperties.SetName(name, "Nom du nouveau sous-dossier");
+        var add = Ui.Button("➕ Nouveau sous-dossier", (_, _) =>
+        {
+            string n = name.Text.Trim();
+            if (n.Length == 0) { MainWindow.ShowWarning("Donnez un nom au sous-dossier (ce sera le nom du niveau)."); return; }
+            try
+            {
+                string dir = studio.LevelLibrary.CreateFolder(n);
+                OpenFolder(dir);
+                MainWindow.ShowInfo($"📁 Sous-dossier « {System.IO.Path.GetFileName(dir)} » créé.\n\nDéposez-y une ou plusieurs images de décor (elles seront mises bout à bout, dans l'ordre de leur nom), puis cliquez sur « 🔄 Actualiser ».");
+                Refresh();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MainWindow.ShowWarning(ex.Message); }
+        });
+        var refresh = Ui.Button("🔄 Actualiser", (_, _) => { _verbose = true; Refresh(); });
+        var open = Ui.Button("📂 Ouvrir le dossier", (_, _) => { System.IO.Directory.CreateDirectory(root); OpenFolder(root); });
+        AutomationProperties.SetName(refresh, "Actualiser le dossier des niveaux");
+        AutomationProperties.SetName(add, "Nouveau sous-dossier");
+        return Ui.Card(Ui.Stack(
+            Ui.Sub("📁 Dossier des niveaux"),
+            Ui.Muted("Chaque niveau a son sous-dossier, avec son image (fond.png) et ses réglages (niveau.json). Un sous-dossier qui ne contient que des images devient un nouveau niveau : " +
+                     "ses images sont mises bout à bout, dans l'ordre de leur nom. Les niveaux supprimés vont dans « _corbeille ». Dossier modifiable dans Réglages."),
+            Ui.Text("📍 " + root, 14, FontWeights.SemiBold),
+            Ui.Row(open, refresh),
+            Ui.Row(name, add),
+            info), Ui.Res("J1"));
+    }
+
+    private bool _verbose;
+
+    internal static void OpenFolder(string dir)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { MainWindow.ShowWarning(ex.Message); }
     }
 
     private IReadOnlyList<string> DefaultEnemies()
@@ -137,7 +222,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
     // ---------- Images ----------
 
     /// <summary>Lit une image (PNG, JPG, BMP…) avec le décodeur de Windows.</summary>
-    private static RgbaImage ReadImage(string file)
+    internal static RgbaImage ReadImage(string file)
     {
         var bmp = new BitmapImage();
         bmp.BeginInit();
@@ -251,6 +336,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
             spec.Prompt = prompt.Text.Trim();
             if (spec.Prompt.Length < 5) { MainWindow.ShowWarning("Décrivez le décor en quelques mots (en anglais de préférence), par exemple : harbour docks at night with containers."); return; }
             int width = Math.Max(spec.WidthPx, NewMapBuilder.WidthFor(Math.Max(spec.Stops.Count, NewMapBuilder.MinStops)) + 3000);
+            if (await AiStatus.CheckLocalAsync(true, false) is { } problem) { MainWindow.ShowWarning(problem); return; }
             RgbaImage? made = null;
             bool done = await MainWindow.Instance.RunBusy("✨ Création de l'image de la carte…", async p => made = await AiMaps.DrawAsync(spec.Prompt, width, p), "✨");
             if (!done || made == null) return;
@@ -287,8 +373,11 @@ public sealed class LevelsPage : UserControl, IRefreshable
         ai.Checked += (_, _) =>
         {
             if (spec.Source == NewMapSpec.SourceAi) return;
-            if (_pickedImage == null || spec.Source == NewMapSpec.SourceDrawn) { draw.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); return; }
-            spec.Source = NewMapSpec.SourceAi; DrawEditor();
+            // Cocher ne lance rien : la création ne part qu'avec « ✨ Créer l'image » (elle peut durer longtemps).
+            if (spec.Source == NewMapSpec.SourceImage) _pickedImage = null;   // l'image choisie n'est pas celle de l'IA
+            spec.Source = NewMapSpec.SourceAi;   // sans image créée, l'enregistrement demandera de cliquer sur « Créer l'image »
+            prompt.Focus();
+            prompt.SelectAll();
         };
         mine.Checked += (_, _) =>
         {
@@ -568,7 +657,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
         var spec = lv.Map!;
         if (string.IsNullOrWhiteSpace(lv.Name)) { MainWindow.ShowWarning("Donnez un nom au niveau."); return; }
         if (studio.State.Levels.Any(l => l.Name == lv.Name && l.Id != lv.Id)) { MainWindow.ShowWarning($"Un niveau s'appelle déjà « {lv.Name} »."); return; }
-        if (spec.Source is NewMapSpec.SourceImage or NewMapSpec.SourceAi && _pickedImage == null) { MainWindow.ShowWarning("Choisissez ou créez l'image de la carte, ou prenez la carte dessinée par le logiciel."); return; }
+        if (spec.Source is NewMapSpec.SourceImage or NewMapSpec.SourceAi && _pickedImage == null) { MainWindow.ShowWarning(spec.Source == NewMapSpec.SourceAi ? "Cliquez sur « ✨ Créer l'image » pour que l'IA crée la carte, ou prenez la carte dessinée par le logiciel." : "Choisissez l'image de la carte, ou prenez la carte dessinée par le logiciel."); return; }
         NewMapBuilder.Spread(spec);
         var known = _kinds.Select(k => k.Path).Concat(LevelBuilder.Bosses.Select(b => b.Path)).ToHashSet();
         try { NewMapBuilder.Validate(spec, known.Contains); }
@@ -576,12 +665,8 @@ public sealed class LevelsPage : UserControl, IRefreshable
 
         // L'image de la carte, rangée avec les données du logiciel (elle est ajoutée aux textures du jeu à l'application).
         var image = CurrentImage(spec);
-        string file = studio.LevelImagePath(lv.Id);
-        bool ok = await MainWindow.Instance.RunBusy("Préparation de l'image de la carte…", _ => Task.Run(() =>
-        {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
-            File.WriteAllBytes(file, TextureCodec.EncodePng(image));
-        }), "🖼️");
+        var lib = studio.LevelLibrary;
+        bool ok = await MainWindow.Instance.RunBusy("Préparation de l'image de la carte…", _ => Task.Run(() => lib.Save(lv, image)), "🖼️");
         if (!ok) return;
 
         int idx = studio.State.Levels.FindIndex(l => l.Id == lv.Id);
@@ -639,7 +724,7 @@ public sealed class LevelsPage : UserControl, IRefreshable
         studio.State.Stories.RemoveAll(s => s.Chapters.Count == 0);
         SyncMyStory(studio);
         studio.SaveState();
-        try { File.Delete(studio.LevelImagePath(lv.Id)); } catch (IOException) { }
+        try { studio.LevelLibrary.MoveToTrash(lv); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MainWindow.ShowWarning("Le dossier du niveau n'a pas pu aller dans « _corbeille » (ouvert dans l'Explorateur ?) : " + ex.Message); }
         var active = studio.State.Settings.Story;
         if (active != null)
             await StoriesPage.UseStoryAsync(studio.State.Stories.FirstOrDefault(s => s.Name == active.Name));

@@ -5,6 +5,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.36] - 2026-12-23
+
+### Ajouté
+- **📁 Dossier des niveaux** : chaque niveau créé a son sous-dossier (au nom du niveau) avec son image `fond.png` et ses réglages `niveau.json`, par défaut dans `Documents\SOR4 Mod Studio\Niveaux`. Les nouveaux niveaux et les histoires générées y vont. Page Niveaux : **📂 Ouvrir le dossier**, **➕ Nouveau sous-dossier** (à remplir d'images de décor, mises bout à bout dans l'ordre de leur nom) et **🔄 Actualiser** (un sous-dossier d'images devient un nouveau niveau ; un dossier copié, un niveau à part ; un dossier disparu est signalé). Réglages : **📁 Changer…** le dossier (les niveaux y sont copiés, l'ancien reste intact). Un niveau supprimé va dans `_corbeille`. Les niveaux d'avant sont rangés automatiquement.
+- **🔌 État de l'IA locale** (Réglages) : joignable ou non, clé acceptée ou non, liste des modèles d'images et de texte avec ceux qui sont chargés, à choisir directement. L'état s'affiche aussi dans la carte 🪄 des Histoires, et une création est refusée avec un message clair si aucun modèle d'images n'est chargé.
+
+### Corrigé
+- Page Niveaux : cocher « ✨ Image créée par l'IA » lançait la création tout de suite ; elle ne part plus qu'avec le bouton **✨ Créer l'image**.
+
 ## [0.1.35] - 2026-12-23
 
 ### Ajouté

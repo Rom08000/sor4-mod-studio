@@ -207,7 +207,20 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
 4. **💾 Enregistrer** ou **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), l'image de la carte est ajoutée aux textures du jeu, puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.
 
-Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés (avec leur image, dans le dossier du logiciel, sous « niveaux »).
+Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés dans le dossier des niveaux.
+
+### 📁 Le dossier des niveaux
+Chaque niveau créé a son **sous-dossier**, au nom du niveau, dans le dossier des niveaux (par défaut `Documents\SOR4 Mod Studio\Niveaux`) :
+- `fond.png` : l'image de la carte (1 400 px de haut) ;
+- `niveau.json` : ses étapes, ennemis et objets.
+
+Dans la page Niveaux, carte **📁 Dossier des niveaux** :
+- **📂 Ouvrir le dossier** l'ouvre dans l'Explorateur.
+- **➕ Nouveau sous-dossier** : tapez un nom (ce sera le nom du niveau), le sous-dossier est créé et ouvert. Déposez-y une ou plusieurs images de décor (PNG ou JPEG) : elles seront remises à 1 400 px de haut et mises bout à bout, dans l'ordre de leur nom (`1.png`, `2.png`…).
+- **🔄 Actualiser** relit le dossier : un sous-dossier qui ne contient que des images devient un **nouveau niveau** (5 étapes de base, à régler avec ✏️ Modifier) ; un sous-dossier copié devient un niveau à part ; un sous-dossier encore vide est signalé « ⏳ ». La page se relit aussi toute seule à chaque ouverture.
+- Un niveau supprimé n'est pas effacé : son sous-dossier part dans `_corbeille` (les dossiers qui commencent par « _ » sont ignorés).
+
+Les nouveaux niveaux, y compris ceux d'une histoire générée 🪄, vont dans ce dossier. **Réglages ➜ 📁 Dossier des niveaux ➜ Changer…** en choisit un autre : vos niveaux y sont copiés (l'ancien dossier reste intact), et les sous-dossiers déjà présents deviennent des niveaux. Les niveaux créés avant la version 0.1.36 sont rangés automatiquement dans le dossier à la première ouverture de la page Niveaux.
 
 Les niveaux créés avec la version 0.1.22 (copies de cartes du jeu) restent jouables et peuvent être supprimés, mais plus modifiés.
 
@@ -284,6 +297,7 @@ Facultatif. **Réglages**, carte **🤖 Intelligence artificielle** :
 - **🖼️ Qui crée l'image des cartes ?** Aucune (carte dessinée), **IA locale** (un serveur compatible OpenAI sur votre PC ou votre réseau, par exemple Unsloth Studio avec FLUX.2 klein chargé) ou **OpenAI** (payant).
 - **🧠 Qui imagine les niveaux ?** Le logiciel seul (gratuit), **Claude d'Anthropic**, **OpenAI** ou l'**IA locale** (indiquez alors le nom du modèle de texte).
 - **Adresse de l'IA locale** (par exemple `http://mon-pc:8888`) et **taille d'une image** (multiples de 16).
+- **🔌 Tester et lister les modèles** : dit si l'IA locale répond, si la clé est acceptée, et liste ses modèles d'images et de texte (✅ chargé, ⏸️ non chargé). Choisissez-les directement dans les listes. Le test se refait tout seul à l'ouverture des Réglages ; l'état s'affiche aussi dans la carte 🪄 des Histoires. Avant une création, le logiciel vérifie qu'un modèle d'images est bien chargé et le dit clairement sinon.
 - **Clés** OpenAI, Anthropic, et de l'IA locale si elle en demande une. Elles sont chiffrées pour votre compte Windows et ne partent que vers le service choisi. Laissez une case vide pour garder la clé enregistrée ; **🗑️ Effacer les clés** les supprime.
 
 L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss sont toujours choisis dans les listes du jeu et vérifiés par le logiciel.

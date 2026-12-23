@@ -1,3 +1,4 @@
+using Sor4.Core.Ai;
 using Sor4.Core.Levels;
 using System.IO;
 using System.Windows;
@@ -154,6 +155,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
             if (studio.State.Stories.Any(s => s.Name == n)) { MainWindow.ShowWarning($"Une histoire s'appelle déjà « {n} »."); return; }
             var req = new StoryRequest { Name = n, Levels = (int)count.Value, Difficulty = diff.SelectedIndex, Volume = vol.SelectedIndex, Retro = retro.IsChecked == true };
             bool design = useDesign.IsChecked == true, draw = useDraw.IsChecked == true;
+            if (await AiStatus.CheckLocalAsync(draw, design) is { } problem) { MainWindow.ShowWarning(problem); return; }
             if (draw && !MainWindow.Confirm($"L'IA va créer environ {req.Levels * 5} images ({req.Levels} cartes). Avec une IA locale, comptez souvent une minute par image ; avec OpenAI, c'est payant. On y va ?")) return;
             List<CustomLevel>? made = null;
             string? title = null;
@@ -184,15 +186,8 @@ public sealed class StoriesPage : UserControl, IRefreshable
                     }
                     else images[lv.Id] = await Task.Run(() => MapImage.Generate(spec.WidthPx, spec.HeightPx, spec.FloorBottomPx, spec.FloorTopPx, seed: spec.Seed));
                 }
-                await Task.Run(() =>
-                {
-                    foreach (var (id, img) in images)
-                    {
-                        string file = studio.LevelImagePath(id);
-                        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
-                        File.WriteAllBytes(file, Sor4.Core.Textures.TextureCodec.EncodePng(img));
-                    }
-                });
+                var lib = studio.LevelLibrary;
+                await Task.Run(() => { foreach (var lv in made) lib.Save(lv, images[lv.Id]); });
             }, "🪄");
             if (!ok || made == null) return;
             studio.State.Levels.AddRange(made.Select(l => l.Clone()));
@@ -209,6 +204,14 @@ public sealed class StoriesPage : UserControl, IRefreshable
             (false, false) => "🤖 Aucune IA réglée : le logiciel crée tout seul (décors dessinés). Pour des décors créés par IA : Réglages ➜ 🤖 Intelligence artificielle.",
             _ => "🤖 IA prête : " + string.Join(" et ", new[] { client.CanDesign ? "conception des niveaux" : null, client.CanDraw ? "images des cartes" : null }.OfType<string>()) + ".",
         };
+        var aiLine = Ui.Muted(aiState);
+        var st = studio.State.Ai;
+        if ((st.ImageProvider == AiSettings.Local || st.TextProvider == AiSettings.Local) && st.LocalUrl.Length > 0)
+            _ = Task.Run(async () =>
+            {
+                var r = await client.ProbeLocalAsync();
+                aiLine.Dispatcher.Invoke(() => aiLine.Text = aiState + "\n" + AiStatus.Describe(r));
+            });
         return Ui.Card(Ui.Stack(
             Ui.Sub("🪄 Générer automatiquement une nouvelle histoire"),
             Ui.Muted("Le logiciel crée de zéro des cartes neuves, une par niveau, de plus en plus dures : d'abord des Galsia et des Donovan, puis la police, Diamond, Raven, Gold, les karatékas, Big Ben et l'Élite, " +
@@ -218,7 +221,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
             Ui.Text("🎚️ Difficulté", 14, FontWeights.SemiBold), diff,
             Ui.Text("📏 Volume (longueur des niveaux)", 14, FontWeights.SemiBold), vol,
             retro, useDesign, useDraw,
-            Ui.Muted(aiState),
+            aiLine,
             go), Ui.Res("J3"));
     }
 

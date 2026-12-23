@@ -113,7 +113,12 @@ public sealed class AppPaths
     public AppPaths(string? root = null)
     {
         Root = root ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SOR4ModStudio");
+        DefaultLevels = root != null ? Path.Combine(root, "mes-niveaux")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SOR4 Mod Studio", "Niveaux");
     }
+
+    /// <summary>Dossier des niveaux par défaut (Documents\SOR4 Mod Studio\Niveaux), un sous-dossier par niveau.</summary>
+    public string DefaultLevels { get; }
 
     public string Root { get; }
     public string Backups => Path.Combine(Root, "sauvegardes");

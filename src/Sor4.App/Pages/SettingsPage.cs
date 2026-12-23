@@ -157,6 +157,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
             Ui.Muted("Quand vous mourez en Survie, votre personnage revient sur place, au même niveau et avec les bonus déjà choisis, tant qu'il reste des reprises. Le jeu n'affiche pas ce compteur en Survie : la barre d'état de l'appli indique chaque reprise. Laissez l'appli ouverte pendant la partie. Aucun fichier du jeu n'est modifié ; s'applique tout de suite, sans « Appliquer »."),
             srOn, livesLabel, lives, starsLabel, stars), Ui.Res("Violet")));
 
+        _root.Children.Add(BuildLevelsFolderCard(studio));
         _root.Children.Add(BuildAiCard(studio));
 
         // Profils en un clic : remplissent les cases et curseurs ; « Appliquer » écrit les réglages.
@@ -192,10 +193,42 @@ public sealed class SettingsPage : UserControl, IRefreshable
             })));
     }
 
+    /// <summary>Dossier des niveaux : un sous-dossier par niveau, avec ses images.</summary>
+    private UIElement BuildLevelsFolderCard(Sor4.Core.ModStudio studio)
+    {
+        string current = studio.LevelsFolder;
+        async Task Change(string folder)
+        {
+            int n = studio.State.Levels.Count(l => l.Map != null);
+            if (n > 0 && !MainWindow.Confirm($"Utiliser « {folder} » comme dossier des niveaux ?\n\nVos {n} niveau(x) y seront copiés (l'ancien dossier n'est pas effacé). Les sous-dossiers déjà présents dans le nouveau dossier deviendront aussi des niveaux.")) return;
+            int copied = 0;
+            bool ok = await MainWindow.Instance.RunBusy("Copie des niveaux…", _ => Task.Run(() => copied = studio.ChangeLevelsFolder(folder)), "📁");
+            if (ok) MainWindow.Instance.SetStatus($"📁 Dossier des niveaux : {folder} ({copied} niveau(x) copiés). Ouvrez la page Niveaux pour l'actualiser.");
+            Refresh();
+        }
+        var pick = Ui.Button("📁 Changer…", async (_, _) =>
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier des niveaux (un sous-dossier par niveau)", InitialDirectory = Directory.Exists(current) ? current : "" };
+            if (dlg.ShowDialog() != true) return;
+            await Change(dlg.FolderName);
+        });
+        var open = Ui.Button("📂 Ouvrir", (_, _) => { Directory.CreateDirectory(current); LevelsPage.OpenFolder(current); });
+        var reset = Ui.Button("↩️ Dossier par défaut", async (_, _) => await Change(studio.Paths.DefaultLevels));
+        reset.IsEnabled = !string.Equals(current, studio.Paths.DefaultLevels, StringComparison.OrdinalIgnoreCase);
+        AutomationProperties.SetName(pick, "Changer le dossier des niveaux");
+        return Ui.Card(Ui.Stack(
+            Ui.Sub("📁 Dossier des niveaux"),
+            Ui.Muted("Vos niveaux créés y sont rangés, un sous-dossier par niveau (son image fond.png et ses réglages niveau.json). Les nouveaux niveaux y vont aussi. " +
+                     "Dans la page Niveaux : « ➕ Nouveau sous-dossier » et « 🔄 Actualiser »."),
+            Ui.Text("📍 " + current, 14, FontWeights.SemiBold),
+            Ui.Row(pick, open, reset)), Ui.Res("J1"));
+    }
+
     /// <summary>Intelligence artificielle : qui dessine les cartes, qui imagine les niveaux, et les clés (chiffrées sur ce PC).</summary>
     private UIElement BuildAiCard(Sor4.Core.ModStudio studio)
     {
         var ai = studio.State.Ai;
+        PasswordBox? kLocRef = null;
         ComboBox Combo(string name, (string Tag, string Label)[] items, string current)
         {
             var c = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
@@ -219,18 +252,53 @@ public sealed class SettingsPage : UserControl, IRefreshable
         }, ai.TextProvider);
         var url = new TextBox { Text = ai.LocalUrl, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(url, "Adresse de l'IA locale");
-        var model = new TextBox { Text = ai.LocalTextModel, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
-        AutomationProperties.SetName(model, "Modèle de texte local");
+        // Modèles de l'IA locale : listes remplies en interrogeant l'adresse (on peut aussi taper un nom).
+        ComboBox ModelBox(string name, string current)
+        {
+            var c = new ComboBox { IsEditable = true, Text = current, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+            AutomationProperties.SetName(c, name);
+            return c;
+        }
+        var imgModel = ModelBox("Modèle d'images local", ai.LocalImageModel);
+        var model = ModelBox("Modèle de texte local", ai.LocalTextModel);
+        var probeText = Ui.Text("🔌 IA locale : pas encore interrogée.", 14, FontWeights.SemiBold);
+        probeText.TextWrapping = TextWrapping.Wrap; probeText.MaxWidth = 760;
+        string ModelId(ComboBox c) => c.SelectedItem is ComboBoxItem { Tag: string id } && c.Text == (string)((ComboBoxItem)c.SelectedItem).Content ? id : c.Text.Trim();
+        async Task Probe()
+        {
+            var tmp = ai.Clone(); tmp.LocalUrl = url.Text.Trim();
+            var k = AiKeyStore.Load();
+            if (kLocRef?.Password.Length > 0) k = k with { Local = kLocRef.Password };
+            probeText.Text = "🔌 IA locale : interrogation en cours…";
+            probeText.Foreground = Ui.Res("Texte2");
+            var r = await new AiClient(Services.Http, tmp, k).ProbeLocalAsync();
+            probeText.Text = AiStatus.Describe(r);
+            probeText.Foreground = r.Error != null ? Ui.Res("Rouge") : r.LoadedImage == null ? Ui.Res("J4") : Ui.Res("J3");
+            void Fill(ComboBox c, IEnumerable<LocalModel> list, string keep)
+            {
+                c.Items.Clear();
+                foreach (var m in list)
+                    c.Items.Add(new ComboBoxItem { Content = (m.Loaded == true ? "✅ " : m.Loaded == false ? "⏸️ " : "") + m.Name + (m.Loaded == true ? " (chargé)" : m.Loaded == false ? " (non chargé)" : ""), Tag = m.Id });
+                var hit = c.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == keep);
+                if (hit != null) c.SelectedItem = hit; else c.Text = keep;
+            }
+            Fill(imgModel, r.Images, ModelId(imgModel));
+            Fill(model, r.Texts, ModelId(model));
+            if (imgModel.Text.Length == 0 && r.LoadedImage is { } li) imgModel.SelectedItem = imgModel.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == li.Id);
+        }
+        var test = Ui.Button("🔌 Tester et lister les modèles", async (_, _) => await Probe());
+        AutomationProperties.SetName(test, "Tester l'IA locale");
         var size = new TextBox { Text = $"{ai.LocalWidth}x{ai.LocalHeight}", Width = 160, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(size, "Taille des images locales");
         var keys = AiKeyStore.Load();
         PasswordBox Key(string name) { var p = new PasswordBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) }; AutomationProperties.SetName(p, name); return p; }
         var kOpen = Key("Clé OpenAI"); var kAnt = Key("Clé Anthropic"); var kLoc = Key("Clé de l'IA locale");
+        kLocRef = kLoc;
         string Known(string? k) => string.IsNullOrEmpty(k) ? "aucune clé enregistrée" : "clé enregistrée ✔️ (laisser vide pour la garder)";
         var save = Ui.Button("💾 Enregistrer", (_, _) =>
         {
             string Tag(ComboBox c) => (c.SelectedItem as ComboBoxItem)?.Tag as string ?? AiSettings.None;
-            ai.ImageProvider = Tag(image); ai.TextProvider = Tag(text); ai.LocalUrl = url.Text.Trim(); ai.LocalTextModel = model.Text.Trim();
+            ai.ImageProvider = Tag(image); ai.TextProvider = Tag(text); ai.LocalUrl = url.Text.Trim(); ai.LocalTextModel = ModelId(model); ai.LocalImageModel = ModelId(imgModel);
             var m = System.Text.RegularExpressions.Regex.Match(size.Text, @"^\s*(\d+)\s*[xX×]\s*(\d+)\s*$");
             if (m.Success) { ai.LocalWidth = Math.Clamp(int.Parse(m.Groups[1].Value) / 16 * 16, 256, 2048); ai.LocalHeight = Math.Clamp(int.Parse(m.Groups[2].Value) / 16 * 16, 256, 2048); }
             if (ai.LocalUrl.Length > 0 && !Uri.TryCreate(ai.LocalUrl, UriKind.Absolute, out _)) { MainWindow.ShowWarning("Adresse de l'IA locale invalide : par exemple http://mon-pc:8888"); return; }
@@ -248,13 +316,17 @@ public sealed class SettingsPage : UserControl, IRefreshable
             Refresh();
         });
         AutomationProperties.SetName(save, "Enregistrer l'IA");
+        if (ai.LocalUrl.Length > 0) _ = Probe();
         return Ui.Card(Ui.Stack(
             Ui.Sub("🤖 Intelligence artificielle (cartes et histoires)"),
             Ui.Muted("Facultatif. Sert aux pages Niveaux et Histoires : une IA d'images peut créer les décors des cartes neuves, une IA de texte peut imaginer les niveaux (noms, décors, familles d'ennemis, boss). Les ennemis, les étapes, les tonneaux et le butin restent ceux du jeu, réglés par le logiciel."),
             Ui.Text("🖼️ Qui crée l'image des cartes ?", 14, FontWeights.SemiBold), image,
             Ui.Text("🧠 Qui imagine les niveaux ?", 14, FontWeights.SemiBold), text,
             Ui.Text("🖥️ Adresse de l'IA locale (ex. http://mon-pc:8888)", 14, FontWeights.SemiBold), url,
-            Ui.Text("🧾 Nom du modèle de texte local (si l'IA locale imagine les niveaux)", 14, FontWeights.SemiBold), model,
+            Ui.Row(test), probeText,
+            Ui.Text("🖼️ Modèle d'images local (✅ = chargé, prêt à dessiner)", 14, FontWeights.SemiBold), imgModel,
+            Ui.Muted("Votre IA locale dessine avec le modèle qu'elle a chargé : chargez-le dans son interface (Unsloth Studio, par exemple), puis cliquez sur 🔌."),
+            Ui.Text("🧾 Modèle de texte local (si l'IA locale imagine les niveaux)", 14, FontWeights.SemiBold), model,
             Ui.Text("📐 Taille d'une image locale (largeur x hauteur, multiples de 16)", 14, FontWeights.SemiBold), size,
             Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 14, FontWeights.SemiBold), kOpen,
             Ui.Text("🔑 Clé Anthropic — " + Known(keys.Anthropic), 14, FontWeights.SemiBold), kAnt,

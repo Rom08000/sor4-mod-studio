@@ -20,6 +20,8 @@ public sealed class AiSettings
     /// <summary>Adresse de l'IA locale compatible OpenAI (ex. « http://ordinateur:8888 »), saisie par l'utilisateur.</summary>
     public string LocalUrl { get; set; } = "";
     public string LocalTextModel { get; set; } = "";
+    /// <summary>Modèle d'images choisi dans la liste de l'IA locale (vide = celui qui est chargé).</summary>
+    public string LocalImageModel { get; set; } = "";
     /// <summary>Taille demandée à l'IA locale (multiple de 16).</summary>
     public int LocalWidth { get; set; } = 1792;
     public int LocalHeight { get; set; } = 768;
@@ -32,6 +34,17 @@ public sealed class AiSettings
 
 /// <summary>Clés d'accès (jamais enregistrées dans l'état ni dans le dépôt).</summary>
 public sealed record AiKeys(string? OpenAi, string? Anthropic, string? Local);
+
+/// <summary>Un modèle proposé par l'IA locale. <see cref="Loaded"/> : null = l'IA ne le dit pas.</summary>
+public sealed record LocalModel(string Id, string Name, bool IsImage, bool? Loaded);
+
+/// <summary>Résultat de l'interrogation de l'IA locale.</summary>
+public sealed record LocalProbe(bool Reachable, string? Error, IReadOnlyList<LocalModel> Models)
+{
+    public IEnumerable<LocalModel> Images => Models.Where(m => m.IsImage);
+    public IEnumerable<LocalModel> Texts => Models.Where(m => !m.IsImage);
+    public LocalModel? LoadedImage => Images.FirstOrDefault(m => m.Loaded == true);
+}
 
 public sealed class AiException : Exception
 {
@@ -78,6 +91,82 @@ public sealed class AiClient
         return Uri.TryCreate(u, UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https") ? u : null;
     }
 
+    // ---------- IA locale : joignable ? quels modèles ? ----------
+
+    private static readonly string[] ImageHints = { "flux", "sdxl", "stable-diffusion", "diffusion", "z-image", "qwen-image", "hidream", "dall", "gpt-image", "sd3", "sd-", "kandinsky", "pixart", "playground", "chroma", "lumina", "krea", "ideogram", "hunyuanimage" };
+
+    /// <summary>Le modèle est-il un modèle d'images ? (champ « task » s'il existe, sinon d'après son nom.)</summary>
+    public static bool LooksLikeImageModel(string id, string? task)
+    {
+        if (!string.IsNullOrEmpty(task)) return task.Contains("image", StringComparison.OrdinalIgnoreCase) && !task.Contains("image-to-text", StringComparison.OrdinalIgnoreCase);
+        string n = id.ToLowerInvariant();
+        return ImageHints.Any(n.Contains) && !n.Contains("edit");
+    }
+
+    /// <summary>Lit la liste « /v1/models » (format OpenAI, compris par Unsloth Studio, LM Studio, Ollama…).</summary>
+    public static List<LocalModel> ParseModels(string json)
+    {
+        var list = new List<LocalModel>();
+        var root = JsonNode.Parse(json);
+        var data = root?["data"] as JsonArray ?? root?["models"] as JsonArray;
+        if (data == null) return list;
+        foreach (var m in data)
+        {
+            if (m is not JsonObject o) continue;
+            string? id = Str(o["id"]) ?? Str(o["name"]) ?? Str(o["model"]);
+            if (string.IsNullOrWhiteSpace(id)) continue;
+            string name = Str(o["display_name"]) ?? id;
+            bool? loaded = o["loaded"] is JsonValue lv && lv.TryGetValue<bool>(out var b) ? b
+                : Str(o["status"]?["value"]) is { } st ? st.Equals("loaded", StringComparison.OrdinalIgnoreCase)
+                : Str(o["state"]) is { } st2 ? st2.Equals("loaded", StringComparison.OrdinalIgnoreCase) : null;
+            if (Str(o["task"]) is { } t && t.Contains("embed", StringComparison.OrdinalIgnoreCase)) continue;
+            list.Add(new LocalModel(id, name, LooksLikeImageModel(id, Str(o["task"]) ?? Str(o["type"])), loaded));
+        }
+        return list.OrderByDescending(m => m.Loaded == true).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    /// <summary>
+    /// Interroge l'IA locale : est-elle joignable, et quels modèles (images, texte) propose-t-elle, chargés ou non ?
+    /// Ne lève jamais d'exception : l'erreur est dans le résultat, en clair.
+    /// </summary>
+    public async Task<LocalProbe> ProbeLocalAsync(CancellationToken ct = default)
+    {
+        if (LocalBase() is not { } b) return new LocalProbe(false, "Adresse de l'IA locale vide ou invalide (exemple : http://mon-pc:8888).", Array.Empty<LocalModel>());
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(8));
+        async Task<(int Code, string Body)> Get(string path)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, b + path);
+            if (!string.IsNullOrWhiteSpace(_keys.Local)) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _keys.Local.Trim());
+            using var res = await _http.SendAsync(req, cts.Token);
+            return ((int)res.StatusCode, await res.Content.ReadAsStringAsync(cts.Token));
+        }
+        (int code, string body) r;
+        try { r = await Get("/v1/models"); }
+        catch (HttpRequestException ex) { return new LocalProbe(false, $"Injoignable : {ex.Message}. L'IA locale est-elle lancée, et l'adresse est-elle la bonne ?", Array.Empty<LocalModel>()); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return new LocalProbe(false, "Pas de réponse en 8 secondes : l'IA locale est-elle lancée, et le pare-feu la laisse-t-il passer ?", Array.Empty<LocalModel>()); }
+        if (r.code is 401 or 403) return new LocalProbe(true, "Joignable, mais la clé est refusée : saisissez la clé de l'IA locale ci-dessous.", Array.Empty<LocalModel>());
+        if (r.code != 200) return new LocalProbe(true, $"Joignable, mais la liste des modèles est refusée ({r.code}). Est-ce bien un serveur compatible OpenAI ?", Array.Empty<LocalModel>());
+        List<LocalModel> models;
+        try { models = ParseModels(r.body); }
+        catch (JsonException) { return new LocalProbe(true, "Joignable, mais la réponse n'est pas une liste de modèles.", Array.Empty<LocalModel>()); }
+        // Unsloth Studio : le modèle d'images chargé (s'il n'est pas déjà marqué). Sans effet sur un autre serveur.
+        try
+        {
+            var st = await Get("/api/inference/images/status");
+            if (st.Code == 200 && JsonNode.Parse(st.Body) is JsonObject o && o["loaded"] is JsonValue lv && lv.TryGetValue<bool>(out var loaded) && loaded
+                && Str(o["repo_id"]) is { Length: > 0 } repo && !models.Any(m => m.Id == repo && m.Loaded == true))
+            {
+                models.RemoveAll(m => m.Id == repo);
+                models.Insert(0, new LocalModel(repo, repo.Split('/').Last(), true, true));
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException) { }
+        return new LocalProbe(true, null, models);
+    }
+
     // ---------- Images ----------
 
     /// <summary>Crée une image (PNG ou JPG) à partir d'une description.</summary>
@@ -97,6 +186,7 @@ public sealed class AiClient
         {
             who = "l'IA locale"; key = _keys.Local; url = b + "/v1/images/generations";
             body = new JsonObject { ["prompt"] = prompt, ["n"] = 1, ["width"] = w, ["height"] = h, ["response_format"] = "b64_json", ["output_format"] = "png" };
+            if (!string.IsNullOrWhiteSpace(_s.LocalImageModel)) body["model"] = _s.LocalImageModel.Trim();
         }
         else throw new AiException("Aucune IA d'images n'est réglée : voir Réglages ➜ Intelligence artificielle.");
 

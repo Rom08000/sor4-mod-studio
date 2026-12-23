@@ -24,11 +24,13 @@ public sealed class CustomLevel
     public string? Boss { get; set; }
     /// <summary>Carte entièrement neuve (image, sol, étapes et ennemis) ; null = étapes copiées de cartes du jeu.</summary>
     public NewMapSpec? Map { get; set; }
+    /// <summary>Nom du sous-dossier du niveau dans le dossier des niveaux (cartes neuves) ; null = pas encore rangé.</summary>
+    public string? FolderName { get; set; }
 
     public CustomLevel Clone() => new()
     {
         Id = Id, Name = Name, Stages = Stages.ToList(), Enemies = Enemies.ToList(), EnemyFactor = EnemyFactor, Boss = Boss,
-        Map = Map?.Clone(),
+        Map = Map?.Clone(), FolderName = FolderName,
     };
 
     public const string Folder = "levels/mes_niveaux/";

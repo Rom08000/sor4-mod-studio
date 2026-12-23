@@ -70,6 +70,8 @@ public sealed class StudioState
     public List<Sor4.Core.Survival.CustomSurvival> Survivals { get; set; } = new();
     /// <summary>Réglages de l'IA (sans les clés, rangées à part et chiffrées).</summary>
     public Sor4.Core.Ai.AiSettings Ai { get; set; } = new();
+    /// <summary>Dossier des niveaux choisi dans Réglages (null = Documents\SOR4 Mod Studio\Niveaux).</summary>
+    public string? LevelsFolder { get; set; }
 }
 
 public sealed record ApplyResult(TweakReport Report, string WrittenSha256, long WrittenSize, string BasePath);
@@ -475,8 +477,81 @@ public sealed class ModStudio
     /// <summary>Table qui reçoit les images des cartes neuves (la plus petite du jeu, pour une sauvegarde rapide).</summary>
     public const string NewTexturesTable = "data/texture_table08";
 
-    /// <summary>Image de fond d'une carte neuve, rangée avec les données du logiciel.</summary>
-    public string LevelImagePath(string levelId) => Path.Combine(Paths.Root, "niveaux", levelId, "fond.png");
+    /// <summary>Dossier des niveaux (un sous-dossier par niveau, avec niveau.json et ses images).</summary>
+    public string LevelsFolder => string.IsNullOrWhiteSpace(State.LevelsFolder) ? Paths.DefaultLevels : State.LevelsFolder!;
+
+    public Sor4.Core.Levels.LevelLibrary LevelLibrary => new(LevelsFolder);
+
+    /// <summary>Ancien emplacement des images (avant 0.1.36), relu pour ranger les niveaux dans leur dossier.</summary>
+    public string OldLevelImagePath(string levelId) => Path.Combine(Paths.Root, "niveaux", levelId, "fond.png");
+
+    /// <summary>
+    /// Actualise les niveaux depuis le dossier des niveaux : range les niveaux pas encore rangés, relit chaque sous-dossier
+    /// (niveau.json modifié, dossier copié ou renommé), et crée un niveau pour chaque sous-dossier qui ne contient que des images.
+    /// Renvoie le rapport, plus les niveaux dont le dossier a disparu (gardés dans la liste).
+    /// </summary>
+    public (Sor4.Core.Levels.LevelScanReport Report, List<Sor4.Core.Levels.CustomLevel> Missing) SyncLevelsFolder(
+        Func<string, RgbaImage> decode, Func<string, int, Sor4.Core.Levels.CustomLevel> newLevel)
+    {
+        var lib = LevelLibrary;
+        Directory.CreateDirectory(lib.Root);
+        lib.Adopt(State.Levels.Where(l => l.Map != null && l.FolderName == null), l => OldLevelImagePath(l.Id));
+        var rep = lib.Scan(decode, newLevel);
+        foreach (var lv in rep.Found.Concat(rep.Imported))
+        {
+            int i = State.Levels.FindIndex(l => l.Id == lv.Id);
+            if (i >= 0) State.Levels[i] = lv; else State.Levels.Add(lv);
+        }
+        var present = rep.Found.Concat(rep.Imported).Select(l => l.Id).ToHashSet();
+        var missing = State.Levels.Where(l => l.Map != null && !present.Contains(l.Id)).ToList();
+        SaveState();
+        return (rep, missing);
+    }
+
+    /// <summary>
+    /// Change le dossier des niveaux : les sous-dossiers des niveaux actuels y sont copiés (rien n'est effacé de l'ancien).
+    /// Renvoie le nombre de niveaux copiés.
+    /// </summary>
+    public int ChangeLevelsFolder(string folder)
+    {
+        folder = Path.GetFullPath(folder);
+        var old = LevelLibrary;
+        if (string.Equals(Path.GetFullPath(old.Root).TrimEnd('\\', '/'), folder.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)) return 0;
+        Directory.CreateDirectory(folder);
+        var target = new Sor4.Core.Levels.LevelLibrary(folder);
+        int n = 0;
+        foreach (var lv in State.Levels.Where(l => l.Map != null))
+        {
+            string? src = lv.FolderName != null ? Path.Combine(old.Root, lv.FolderName) : null;
+            if (src != null && Directory.Exists(src))
+            {
+                string name = target.FreeFolderName(lv.FolderName!);
+                CopyDir(src, Path.Combine(folder, name));
+                if (name != lv.FolderName) { lv.FolderName = name; target.Save(lv, null); }
+                n++;
+            }
+            else { lv.FolderName = null; n += target.Adopt(new[] { lv }, l => OldLevelImagePath(l.Id)); }
+        }
+        State.LevelsFolder = folder;
+        SaveState();
+        return n;
+    }
+
+    private static void CopyDir(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), overwrite: false);
+        foreach (var d in Directory.GetDirectories(from)) CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
+    }
+
+    /// <summary>Image de fond d'une carte neuve : « fond.png » dans le sous-dossier du niveau.</summary>
+    public string LevelImagePath(string levelId)
+    {
+        var lv = State.Levels.FirstOrDefault(l => l.Id == levelId) ?? State.Settings.Levels.FirstOrDefault(l => l.Id == levelId);
+        if (lv?.FolderName is { Length: > 0 } f) return Path.Combine(LevelsFolder, f, Sor4.Core.Levels.LevelLibrary.ImageFile);
+        string old = OldLevelImagePath(levelId);
+        return File.Exists(old) || lv == null ? old : Path.Combine(LevelsFolder, Sor4.Core.Levels.LevelLibrary.SafeName(lv.Name), Sor4.Core.Levels.LevelLibrary.ImageFile);
+    }
 
     private List<(string Name, byte[] Data)> LevelTextures(TextureInstallReport report)
     {
@@ -555,7 +630,7 @@ public sealed class ModStudio
     {
         EnsureNotRunning();
         var report = Backups.RestoreAll(Game, useVanillaBigfile: true, progress);
-        State = new StudioState { Base = State.Base, Stories = State.Stories, Levels = State.Levels, Survivals = State.Survivals, Ai = State.Ai }; // les histoires, niveaux, survies et réglages d'IA restent enregistrés
+        State = new StudioState { Base = State.Base, Stories = State.Stories, Levels = State.Levels, Survivals = State.Survivals, Ai = State.Ai, LevelsFolder = State.LevelsFolder }; // les histoires, niveaux, survies et réglages d'IA restent enregistrés
         SaveState();
         return report;
     }
