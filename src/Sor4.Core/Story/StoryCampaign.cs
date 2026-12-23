@@ -53,7 +53,7 @@ public static class StoryCampaign
     }
 
     /// <summary>Niveaux que l'on peut placer dans une histoire, avec un nom lisible.</summary>
-    public static List<StoryLevel> AvailableLevels(Bigfile bf)
+    public static List<StoryLevel> AvailableLevels(Bigfile bf, IEnumerable<Sor4.Core.Levels.CustomLevel>? mine = null)
     {
         var origin = ReadChapters(bf);
         var where = new Dictionary<string, (int ch, int idx, int count)>();
@@ -72,8 +72,12 @@ public static class StoryCampaign
             else if (p.StartsWith("levels/survival/", StringComparison.Ordinal))
                 list.Add(new(p, "Arène de Survie : " + p["levels/survival/lvl_biome_".Length..].Replace('_', ' '), "Survie (essai)", true));
         }
-        return list.OrderBy(l => l.Group switch { "Histoire" => 0, "Niveaux bonus (rétro)" => 1, "Défis" => 2, _ => 3 })
+        var sorted = list.OrderBy(l => l.Group switch { "Histoire" => 0, "Niveaux bonus (rétro)" => 1, "Défis" => 2, _ => 3 })
             .ThenBy(l => l.Group == "Histoire" ? where[l.Path].ch * 100 + where[l.Path].idx : 0).ThenBy(l => l.Path).ToList();
+        foreach (var lv in mine ?? Enumerable.Empty<Sor4.Core.Levels.CustomLevel>())
+            for (int i = 0; i < lv.Stages.Count; i++)
+                sorted.Add(new(lv.StagePath(i), $"🛠️ {lv.Name} (étape {i + 1}/{lv.Stages.Count})", "Mes niveaux", false));
+        return sorted;
     }
 
     /// <summary>Contrôle une histoire : chapitres non vides, niveaux existants, limites raisonnables.</summary>

@@ -29,6 +29,9 @@ public sealed class StoriesPage : UserControl, IRefreshable
         var studio = Services.Studio!;
         var s = studio.State.Settings.Clone();
         s.Story = story?.Clone();
+        // Les niveaux créés utilisés par cette histoire sont écrits avec elle.
+        var used = story?.Chapters.SelectMany(c => c).ToHashSet() ?? new HashSet<string>();
+        s.Levels = studio.State.Levels.Where(l => l.StagePaths().Any(used.Contains)).Select(l => l.Clone()).ToList();
         bool ok = await MainWindow.Instance.RunBusy(story == null ? "Retour à l'histoire d'origine…" : $"Mise en place de « {story.Name} »…",
             _ => Task.Run(() => studio.ApplySettings(s)), "📖");
         if (ok) MainWindow.Instance.SetStatus(story == null ? "Histoire d'origine remise ✅" : $"Histoire « {story.Name} » prête ✅ : jouez en mode Histoire.");

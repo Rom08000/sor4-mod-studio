@@ -48,6 +48,9 @@ public sealed class TweakSettings
     /// <summary>Histoire jouée dans le mode Histoire (null = histoire d'origine).</summary>
     public Sor4.Core.Story.CustomStory? Story { get; set; }
 
+    /// <summary>Niveaux créés à écrire dans le jeu (ceux de l'histoire jouée).</summary>
+    public List<Sor4.Core.Levels.CustomLevel> Levels { get; set; } = new();
+
     public const double MinHealthMultiplier = 0.5;
     public const double MaxHealthMultiplier = 3.0;
 
@@ -55,7 +58,7 @@ public sealed class TweakSettings
                              && HealthByCharacter.Values.All(v => Math.Abs(v - 1.0) < 1e-9)
                              && Math.Abs(FoodMultiplier - 1.0) < 1e-9 && Math.Abs(WeaponDurabilityMultiplier - 1.0) < 1e-9
                              && Math.Abs(EnemyDamageMultiplier - 1.0) < 1e-9 && Math.Abs(EnemyHealthMultiplier - 1.0) < 1e-9
-                             && Story == null;
+                             && Story == null && Levels.Count == 0;
 
     public TweakSettings Clone() => new()
     {
@@ -69,6 +72,7 @@ public sealed class TweakSettings
         EnemyDamageMultiplier = EnemyDamageMultiplier,
         EnemyHealthMultiplier = EnemyHealthMultiplier,
         Story = Story?.Clone(),
+        Levels = Levels.Select(l => l.Clone()).ToList(),
     };
 
     /// <summary>Raccourci « Armes pour tous » : coche tous les jouables connus.</summary>
@@ -555,6 +559,7 @@ public static class TweakEngine
             list.Add(new PickupTweak(s.FoodMultiplier, s.WeaponDurabilityMultiplier));
         if (Math.Abs(s.EnemyDamageMultiplier - 1.0) > 1e-9 || Math.Abs(s.EnemyHealthMultiplier - 1.0) > 1e-9)
             list.Add(new EnemyTweak(s.EnemyDamageMultiplier, s.EnemyHealthMultiplier));
+        if (s.Levels.Count > 0) list.Add(new Sor4.Core.Levels.LevelsTweak(s.Levels)); // avant l'histoire, qui s'y réfère
         if (s.Story != null) list.Add(new Sor4.Core.Story.StoryTweak(s.Story.Chapters));
         // Nombre d'ennemis : demande de modifier les vagues des niveaux (à venir). (emplacement des niveaux de difficulté non confirmé).
         return list;

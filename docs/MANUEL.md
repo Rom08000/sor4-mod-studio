@@ -182,6 +182,20 @@ Pour changer d'histoire avant de jouer : Accueil, liste **📖 Histoire jouée**
 
 Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les niveaux entièrement nouveaux (nouvelles cartes, vagues d'ennemis) viendront plus tard.
 
+## 6 quater. Créer un niveau 🛠️
+Ouvrez **Niveaux**, puis **➕ Créer un niveau**.
+
+1. **Nom** du niveau.
+2. **🗺️ Étapes et fonds de carte** : chaque étape reprend la carte d'un niveau du jeu, avec son décor, son sol et ses vagues (par exemple « 2-1 Le commissariat · 35 ennemis » ou « 1-3 Les rues · 👑 boss »). **➕ Ajouter une étape** (8 au plus), **↑** pour changer l'ordre, **🗑️** pour retirer.
+3. **👊 Ennemis** : « Comme à l'origine », ou cochez les ennemis voulus (SOR4 et rétro). Chaque type d'ennemi de la carte devient l'un de ceux cochés.
+4. **Nombre d'ennemis** : de × 0,5 à × 3. À × 2, chaque ennemi qui arrive en vague est doublé. Les ennemis déjà présents au début de la carte ne changent pas de nombre. L'estimation du total s'affiche en violet.
+5. **👑 Boss de fin** : sur la dernière étape, il remplace le boss de la carte ; si la carte n'en a pas, il arrive avec la dernière vague.
+6. **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.
+
+Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés.
+
+À l'essai (🧪) : rien n'a encore été joué en jeu. Une cinématique de boss peut mal se passer quand le boss est remplacé. Les nouvelles cartes dessinées à partir de vos images viendront plus tard.
+
 ## 7. Les joueurs 👥
 Ouvrez **Joueurs** pour préparer une partie de 1 à 4 joueurs.
 
@@ -239,7 +253,7 @@ Dans le cadre **🤖 Bots**, en bas de la page :
 
 ## 10. Ce que la version 0.1.4 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
-- Changer le nombre d'ennemis, créer de nouvelles cartes (pour l'instant : histoires qui enchaînent les niveaux existants).
+- Dessiner de nouvelles cartes à partir de vos images, placer les ennemis un par un (pour l'instant : niveaux bâtis sur les cartes du jeu, page Niveaux).
 - Combiner deux mods qui remplacent tous les deux le `bigfile`.
 - Ouvrir directement les liens « Mod Manager Download » de Nexus Mods.
 - Créer un personnage entièrement nouveau, avec son nom et ses coups (pour l'instant : nouvelle apparence d'une tenue).

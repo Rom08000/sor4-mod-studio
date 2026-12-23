@@ -126,7 +126,7 @@ public sealed class HomePage : UserControl, IRefreshable
         }
     }
 
-    private static void Play()
+    public static void Play()
     {
         try
         {

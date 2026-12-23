@@ -5,6 +5,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.22] - 2026-12-23
+
+### Ajouté
+- **Niveaux** 🛠️ : nouvelle page pour créer ses niveaux.
+  - **Étapes et fonds de carte** : un niveau enchaîne de 1 à 8 étapes ; chaque étape reprend la carte d'un niveau du jeu (décor, sol praticable, caméra, vagues). Chaque fond indique son nombre d'ennemis et s'il a un boss.
+  - **Ennemis** : ceux d'origine, ou ceux que vous cochez parmi 76 ennemis (SOR4 et rétro). Chaque type d'ennemi de la carte devient l'un des ennemis cochés.
+  - **Nombre d'ennemis** : de × 0,5 à × 3. Les vagues gardent leur rythme ; l'estimation du total s'affiche.
+  - **Boss de fin** : 12 boss au choix (versions « Survie »). Il remplace le boss de la dernière étape, ou arrive avec la dernière vague.
+  - **▶ Jouer** prépare l'histoire « 🛠️ Mes niveaux » (chapitre 1 = 1er niveau…) et propose de lancer le jeu.
+- Page Histoires : les étapes de vos niveaux peuvent aussi être placées dans n'importe quelle histoire (groupe « Mes niveaux »).
+
+### Notes
+- Le jeu d'origine n'est pas modifié par un niveau : ses étapes sont ajoutées à côté des niveaux du jeu. Rien n'a encore été essayé en jeu (🧪).
+
 ## [0.1.21] - 2026-12-23
 
 ### Ajouté

@@ -68,3 +68,6 @@ Un personnage ajouté (étape 2 de l'assistant) doit avoir **sa propre carte des
 - les tenues 2 à 4 dérivées de la tenue d'origine (`PartModel.Derive`).
 
 Pour des images fournies par l'utilisateur, le logiciel proposera un étiquetage guidé. Il regroupe les couleurs, l'utilisateur clique et nomme chaque pièce, et le résultat est enregistré dans le même format. Sans cette étape, les raccourcis ne seront pas proposés.
+
+
+**État (0.1.22)** : page Niveaux. Une étape = copie d'un LevelData du jeu ajoutée sous `levels/mes_niveaux/<id>/etapeN` (l'original reste intact). Ennemis : chaque chemin `characters/…_enemies/…` de la copie est remplacé (correspondance type par type). Nombre : les actions d'apparition (événement 9 → action 1 → 2.44.1.1 = personnage) sont dupliquées ou retirées, au moins une par liste ; les ennemis placés (événement 4) ne changent pas. Boss : les chemins des boss SOR4 sont remplacés par la version « Survie » choisie ; sans boss, une apparition est ajoutée à la dernière vague. Jeu : histoire « 🛠️ Mes niveaux ». Rien d'essayé en jeu.

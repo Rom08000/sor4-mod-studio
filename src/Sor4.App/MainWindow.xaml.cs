@@ -27,6 +27,7 @@ public partial class MainWindow : Window
             ["joueurs"] = () => new PlayersPage(),
             ["personnages"] = () => new CharactersPage(),
             ["histoires"] = () => new StoriesPage(),
+            ["niveaux"] = () => new LevelsPage(),
             ["reglages"] = () => new SettingsPage(),
             ["aide"] = () => new HelpPage(),
         };
@@ -159,7 +160,7 @@ public partial class MainWindow : Window
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
         var radio = tag switch
         {
-            "mods" => NavMods, "joueurs" => NavJoueurs, "personnages" => NavPersos, "histoires" => NavHistoires, "reglages" => NavReglages, "aide" => NavAide, _ => NavAccueil,
+            "mods" => NavMods, "joueurs" => NavJoueurs, "personnages" => NavPersos, "histoires" => NavHistoires, "niveaux" => NavNiveaux, "reglages" => NavReglages, "aide" => NavAide, _ => NavAccueil,
         };
         if (radio.IsChecked != true) radio.IsChecked = true;
     }

@@ -64,6 +64,8 @@ public sealed class StudioState
     public Sor4.Core.Survival.SurvivalResumeSettings SurvivalResume { get; set; } = new();
     /// <summary>Histoires personnalisées enregistrées (celle qui est jouée est dans Settings.Story).</summary>
     public List<Sor4.Core.Story.CustomStory> Stories { get; set; } = new();
+    /// <summary>Niveaux créés (page Niveaux).</summary>
+    public List<Sor4.Core.Levels.CustomLevel> Levels { get; set; } = new();
 }
 
 public sealed record ApplyResult(TweakReport Report, string WrittenSha256, long WrittenSize, string BasePath);
@@ -172,7 +174,16 @@ public sealed class ModStudio
     public (List<List<string>> Origin, List<Sor4.Core.Story.StoryLevel> Levels) ReadStory()
     {
         var bf = LoadBase();
-        return (Sor4.Core.Story.StoryCampaign.ReadChapters(bf), Sor4.Core.Story.StoryCampaign.AvailableLevels(bf));
+        return (Sor4.Core.Story.StoryCampaign.ReadChapters(bf), Sor4.Core.Story.StoryCampaign.AvailableLevels(bf, State.Levels));
+    }
+
+    /// <summary>Fonds de carte, ennemis et boss proposés par la page Niveaux.</summary>
+    public (List<Sor4.Core.Levels.LevelBase> Bases, List<Sor4.Core.Levels.EnemyKind> Enemies) ReadLevelCatalog()
+    {
+        var bf = LoadBase();
+        var labels = Sor4.Core.Story.StoryCampaign.AvailableLevels(bf).ToDictionary(l => l.Path, l => l.Label);
+        return (Sor4.Core.Levels.LevelBuilder.Bases(bf, p => labels.TryGetValue(p, out var l) ? l : p),
+                Sor4.Core.Levels.LevelBuilder.EnemyKinds(bf));
     }
 
     // ---------- Écriture ----------
@@ -494,7 +505,7 @@ public sealed class ModStudio
     {
         EnsureNotRunning();
         var report = Backups.RestoreAll(Game, useVanillaBigfile: true, progress);
-        State = new StudioState { Base = State.Base, Stories = State.Stories }; // les histoires créées restent enregistrées
+        State = new StudioState { Base = State.Base, Stories = State.Stories, Levels = State.Levels }; // les histoires créées restent enregistrées
         SaveState();
         return report;
     }
