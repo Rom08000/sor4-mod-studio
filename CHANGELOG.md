@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.28] - 2026-12-23
+
+### Corrigé
+- **Histoires** : les niveaux sur carte neuve n'apparaissaient pas dans la liste des niveaux à ajouter à un chapitre (seuls les niveaux du jeu et les anciens niveaux 0.1.22 y figuraient). Ils sont maintenant proposés dans le groupe « Mes niveaux », sous la forme « 🛠️ Nom (carte neuve, N étape(s)) ».
+
 ## [0.1.27] - 2026-12-23
 
 ### Ajouté

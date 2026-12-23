@@ -22,6 +22,17 @@ public class StoryCampaignTests
     }
 
     [SampleFact]
+    public void New_map_levels_are_offered_in_the_story_editor()
+    {
+        var mine = new Sor4.Core.Levels.CustomLevel { Id = "abc", Name = "Ma ville", Map = new Sor4.Core.Levels.NewMapSpec { Stops = { new(), new(), new() } } };
+        var levels = StoryCampaign.AvailableLevels(Samples.Vanilla(), new[] { mine });
+        var l = Assert.Single(levels, x => x.Group == "Mes niveaux");
+        Assert.Equal(mine.StagePath(0), l.Path);
+        Assert.Contains("Ma ville", l.Label);
+        Assert.Contains("3 étape", l.Label);
+    }
+
+    [SampleFact]
     public void Writes_a_second_story_and_keeps_everything_else()
     {
         var bf = Bigfile.ParseRaw(Samples.VanillaRaw());
