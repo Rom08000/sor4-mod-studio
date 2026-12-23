@@ -10,8 +10,8 @@
 | 4 | Réglages maison : armes ramassables, vie, dégâts, reprise en Survie | ✅ fait (0.1.4) : armes, vie, ennemis (dégâts, vie), nourriture, solidité des armes, profils, reprise en Survie v1 automatique, copies de sauvegarde. **À valider en partie.** Reste : « Reprendre ? » dans le jeu (v2) |
 | 4 bis | Multijoueur local (1 à 4 joueurs) et bots « Rage Bots » | ✅ fait (v0.1) : réglages par personnage, conflits signalés |
 | 5 | Assistant personnage, étape 1 : nouvelle apparence d'une tenue (recoloriage, images retouchées) | ✅ fait (0.1.4), à valider en jeu |
-| 5 bis | Assistant personnage, étape 2 : personnage entièrement nouveau (nom, place dans le menu, coups, animations) | à faire, faisabilité à vérifier |
-| 5 ter | Mode Histoire personnalisé : nouveaux niveaux, vagues et nombre d'ennemis | à faire, format des niveaux non étudié |
+| 5 bis | Assistant personnage, étape 2 : personnage entièrement nouveau (nom, place dans le menu, coups, animations). Il devra avoir sa propre carte des pièces, comme en 0.1.20 (voir `docs/ETUDE-NIVEAUX.md` §5) | à faire, faisabilité à vérifier |
+| 5 ter | Mode Histoire personnalisé : nouveaux niveaux, vagues et nombre d'ennemis | étape B faite en 0.1.21 : page Histoires (seconde histoire, chapitres de niveaux existants) et choix de l'histoire jouée sur l'Accueil ; écriture vérifiée sur la copie de test, pas encore essayée en jeu. Suite : éditeur de vagues (C), nouvelles cartes (D). Étude : `docs/ETUDE-NIVEAUX.md` |
 | 6 | Assistant personnage, étape 2 : IA locale | à faire |
 | 7 | Manuel complet illustré, installeur, version 1.0 | à faire |
 

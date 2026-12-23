@@ -62,6 +62,8 @@ public sealed class StudioState
     public int SettingsEngineRevision { get; set; }
     /// <summary>Reprise en Survie (agit en mémoire pendant la partie, aucun fichier du jeu modifié).</summary>
     public Sor4.Core.Survival.SurvivalResumeSettings SurvivalResume { get; set; } = new();
+    /// <summary>Histoires personnalisées enregistrées (celle qui est jouée est dans Settings.Story).</summary>
+    public List<Sor4.Core.Story.CustomStory> Stories { get; set; } = new();
 }
 
 public sealed record ApplyResult(TweakReport Report, string WrittenSha256, long WrittenSize, string BasePath);
@@ -165,6 +167,13 @@ public sealed class ModStudio
 
     /// <summary>Valeurs actuelles des personnages jouables dans la base (pour pré-remplir l'écran Réglages).</summary>
     public IReadOnlyList<PlayableCharacter> ReadPlayables() => CharacterCatalog.Read(LoadBase());
+
+    /// <summary>Chapitres de l'histoire d'origine (du jeu de base ou du mod actif) et niveaux disponibles pour une histoire.</summary>
+    public (List<List<string>> Origin, List<Sor4.Core.Story.StoryLevel> Levels) ReadStory()
+    {
+        var bf = LoadBase();
+        return (Sor4.Core.Story.StoryCampaign.ReadChapters(bf), Sor4.Core.Story.StoryCampaign.AvailableLevels(bf));
+    }
 
     // ---------- Écriture ----------
 
@@ -485,7 +494,7 @@ public sealed class ModStudio
     {
         EnsureNotRunning();
         var report = Backups.RestoreAll(Game, useVanillaBigfile: true, progress);
-        State = new StudioState { Base = State.Base };
+        State = new StudioState { Base = State.Base, Stories = State.Stories }; // les histoires créées restent enregistrées
         SaveState();
         return report;
     }

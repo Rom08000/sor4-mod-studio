@@ -52,11 +52,33 @@ public sealed class HomePage : UserControl, IRefreshable
 
         var active = studio.State.ActiveMods.Select(a => studio.Mods.Get(a.Id)?.Name ?? a.Id).ToList();
         info.Children.Add(Ui.Muted(active.Count == 0 ? "Aucun mod actif." : "Mods actifs : " + string.Join(", ", active)));
-        if (!studio.State.Settings.IsNeutral) info.Children.Add(Ui.Muted("Réglages maison appliqués (armes / vie)."));
+        var withoutStory = studio.State.Settings.Clone(); withoutStory.Story = null;
+        if (!withoutStory.IsNeutral) info.Children.Add(Ui.Muted("Réglages maison appliqués (armes / vie)."));
+        if (studio.State.Settings.Story is { } st) info.Children.Add(Ui.Muted($"📗 Histoire « {st.Name} » en place ({st.Chapters.Count} chapitres)."));
         info.Children.Add(Ui.Muted(RageBotsConfig.IsInstalled(game)
             ? "🤖 Mod « Rage Bots » détecté : les bots se règlent dans la page Joueurs."
             : "🤖 Mod « Rage Bots » absent (facultatif, pour jouer avec des bots)."));
         _root.Children.Add(Ui.Card(info, Ui.Res("Orange")));
+
+        // Histoire jouée par le mode Histoire, choisie avant de lancer le jeu.
+        var story = StoriesPage.StoryPicker("HistoireAccueil", 320);
+        bool ready = true;
+        story.SelectionChanged += async (_, _) =>
+        {
+            if (!ready) return;
+            var chosen = StoriesPage.Selected(story);
+            if (chosen?.Name == studio.State.Settings.Story?.Name) return;
+            ready = false;
+            if (await StoriesPage.UseStoryAsync(chosen)) Refresh();
+            else story.SelectedItem = story.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == studio.State.Settings.Story?.Name) ?? story.Items[0];
+            ready = true;
+        };
+        var storyLabel = Ui.Text("📖 Histoire jouée :  ", 15, FontWeights.SemiBold);
+        storyLabel.VerticalAlignment = VerticalAlignment.Center;
+        var storyRow = Ui.Row(storyLabel, story,
+            Ui.Button("✏️ Créer ou modifier une histoire", (_, _) => MainWindow.Instance.Navigate("histoires")));
+        storyRow.Margin = new Thickness(0, 4, 0, 8);
+        _root.Children.Add(storyRow);
 
         _root.Children.Add(Ui.Row(
             Ui.Button("▶  JOUER", (_, _) => Play(), big: true),

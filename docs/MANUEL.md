@@ -168,6 +168,20 @@ Ouvrez **Personnages** pour donner une nouvelle apparence à un personnage. Les 
 
 Pour les personnages de SOR1, SOR2 et SOR3, les tenues 2 à 4 ne sont qu'une palette de couleurs : l'aperçu part des couleurs d'origine et le résultat en jeu peut différer un peu.
 
+## 6 ter. Les histoires 📖
+Le menu du jeu ne peut pas recevoir de nouvelle entrée : c'est le contenu du **mode Histoire** qui change. Vous gardez l'histoire d'origine et vous choisissez, avant de jouer, laquelle le jeu utilisera.
+
+1. Ouvrez **Histoires**, puis :
+   - **➕ Seconde histoire (origine + chapitres en plus)** : l'histoire d'origine est reprise, avec un 13e chapitre à remplir. Vous pouvez aussi changer les niveaux des 12 chapitres ;
+   - ou **➕ Histoire entièrement nouvelle** : un seul chapitre pour commencer.
+2. Pour chaque chapitre, choisissez ses niveaux dans l'ordre où ils seront joués : niveaux de l'histoire (« 2-1 Le commissariat »), niveaux bonus rétro, Boss Rush et arènes de Survie (🧪 essai). **➕ Ajouter un niveau**, **↑** pour monter un niveau, **🗑️** pour le retirer, **↩️ Comme à l'origine** pour retrouver le chapitre du jeu.
+3. Donnez un nom, puis **💾 Enregistrer et utiliser**.
+4. Dans le jeu : **Histoire**, puis choisissez le chapitre. Le chapitre 1 joue les niveaux que vous avez mis dans le chapitre 1, et ainsi de suite.
+
+Pour changer d'histoire avant de jouer : Accueil, liste **📖 Histoire jouée**, puis **JOUER**. « 📕 Histoire d'origine » remet l'histoire du jeu.
+
+Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les niveaux entièrement nouveaux (nouvelles cartes, vagues d'ennemis) viendront plus tard.
+
 ## 7. Les joueurs 👥
 Ouvrez **Joueurs** pour préparer une partie de 1 à 4 joueurs.
 
@@ -225,7 +239,7 @@ Dans le cadre **🤖 Bots**, en bas de la page :
 
 ## 10. Ce que la version 0.1.4 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
-- Changer le nombre d'ennemis, créer de nouveaux niveaux.
+- Changer le nombre d'ennemis, créer de nouvelles cartes (pour l'instant : histoires qui enchaînent les niveaux existants).
 - Combiner deux mods qui remplacent tous les deux le `bigfile`.
 - Ouvrir directement les liens « Mod Manager Download » de Nexus Mods.
 - Créer un personnage entièrement nouveau, avec son nom et ses coups (pour l'instant : nouvelle apparence d'une tenue).

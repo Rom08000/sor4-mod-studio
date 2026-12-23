@@ -49,6 +49,7 @@
 | 🔁 | **Reprise en Survie** | À chaque mort en Survie, le personnage revient sur place avec les étoiles choisies (jusqu'à 25), autant de fois que vous l'avez réglé. Aucun fichier modifié. |
 | 🗂️ | **Vos parties** | Copie de la sauvegarde du jeu en un clic, et retour à une copie. |
 | 🎨 | **Personnages** | Raccourcis propres à chaque personnage (Jupe, Bottes, Pelage, Gants…), ou clic sur une partie, puis une couleur, ombres gardées ; ou vos propres images. Aperçu avant/après. |
+| 📖 | **Histoires** | Créez une seconde histoire (ou plusieurs) en enchaînant les niveaux du jeu chapitre par chapitre, et choisissez sur l'Accueil l'histoire jouée avant de lancer le jeu. |
 | 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |
 | 🤖 | **Bots « Rage Bots »** | Si le mod tiers Rage Bots est installé : choix des bots, de leur personnage, tenue, agressivité, niveau et comportement. |
 | ⬆️ | **Mises à jour** | Vérification au démarrage ; un clic télécharge, vérifie l'empreinte et remplace l'exe, puis redémarre. |
@@ -79,7 +80,7 @@
 Voir [PHASES.md](PHASES.md) et le [journal des modifications](CHANGELOG.md). Prochaines étapes :
 - reprise en Survie avec une question dans le jeu (« Reprendre ? ») ;
 - personnage entièrement nouveau (nom, place dans le menu, coups) ;
-- mode Histoire avec de nouveaux niveaux et le nombre d'ennemis ;
+- histoires avec de vraies nouvelles cartes, vagues d'ennemis modifiables et nombre d'ennemis ;
 - fusion de plusieurs mods « bigfile » ;
 - liens `nxm://` de Nexus Mods.
 

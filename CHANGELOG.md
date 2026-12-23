@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.21] - 2026-12-23
+
+### Ajouté
+- **Histoires** 📖 : nouvelle page pour créer ses propres histoires en enchaînant des niveaux du jeu (niveaux de l'histoire, niveaux bonus rétro, Boss Rush et arènes de Survie à l'essai), chapitre par chapitre.
+  - **➕ Seconde histoire** : part de l'histoire d'origine, à laquelle on ajoute des chapitres après le 12e (à l'essai : le jeu ne les affiche peut-être pas) ou dont on change les chapitres.
+  - **➕ Histoire entièrement nouvelle** : chapitres et niveaux au choix, jusqu'à 24 chapitres de 8 niveaux.
+  - Plusieurs histoires peuvent être enregistrées. Les seuils de score d'un chapitre ajouté reprennent ceux du 12e.
+- **Accueil : « Histoire jouée »** : on choisit l'histoire d'origine ou l'une de ses histoires avant de cliquer sur JOUER. Le menu du jeu ne change pas : dans le jeu, mode Histoire, puis le chapitre.
+- Revenir au jeu d'origine garde les histoires créées.
+
 ## [0.1.20] - 2026-12-23
 
 ### Modifié

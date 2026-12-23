@@ -41,6 +41,7 @@
           <RadioButton x:Name="NavMods" Style="{StaticResource Nav}" GroupName="nav" Content="🧩  Mods" Checked="OnNav" Tag="mods" />
           <RadioButton x:Name="NavJoueurs" Style="{StaticResource Nav}" GroupName="nav" Content="👥  Joueurs" Checked="OnNav" Tag="joueurs" />
           <RadioButton x:Name="NavPersos" Style="{StaticResource Nav}" GroupName="nav" Content="🎨  Personnages" Checked="OnNav" Tag="personnages" />
+          <RadioButton x:Name="NavHistoires" Style="{StaticResource Nav}" GroupName="nav" Content="📖  Histoires" Checked="OnNav" Tag="histoires" />
           <RadioButton x:Name="NavReglages" Style="{StaticResource Nav}" GroupName="nav" Content="🎛️  Réglages" Checked="OnNav" Tag="reglages" />
           <RadioButton x:Name="NavAide" Style="{StaticResource Nav}" GroupName="nav" Content="❓  Aide" Checked="OnNav" Tag="aide" />
         </StackPanel>
