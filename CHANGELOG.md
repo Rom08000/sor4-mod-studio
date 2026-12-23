@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.32] - 2026-12-23
+
+### Ajouté
+- **Sortie visible sur les cartes neuves** : un cercle lumineux au sol (façon portail du mode Survie) avec une colonne de lumière, trois flèches jaunes et le mot SORTIE, dessinés sur l'image de la carte. Rien n'est ajouté aux données du jeu.
+
+### Modifié
+- **Sortie plus proche du dernier combat** : environ 8 unités de marche après la dernière zone de combat au lieu d'environ 16 (fin de niveau sans ennemis raccourcie de moitié). Les cartes installées sont réécrites automatiquement.
+
 ## [0.1.31] - 2026-12-23
 
 ### Corrigé

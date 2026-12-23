@@ -207,9 +207,10 @@ public static class NewMapBuilder
     }
 
     /// <summary>Textures du jeu (XNB compressé) pour chaque carreau de l'image.</summary>
-    public static List<(string Name, byte[] Data)> BuildTextures(string id, RgbaImage image)
+    public static List<(string Name, byte[] Data)> BuildTextures(string id, RgbaImage image, NewMapSpec? spec = null)
     {
         var src = image.Premultiplied ? image : TextureCodec.Premultiply(image);
+        if (spec != null) src = PaintExit(src, spec);
         var result = new List<(string, byte[])>();
         foreach (var (index, x, y, w, h) in Tiles(src.Width, src.Height))
         {
@@ -225,7 +226,94 @@ public static class NewMapBuilder
     public static double Right(NewMapSpec s) => Left + s.WidthPx / PxPerUnit;
     /// <summary>Bord gauche de la dernière zone de caméra, et position de la sortie dans cette zone.</summary>
     public static double ExitArenaX(NewMapSpec s) => Right(s) - 2.5 - ExitArenaWidth;
-    public static double ExitTriggerX(NewMapSpec s) => ExitArenaX(s) + 13.5;
+    /// <summary>
+    /// Bord de la sortie : 6 unités après l'entrée de la dernière zone, pour ne pas marcher longtemps sans ennemis.
+    /// La bande de déclenchement fait <see cref="ExitTriggerWidth"/> de large ; qu'elle soit ancrée à gauche ou au centre,
+    /// elle couvre [X ; X + 3], là où le portail est dessiné.
+    /// </summary>
+    public static double ExitTriggerX(NewMapSpec s) => ExitArenaX(s) + 6.0;
+    public const double ExitTriggerWidth = 6.0;
+    /// <summary>Centre du portail dessiné sur la carte.</summary>
+    public static double ExitMarkX(NewMapSpec s) => ExitTriggerX(s) + 1.5;
+
+    private static readonly string[] Glyphs =
+    {
+        "S01111100001000001110000010000111110", "O01110100011000110001100011000101110",
+        "R11110100011000111110101001001010001", "T11111001000010000100001000010000100",
+        "I01110001000010000100001000010001110", "E11111100001000011110100001000011111",
+    };
+
+    /// <summary>
+    /// Dessine la sortie sur l'image de la carte (comme le portail du mode Survie) : un cercle lumineux au sol,
+    /// une colonne de lumière, des flèches et le mot SORTIE. Rien n'est ajouté aux données du jeu : c'est l'image.
+    /// </summary>
+    public static RgbaImage PaintExit(RgbaImage premultiplied, NewMapSpec s)
+    {
+        var img = premultiplied.Premultiplied ? premultiplied : TextureCodec.Premultiply(premultiplied);
+        var px = (byte[])img.Pixels.Clone();
+        int w = img.Width, h = img.Height;
+        void Blend(int x, int y, int r, int g, int b, double a)
+        {
+            if (x < 0 || y < 0 || x >= w || y >= h || a <= 0) return;
+            a = Math.Min(1, a);
+            int i = (y * w + x) * 4;
+            px[i] = (byte)Math.Round(r * a + px[i] * (1 - a));
+            px[i + 1] = (byte)Math.Round(g * a + px[i + 1] * (1 - a));
+            px[i + 2] = (byte)Math.Round(b * a + px[i + 2] * (1 - a));
+            px[i + 3] = (byte)Math.Round(255 * a + px[i + 3] * (1 - a));
+        }
+        int cx = (int)Math.Round((ExitMarkX(s) - Left) * PxPerUnit);
+        int floorTop = h - s.FloorTopPx, floorBottom = h - s.FloorBottomPx;
+        int cy = (floorTop + floorBottom) / 2;
+        int rx = 170, ry = Math.Clamp((int)((floorBottom - floorTop) * 0.4), 30, 80); // ovale à plat sur le sol
+
+        // Colonne de lumière, qui s'efface vers le haut.
+        int beamW = 110, beamTop = Math.Max(0, cy - 700);
+        for (int y = beamTop; y <= cy; y++)
+        {
+            double t = (double)(cy - y) / Math.Max(1, cy - beamTop);
+            for (int x = cx - beamW; x <= cx + beamW; x++)
+            {
+                double dx = (x - cx) / (double)beamW;
+                Blend(x, y, 120, 230, 255, 0.45 * (1 - t) * (1 - dx * dx));
+            }
+        }
+        // Cercle lumineux au sol, avec un anneau clair.
+        for (int y = cy - ry - 4; y <= cy + ry + 4; y++)
+            for (int x = cx - rx - 4; x <= cx + rx + 4; x++)
+            {
+                double ex = (x - cx) / (double)rx, ey = (y - cy) / (double)ry, d = Math.Sqrt(ex * ex + ey * ey);
+                if (d < 1) Blend(x, y, 60, 200, 255, 0.55 * (1 - d * d) + 0.15);
+                double ring = Math.Abs(d - 0.95);
+                if (ring < 0.06) Blend(x, y, 220, 250, 255, 0.95 * (1 - ring / 0.06));
+            }
+        // Trois flèches jaunes vers la droite, devant le portail.
+        for (int k = 0; k < 3; k++)
+        {
+            int ax = cx - rx - 330 + k * 100, size = 55, thick = 20;
+            for (int y = cy - size; y <= cy + size; y++)
+            {
+                int tip = ax + (size - Math.Abs(y - cy));
+                for (int x = tip - thick - 6; x <= tip + 6; x++) Blend(x, y, 20, 20, 20, 0.6);
+                for (int x = tip - thick; x <= tip; x++) Blend(x, y, 255, 210, 40, 0.95);
+            }
+        }
+        // Mot SORTIE au-dessus de la colonne (police 5 × 7, contour sombre).
+        const int cell = 14;
+        int textW = Glyphs.Length * 6 * cell - cell, tx = cx - textW / 2, ty = Math.Max(8, beamTop - 7 * cell - 30);
+        for (int pass = 0; pass < 2; pass++)
+            for (int c = 0; c < Glyphs.Length; c++)
+                for (int gy = 0; gy < 7; gy++)
+                    for (int gx = 0; gx < 5; gx++)
+                    {
+                        if (Glyphs[c][1 + gy * 5 + gx] != '1') continue;
+                        int x0 = tx + (c * 6 + gx) * cell, y0 = ty + gy * cell, o = pass == 0 ? 4 : 0;
+                        for (int y = y0 - o; y < y0 + cell + o; y++)
+                            for (int x = x0 - o; x < x0 + cell + o; x++)
+                                if (pass == 0) Blend(x, y, 15, 15, 25, 0.85); else Blend(x, y, 255, 215, 50, 1);
+                    }
+        return new RgbaImage(w, h, px, premultiplied: true);
+    }
 
     /// <summary>Vrai si ce niveau est une carte neuve (son décor est dans « mes_niveaux »).</summary>
     public static bool IsNewMap(Bigfile bf, string levelPath) =>
@@ -659,13 +747,13 @@ public static class NewMapBuilder
         {
             if (n.Get(8) != null)
             {
-                // Comme la sortie du niveau 1-2 : une bande haute, bien à l'intérieur de la dernière zone
-                // (14 unités après son bord gauche), qui couvre tout le sol quelle que soit la façon dont le jeu
+                // Comme la sortie du niveau 1-2 : une bande haute, à l'intérieur de la dernière zone
+                // (6 unités après son bord gauche, là où le portail est dessiné), qui couvre tout le sol quelle que soit la façon dont le jeu
                 // l'ancre (bas ou centre), et qui se déclenche dès qu'on y entre.
                 double floorLow = Bottom + s.FloorBottomPx / PxPerUnit, floorH = (s.FloorTopPx - s.FloorBottomPx) / PxPerUnit;
                 SetPosition(n, ExitTriggerX(s), floorLow - 1);
                 var trig = n.GetMessage(8)!;
-                SetMessage(trig, 1, Vec(3.6, floorH + 20));
+                SetMessage(trig, 1, Vec(ExitTriggerWidth, floorH + 20));
                 var walk = new ProtoMessage();
                 walk.SetVarint(1, 0); walk.SetVarint(2, 0);
                 SetMessage(trig, 5, walk);

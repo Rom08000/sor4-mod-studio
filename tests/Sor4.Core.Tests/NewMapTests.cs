@@ -27,6 +27,26 @@ public class NewMapTests
         Nodes(section.GetMessage(13)!).Select(n => n.GetMessage(9)).OfType<ProtoMessage>()
             .SelectMany(t => t.GetAll(1)).Select(k => k.AsMessage()!.GetMessage(2)!.GetMessage(44)).OfType<ProtoMessage>().ToList();
 
+    [Fact]
+    public void The_exit_is_painted_on_the_map_where_it_triggers_and_close_to_the_last_fight()
+    {
+        var s = Spec();
+        var img = TextureCodec.Premultiply(MapImage.Generate(s.WidthPx, s.HeightPx, s.FloorBottomPx, s.FloorTopPx));
+        var painted = NewMapBuilder.PaintExit(img, s);
+        int cx = (int)((NewMapBuilder.ExitMarkX(s) - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit);
+        int cy = s.HeightPx - (s.FloorBottomPx + s.FloorTopPx) / 2;
+        int i = (cy * s.WidthPx + cx) * 4;
+        Assert.NotEqual(img.Pixels[i + 2], painted.Pixels[i + 2]);          // portail dessiné au sol
+        Assert.Equal(img.Pixels[0], painted.Pixels[0]);                       // le reste de l'image ne bouge pas
+        // Le portail est dans la bande de déclenchement (ancrée à gauche ou au centre).
+        double x = NewMapBuilder.ExitTriggerX(s), mark = NewMapBuilder.ExitMarkX(s);
+        Assert.InRange(mark, x, x + NewMapBuilder.ExitTriggerWidth / 2);
+        // Peu de marche entre la fin du dernier combat et la sortie.
+        double lastEnd = s.Stops.Max(st => NewMapBuilder.StopX(s, st)) + NewMapBuilder.ArenaWidth;
+        Assert.InRange(x - lastEnd, 0, 10);
+        Assert.Equal(NewMapBuilder.BuildTextures("essai", img).Count, NewMapBuilder.BuildTextures("essai", img, s).Count);
+    }
+
     [SampleFact]
     public void Crates_can_hold_weapons_stars_or_a_precise_item_that_exist_in_the_game()
     {
