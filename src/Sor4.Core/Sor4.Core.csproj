@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Characters\parts.json" LogicalName="Sor4.Core.Characters.parts.json" />
     <InternalsVisibleTo Include="Sor4.Core.Tests" />
   </ItemGroup>
 

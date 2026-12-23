@@ -155,7 +155,7 @@ Ouvrez **Personnages** pour donner une nouvelle apparence à un personnage. Les 
 
 1. Choisissez le **personnage** et la **tenue à modifier** (de préférence une tenue que vous n'utilisez pas).
 2. **Nouvelles couleurs**, partie par partie :
-   - choisissez la partie avec un **raccourci** : **💇 Cheveux**, **✋ Peau**, **👕 Haut**, **👖 Bas**, **👟 Chaussures** (repérés automatiquement ; la pastille montre leur couleur actuelle). Un raccourci grisé n'a pas été trouvé sur ce personnage. Si un raccourci affiche plusieurs noms (« Bas + Chaussures »), ces parties ont les mêmes couleurs dans le jeu et changent ensemble ;
+   - choisissez la partie avec un **raccourci** : chaque personnage a ses propres pièces (par exemple Blaze : Cheveux, Peau, Brassière, Veste, Jupe, Ceinture, Bottes, Bijoux ; Roo : Pelage, Short, Gants, Bandages, Collier). La pastille montre leur couleur actuelle. Seule la pièce choisie change, même si une autre pièce a la même couleur (jupe et bottes rouges de Blaze) ;
    - ou **cliquez directement sur une partie du personnage** dans l'image « Avant » (gants, ceinture, bandeau, détail…). La partie choisie reste en couleur, le reste pâlit : c'est exactement ce qui va changer ;
    - choisissez sa **nouvelle couleur** dans la palette : grand carré (intensité et clarté), barre des teintes, code Hex (ex. `#9656D6`), **couleurs assorties** ou **🎲 Couleur au hasard**. L'aperçu « Après » se met à jour ;
    - **cliquez sur une autre partie** : la précédente est gardée. Les parties modifiées sont listées (couleur d'origine → nouvelle couleur) : un clic sur l'une la reprend, **✖** l'annule ;

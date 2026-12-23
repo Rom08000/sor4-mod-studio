@@ -5,6 +5,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.20] - 2026-12-23
+
+### Modifié
+- **Personnages : raccourcis propres à chaque personnage.** Les 5 raccourcis génériques de la 0.1.19 (Cheveux, Peau, Haut, Bas, Chaussures) étaient imprécis : Roo n'a pas de chaussures mais en proposait, Blaze n'offrait ni jupe ni bottes. Chaque personnage jouable (22, de SOR1 à SOR4) a désormais ses vraies pièces, relevées une à une sur son dessin : par exemple Blaze « Cheveux, Peau, Brassière, Veste, Jupe, Ceinture, Bottes, Bijoux », Roo « Pelage, Short, Gants, Bandages, Collier », Adam « Débardeur, Gants, Bretelles, Lunettes, Pantalon, Genouillères, Bottes, Motifs des bottes ».
+- **Zones respectées** : chaque image du personnage est découpée selon ces pièces, en tenant compte de leur couleur et de leur place sur le corps. Deux pièces de la même couleur (jupe et bottes rouges de Blaze, cheveux et pantalon noirs) restent séparées, et seule la pièce choisie change de couleur. Les tenues 2 à 4 reprennent le découpage de la tenue d'origine.
+- La création d'une tenue utilise tous les cœurs du processeur.
+
 ## [0.1.19] - 2026-12-23
 
 ### Ajouté

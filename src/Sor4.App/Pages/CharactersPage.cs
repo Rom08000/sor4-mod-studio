@@ -134,7 +134,18 @@ public sealed class CharactersPage : UserControl, IRefreshable
         _preview = await Task.Run(() => CharacterLook.ReadImage(studio.Game.DataDir, name));
         _before!.Source = _preview == null ? null : ToBitmap(_preview);
         var preview = _preview;
-        BuildShortcuts(preview == null ? new Dictionary<string, Zone>() : await Task.Run(() => CharacterLook.BodyParts(preview)));
+        // Raccourcis : carte des parties du personnage (relevée à la main pour chaque personnage du jeu). Autre tenue du
+        // même personnage : mêmes dessins, autres couleurs, la carte est transposée depuis la tenue d'origine.
+        var model = PartModel.For(shown.Folder);
+        if (model != null && preview != null && shown.Variant > 0 && !shown.IsPalette
+            && _outfits.FirstOrDefault(o => o.Character == shown.Character && o.Variant == 0) is { } baseOutfit)
+        {
+            var basePreview = await Task.Run(() => CharacterLook.ReadImage(studio.Game.DataDir, CharacterLook.PreviewName(_index, baseOutfit.Folder)));
+            if (basePreview != null) { var m0 = model; model = await Task.Run(() => m0.Derive(basePreview, preview)); }
+        }
+        _model = model;
+        _owner = model == null || preview == null ? null : await Task.Run(() => model.Classify(preview));
+        BuildShortcuts(model == null || preview == null ? Array.Empty<Zone>() : await Task.Run(() => CharacterLook.ModelParts(model, preview)));
         _chips!.Children.Clear();
         if (_preview != null)
             foreach (var (hue, _) in CharacterLook.DominantHues(_preview).Take(6))
@@ -157,32 +168,34 @@ public sealed class CharactersPage : UserControl, IRefreshable
         UpdateAfter();
     }
 
-    private static readonly Dictionary<string, string> ShortcutIcons = new()
-    { ["Cheveux"] = "💇", ["Peau"] = "✋", ["Haut"] = "👕", ["Bas"] = "👖", ["Chaussures"] = "👟" };
+    private PartModel? _model;
+    private int[]? _owner;
 
-    /// <summary>Raccourcis Cheveux / Peau / Haut / Bas / Chaussures, repérés automatiquement sur l'aperçu.</summary>
-    private void BuildShortcuts(IReadOnlyDictionary<string, Zone> found)
+    /// <summary>Raccourcis des parties du personnage (Cheveux, Peau, Jupe, Bottes…), d'après sa carte des parties.</summary>
+    private void BuildShortcuts(IReadOnlyList<Zone> zones)
     {
         _shortcuts!.Children.Clear();
-        foreach (var cat in CharacterLook.BodyCategories)
+        if (zones.Count == 0)
         {
-            found.TryGetValue(cat, out var zone);
+            _shortcuts.Children.Add(Ui.Muted("Pas de raccourcis pour ce personnage : cliquez directement sur la partie dans l'image « Avant »."));
+            return;
+        }
+        foreach (var zone in zones)
+        {
+            var def = _model!.Parts[zone.Rule.Part];
             var label = new StackPanel { Orientation = Orientation.Horizontal };
-            label.Children.Add(new TextBlock { Text = ShortcutIcons[cat] + " " + cat, FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
-            if (zone?.Rule.Average is { } avg)
+            label.Children.Add(new TextBlock { Text = PartModel.Icon(def.Key) + " " + def.Name, FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
+            if (zone.Pixels > 0 && zone.Rule.Average is { } avg)
                 label.Children.Add(new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Margin = new Thickness(8, 0, 0, 0),
                                                 Background = new SolidColorBrush(ColorPicker.ToWpf(avg)), BorderBrush = Brushes.White, BorderThickness = new Thickness(1) });
             var b = new Button
             {
                 Content = label, Margin = new Thickness(0, 4, 8, 4), Padding = new Thickness(12, 6, 12, 6), Cursor = System.Windows.Input.Cursors.Hand,
-                IsEnabled = zone != null,
-                ToolTip = zone == null ? "Pas trouvé sur ce personnage : cliquez directement sur la partie dans « Avant »"
-                        : zone.Rule.Name!.Contains('+') ? $"{zone.Rule.Name} : ces parties ont les mêmes couleurs dans le jeu, elles changent ensemble"
-                        : zone.Rule.Name!.Contains("partagé") ? $"{zone.Rule.Name} : cette couleur sert aussi ailleurs sur le personnage, qui changera avec"
-                        : $"Recolorer : {zone.Rule.Name}",
+                IsEnabled = zone.Pixels > 0,
+                ToolTip = zone.Pixels > 0 ? $"Recolorer : {def.Name}" : $"{def.Name} : pas visible sur l'image d'aperçu de cette tenue",
             };
-            System.Windows.Automation.AutomationProperties.SetName(b, "Raccourci " + cat);
-            if (zone != null) b.Click += (_, _) => AddOrSelect(zone.Rule);
+            System.Windows.Automation.AutomationProperties.SetName(b, "Raccourci " + def.Name);
+            b.Click += (_, _) => AddOrSelect(zone.Rule);
             _shortcuts.Children.Add(b);
         }
     }
@@ -202,7 +215,9 @@ public sealed class CharactersPage : UserControl, IRefreshable
         {
             int i = (y * _preview.Width + x) * 4;
             var c = ColorMath.FromRgb(_preview.Pixels[i], _preview.Pixels[i + 1], _preview.Pixels[i + 2]);
-            var hit = _parts.LastOrDefault(p => _preview.Pixels[i + 3] > 0 && c.V >= 0.06 && CharacterLook.Weight(p.Zone, c.H, c.S, c.V) >= 0.5);
+            var hit = _parts.LastOrDefault(p => p.Zone.Model != null
+                ? _owner != null && _owner[i / 4] == p.Zone.Part
+                : _preview.Pixels[i + 3] > 0 && c.V >= 0.06 && CharacterLook.Weight(p.Zone, c.H, c.S, c.V) >= 0.5);
             if (hit != null) { Select(hit); return; }
         }
         var zone = CharacterLook.ZoneAt(_preview, x, y);
@@ -227,6 +242,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
     /// <summary>Même partie déjà choisie (re-clic au même endroit ou sur une pièce de même couleur).</summary>
     private static bool SameZone(RecolorRule a, RecolorRule b)
     {
+        if (a.Model != null || b.Model != null) return a.Model != null && b.Model != null && a.Part == b.Part;
         if (a.RegionBins != null && b.RegionBins != null)
             return a.RegionBins.Count(b.RegionBins.Contains) * 2 > Math.Min(a.RegionBins.Count, b.RegionBins.Count);
         return a.RegionBins == null && b.RegionBins == null && Math.Abs(((a.FromHue - b.FromHue) % 360 + 540) % 360 - 180) < 4;
@@ -255,7 +271,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         if (_swatch == null || _picker == null) return;
         _swatch.Background = new SolidColorBrush(ColorPicker.ToWpf(_current?.Color ?? _picker.Color));
         _currentName!.Text = _current == null ? "Nouvelle couleur : cliquez d'abord sur une partie dans « Avant »" : $"Nouvelle couleur de « {_current.Zone.Name} »";
-        _picker.IsEnabled = _current != null; _tolerance!.IsEnabled = _current != null;
+        _picker.IsEnabled = _current != null; _tolerance!.IsEnabled = _current != null && _current.Zone.Model == null;   // partie nommée : déjà exacte
         _picker.Opacity = _current == null ? 0.5 : 1;
         BuildPartsPanel();
         var rules = AllRules();

@@ -42,6 +42,13 @@ public sealed record RecolorRule(double FromHue, double ToHue, double Tolerance 
     public Hsv? Target { get; init; }
     /// <summary>Nom affiché de la partie (« Bleu, en bas »).</summary>
     public string? Name { get; init; }
+    /// <summary>
+    /// Partie nommée d'un personnage (raccourci « Jupe », « Bottes »…) : chaque image est découpée par la carte des parties
+    /// et seuls les pixels de cette partie changent, même si la même couleur sert ailleurs. <see cref="Bins"/> sert alors
+    /// seulement pour les palettes de couleurs (personnages rétro), qui n'ont pas de dessin à découper.
+    /// </summary>
+    public PartModel? Model { get; init; }
+    public int Part { get; init; } = -1;
 }
 
 /// <summary>Une partie du personnage repérée par un clic : sa règle (sans couleur cible) et le nombre de pixels qu'elle couvre.</summary>
@@ -159,6 +166,7 @@ public static class CharacterLook
     {
         var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
         var px = (byte[])src.Pixels.Clone();
+        var owner = PartOwners(src, rules);
         for (int i = 0; i < px.Length; i += 4)
         {
             if (px[i + 3] == 0) continue;
@@ -166,7 +174,7 @@ public static class CharacterLook
             if (v < 0.06) continue;                                            // noir et contours gardés
             foreach (var r in rules)
             {
-                double w = Weight(r, h, s, v);
+                double w = owner != null && r.Model != null ? (owner[i / 4] == r.Part ? 1 : 0) : Weight(r, h, s, v);
                 if (w <= 0) continue;
                 double dh = ((h - r.FromHue) % 360 + 540) % 360 - 180;
                 double nh = (r.ToHue + dh * 0.5 + 360) % 360;                    // garde un peu de la nuance d'origine (ombres plus froides, etc.)
@@ -186,6 +194,46 @@ public static class CharacterLook
             }
         }
         return new RgbaImage(src.Width, src.Height, px, premultiplied: false);
+    }
+
+    /// <summary>Carte des parties de l'image si une règle porte sur une partie nommée (null pour une palette de couleurs).</summary>
+    private static int[]? PartOwners(RgbaImage src, IEnumerable<RecolorRule> rules)
+    {
+        var model = rules.FirstOrDefault(r => r.Model != null)?.Model;
+        return model == null || src.Height <= 16 ? null : model.Classify(src);
+    }
+
+    /// <summary>
+    /// Parties nommées d'un personnage sur son aperçu (raccourcis) : nom, pixels, couleur moyenne, et les couleurs
+    /// employées (pour les palettes rétro). Les parties absentes de l'aperçu sont gardées avec 0 pixel.
+    /// </summary>
+    public static IReadOnlyList<Zone> ModelParts(PartModel model, RgbaImage preview)
+    {
+        var src = preview.Premultiplied ? TextureCodec.Unpremultiply(preview) : preview;
+        var owner = model.Classify(src); var p = src.Pixels;
+        var result = new List<Zone>();
+        for (int q = 0; q < model.Parts.Count; q++)
+        {
+            if (model.Parts[q].Key.StartsWith('_')) continue;
+            double ss = 0, sv = 0, sx = 0, sy = 0, n = 0; var bins = new HashSet<int>();
+            for (int k = 0; k < owner.Length; k++)
+            {
+                if (owner[k] != q) continue;
+                int i = k * 4; RgbToHsv(p[i], p[i + 1], p[i + 2], out double h, out double s, out double v);
+                if (v < 0.06 || p[i + 3] < 64) continue;
+                double rad = h * Math.PI / 180; sx += Math.Cos(rad) * s; sy += Math.Sin(rad) * s; ss += s; sv += v; n++;
+                bins.Add(Bin(h, s, v));
+            }
+            var avg = n == 0 ? new Hsv(0, 0, 0.5) : new Hsv((Math.Atan2(sy, sx) * 180 / Math.PI + 360) % 360, ss / n, sv / n);
+            bool grey = avg.S < MinColorSaturation;
+            var rule = new RecolorRule(avg.H, avg.H)
+            {
+                Model = model, Part = q, Grey = grey, Average = avg, Target = avg, Bins = bins, RegionBins = bins,
+                Name = model.Parts[q].Name,
+            };
+            result.Add(new Zone(rule, (int)n));
+        }
+        return result;
     }
 
     /// <summary>En dessous : gris, blanc, noir (contours, yeux, métal) jamais changés.</summary>
@@ -237,127 +285,6 @@ public static class CharacterLook
         int seed = seg.SeedNear(x, y);
         return seed < 0 ? null : seg.Grow(seed).Zone;
     }
-
-    /// <summary>Raccourcis de la page Personnages : les grandes parties du corps reconnues automatiquement.</summary>
-    public static readonly string[] BodyCategories = { "Cheveux", "Peau", "Haut", "Bas", "Chaussures" };
-
-    /// <summary>
-    /// Repère automatiquement les grandes parties du personnage (cheveux, peau, haut, bas, chaussures) sur une image :
-    /// l'image est découpée en parties comme pour un clic, puis chaque catégorie prend la plus grande partie qui lui ressemble
-    /// (position dans la silhouette, couleur de peau). Une catégorie absente (crâne rasé, pieds nus…) n'est pas renvoyée.
-    /// </summary>
-    public static IReadOnlyDictionary<string, Zone> BodyParts(RgbaImage image)
-    {
-        var seg = new Segmentation(image);
-        var result = new Dictionary<string, Zone>();
-        if (seg.Opaque == 0) return result;
-        // Découpe en parties : de la plus grande tache à la plus petite, chaque tache pas encore prise lance une partie.
-        var taken = new bool[seg.Comps.Count];
-        var parts = new List<Grown>();
-        foreach (int c in Enumerable.Range(0, seg.Comps.Count).OrderByDescending(c => seg.Comps[c].N))
-        {
-            if (taken[c] || seg.Comps[c].N < Math.Max(8, seg.Opaque / 400)) continue;
-            var g = seg.Grow(seg.FirstPixel[c]);
-            foreach (int k in g.Comps) taken[k] = true;
-            parts.Add(g);
-        }
-        // Les parties de mêmes couleurs (deux bras séparés par le t-shirt, par exemple) forment un seul groupe :
-        // le recoloriage les change ensemble de toute façon.
-        var groups = new List<List<Grown>>();
-        foreach (var g in parts)
-        {
-            var home = groups.FirstOrDefault(gr => gr.Any(o => Jaccard(o.Zone.Rule.RegionBins!, g.Zone.Rule.RegionBins!) >= 0.35 && o.Zone.Rule.Grey == g.Zone.Rule.Grey));
-            if (home != null) home.Add(g); else groups.Add(new() { g });
-        }
-        double top = seg.Top, h = Math.Max(1, seg.Bottom - seg.Top);
-        var info = groups.Select(gr =>
-        {
-            var bins = new HashSet<int>(gr.SelectMany(g => g.Zone.Rule.RegionBins!));
-            var hist = new double[20];
-            foreach (var g in gr) for (int b = 0; b < 20; b++) hist[b] += g.Rows[b];
-            var first = gr.OrderByDescending(g => g.Zone.Pixels).First().Zone;
-            var rule = first.Rule with { RegionBins = bins, Bins = Expand(bins, DefaultSpread) };
-            rule = rule with { Average = AverageColor(seg.Src, rule) };
-            rule = rule with { Target = rule.Average };
-            return (Zone: new Zone(rule, gr.Sum(g => g.Zone.Pixels)), Hist: hist);
-        }).ToList();
-        static bool SkinLike(Hsv c) => c.H >= 5 && c.H <= 45 && c.S >= 0.2 && c.S <= 0.88 && c.V >= 0.25;
-        // Deuxième passe : groupes de même matière (couleurs moyennes presque égales, ex. deux moitiés d'un débardeur),
-        // et tons d'une même peau (teinte voisine, clarté voisine : côté éclairé et côté ombré d'un bras).
-        static bool SameMaterial(Zone a, Zone b)
-        {
-            if (a.Rule.Grey != b.Rule.Grey) return false;
-            Hsv x = a.Rule.Average!.Value, y = b.Rule.Average!.Value;
-            if (a.Rule.Grey) return Math.Abs(x.V - y.V) <= 0.08;
-            double dh = Math.Abs(((x.H - y.H) % 360 + 540) % 360 - 180);
-            if (dh <= 8 && Math.Abs(x.S - y.S) <= 0.1 && Math.Abs(x.V - y.V) <= 0.1) return true;
-            return SkinLike(x) && SkinLike(y) && x.S <= 0.85 && y.S <= 0.85 && dh <= 15 && Math.Abs(x.S - y.S) <= 0.15 && Math.Abs(x.V - y.V) <= 0.2;
-        }
-        for (bool merged = true; merged;)
-        {
-            merged = false;
-            for (int i = 0; i < info.Count && !merged; i++)
-                for (int j = i + 1; j < info.Count && !merged; j++)
-                {
-                    if (!SameMaterial(info[i].Zone, info[j].Zone)) continue;
-                    var bins = new HashSet<int>(info[i].Zone.Rule.RegionBins!); bins.UnionWith(info[j].Zone.Rule.RegionBins!);
-                    var rule = info[i].Zone.Rule with { RegionBins = bins, Bins = Expand(bins, DefaultSpread) };
-                    rule = rule with { Average = AverageColor(seg.Src, rule) }; rule = rule with { Target = rule.Average };
-                    info[i] = (new Zone(rule, info[i].Zone.Pixels + info[j].Zone.Pixels), info[i].Hist.Zip(info[j].Hist, (u, v) => u + v).ToArray());
-                    info.RemoveAt(j); merged = true;
-                }
-        }
-        double In((Zone Zone, double[] Hist) g, double a, double b) =>
-            Enumerable.Range(0, 20).Where(k => (k + 0.5) / 20 >= a && (k + 0.5) / 20 <= b).Sum(k => g.Hist[k]);
-        var used = new HashSet<int>();
-        void Put(string cat, int gi, bool shared)
-        {
-            var z = info[gi].Zone; var avg = z.Rule.Average ?? new Hsv(0, 0, 0.5);
-            string color = z.Rule.Grey ? (avg.V < 0.3 ? "noir" : avg.V > 0.8 ? "blanc" : "gris") : ColorName(avg).ToLowerInvariant();
-            result[cat] = z with { Rule = z.Rule with { Name = shared ? $"{cat} ({color}, partagé)" : $"{cat} ({color})" } };
-            used.Add(gi);
-        }
-        // Peau : partie chaude (teinte rouge-orange) la plus présente juste sous le haut de la tête (visage, cou, épaules).
-        // Les cheveux sont repérés d'abord pour ne pas les prendre pour un visage.
-        int Best(string cat, double a, double b, double min, Func<int, bool> ok)
-        {
-            int best = Enumerable.Range(0, info.Count).Where(g => ok(g) && In(info[g], a, b) >= seg.Opaque * min)
-                .OrderByDescending(g => In(info[g], a, b)).DefaultIfEmpty(-1).First();
-            if (best < 0) return -1;
-            // Une partie libre et surtout dans la bande, si elle pèse au moins le quart de la meilleure (sinon : petit accessoire).
-            int free = Enumerable.Range(0, info.Count).Where(g => ok(g) && !used.Contains(g) && In(info[g], a, b) > 0.5 * info[g].Zone.Pixels
-                                                                && In(info[g], a, b) >= 0.25 * In(info[best], a, b) && In(info[g], a, b) >= seg.Opaque * min)
-                .OrderByDescending(g => In(info[g], a, b) * In(info[g], a, b) / info[g].Zone.Pixels).DefaultIfEmpty(-1).First();
-            int pick = free >= 0 ? free : best;
-            Put(cat, pick, free < 0 && (used.Contains(best) || In(info[best], a, b) < 0.5 * info[best].Zone.Pixels));
-            return pick;
-        }
-        bool Warm(int g) { var c = info[g].Zone.Rule.Average!.Value; return !info[g].Zone.Rule.Grey && (c.H <= 45 || c.H >= 350) && c.S >= 0.2 && c.V >= 0.25; }
-        // Cheveux : la partie la plus présente tout en haut de la silhouette (le front, lui, vient juste en dessous).
-        int hair = Enumerable.Range(0, info.Count).Where(g => In(info[g], 0, 0.14) >= seg.Opaque * 0.004)
-            .OrderByDescending(g => In(info[g], 0, 0.05)).ThenByDescending(g => In(info[g], 0, 0.14)).DefaultIfEmpty(-1).First();
-        if (hair >= 0) Put("Cheveux", hair, In(info[hair], 0, 0.2) < 0.5 * info[hair].Zone.Pixels);
-        int skin = -1;
-        {
-            var cand = Enumerable.Range(0, info.Count).Where(g => g != hair && Warm(g) && info[g].Zone.Pixels >= seg.Opaque * 0.02 && In(info[g], 0.06, 0.3) > 0)
-                .OrderByDescending(g => In(info[g], 0.06, 0.3) + 0.3 * In(info[g], 0.3, 0.6)).DefaultIfEmpty(-1).First();
-            if (cand >= 0) { Put("Peau", cand, false); skin = cand; }
-        }
-        Best("Chaussures", 0.9, 1.0, 0.003, g => g != skin);
-        Best("Bas", 0.55, 0.88, 0.02, g => g != skin);
-        Best("Haut", 0.18, 0.5, 0.02, g => g != skin);
-        // Plusieurs catégories sur les mêmes couleurs (vieux personnages à palette, tenue d'une seule couleur) : elles changent
-        // forcément ensemble, on le dit dans le nom (« Cheveux + Bas (noir) »).
-        foreach (var same in result.GroupBy(kv => kv.Value.Rule.RegionBins).Where(g => g.Count() > 1).ToList())
-        {
-            var cats = same.Select(kv => kv.Key).OrderBy(c => Array.IndexOf(BodyCategories, c)).ToList();
-            string color = same.First().Value.Rule.Name!; color = color[(color.IndexOf('(') + 1)..].Split(',', ')')[0];
-            foreach (var c in cats) result[c] = result[c] with { Rule = result[c].Rule with { Name = $"{string.Join(" + ", cats)} ({color})" } };
-        }
-        return result;
-    }
-
-    private static double Jaccard(IReadOnlySet<int> a, IReadOnlySet<int> b) { int i = a.Count(b.Contains); return i / (double)Math.Max(1, a.Count + b.Count - i); }
 
     private sealed record Grown(Zone Zone, HashSet<int> Comps, double MinY, double CenterY, double[] Rows);
 
@@ -579,11 +506,12 @@ public static class CharacterLook
     {
         var src = image.Premultiplied ? TextureCodec.Unpremultiply(image) : image;
         var px = (byte[])src.Pixels.Clone();
+        var owner = PartOwners(src, new[] { rule });
         for (int i = 0; i < px.Length; i += 4)
         {
             if (px[i + 3] == 0) continue;
             RgbToHsv(px[i], px[i + 1], px[i + 2], out double h, out double s, out double v);
-            double w = v < 0.06 ? 0 : Weight(rule, h, s, v);
+            double w = owner != null ? (owner[i / 4] == rule.Part ? 1 : 0) : v < 0.06 ? 0 : Weight(rule, h, s, v);
             if (w >= 1) continue;
             byte g = (byte)((px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10);
             byte faded = (byte)(g / 2 + 110);
@@ -610,13 +538,14 @@ public static class CharacterLook
     {
         var files = Directory.GetFiles(srcDir, "*.png", SearchOption.AllDirectories);
         int done = 0;
-        foreach (var f in files)
+        // Les parties nommées découpent chaque image : travail réparti sur les cœurs du processeur.
+        Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) }, f =>
         {
             string dest = Path.Combine(destDir, Path.GetRelativePath(srcDir, f));
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.WriteAllBytes(dest, TextureCodec.EncodePng(Recolor(TextureCodec.DecodePng(File.ReadAllBytes(f)), rules)));
-            done++; progress?.Report(done / (double)files.Length);
-        }
+            int n = Interlocked.Increment(ref done); progress?.Report(n / (double)files.Length);
+        });
         return done;
     }
 

@@ -123,29 +123,6 @@ public class ColorMathTests
     }
 
     [Fact]
-    public void Les_raccourcis_trouvent_cheveux_peau_haut_bas_chaussures()
-    {
-        // Silhouette simple : cheveux noirs, visage et bras en peau, t-shirt vert, pantalon bleu, chaussures rouges.
-        var img = Build(40, 100, (x, y) =>
-            y < 10 ? (x is >= 12 and < 28 ? new Hsv(0, 0.03, 0.10 + 0.005 * x) : null) :
-            y < 20 ? (x is >= 13 and < 27 ? new Hsv(25, 0.5, 0.75 + 0.005 * x) : null) :
-            y < 50 ? (x is >= 10 and < 30 ? new Hsv(120, 0.7, 0.4 + 0.01 * x) : x is >= 4 and < 36 ? new Hsv(25, 0.5, 0.7 + 0.005 * x) : null) :
-            y < 90 ? (x is >= 10 and < 30 && !(x is >= 19 and < 21 && y > 60) ? new Hsv(220, 0.7, 0.35 + 0.01 * x) : null) :
-            (x is >= 8 and < 32 ? new Hsv(0, 0.8, 0.5 + 0.005 * x) : null));
-        var parts = CharacterLook.BodyParts(img);
-        Assert.StartsWith("Cheveux (noir", parts["Cheveux"].Rule.Name);
-        Assert.StartsWith("Peau (", parts["Peau"].Rule.Name);
-        Assert.StartsWith("Haut (vert", parts["Haut"].Rule.Name);
-        Assert.StartsWith("Bas (bleu", parts["Bas"].Rule.Name);
-        Assert.StartsWith("Chaussures (rouge", parts["Chaussures"].Rule.Name);
-        // Le raccourci « Haut » ne recolore que le t-shirt.
-        var outImg = CharacterLook.Recolor(img, new[] { CharacterLook.WithColor(parts["Haut"].Rule, new Hsv(280, 0.7, 0.6)) });
-        Assert.InRange(Px(outImg, 20, 30).H, 270, 290);
-        Assert.Equal(Px(img, 6, 30), Px(outImg, 6, 30));
-        Assert.Equal(Px(img, 20, 70), Px(outImg, 20, 70));
-    }
-
-    [Fact]
     public void La_courbe_de_tons_garde_noir_blanc_et_moyenne()
     {
         Assert.Equal(0, CharacterLook.Tone(0, 0.5, 0.9), 6);
