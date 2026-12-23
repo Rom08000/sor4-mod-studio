@@ -12,49 +12,63 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="230" />
+      <ColumnDefinition Width="214" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
 
     <!-- Bandeau permanent -->
-    <Border Grid.ColumnSpan="2" Background="{StaticResource Rouge}" Padding="10,7">
-      <TextBlock HorizontalAlignment="Center" FontWeight="Bold" FontSize="14"
+    <Border Grid.ColumnSpan="2" Background="{StaticResource Rouge}" Padding="10,4">
+      <TextBlock HorizontalAlignment="Center" FontWeight="Bold" FontSize="12"
                  Text="🎮 Campagne solo uniquement — ne jouez pas en ligne avec des mods" />
     </Border>
 
-    <!-- Navigation -->
-    <Border Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource Panneau}" Padding="14,18">
+    <!-- Navigation : 4 groupes -->
+    <Border Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource Panneau}" Padding="10,12,10,8">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Margin="4,0,0,22">
-          <Image Source="pack://application:,,,/Assets/logo.png" Width="64" Height="64" HorizontalAlignment="Left" />
-          <TextBlock Text="SOR4 Mod Studio" FontSize="19" FontWeight="Black" Margin="0,8,0,0" />
-          <TextBlock x:Name="VersionText" Style="{StaticResource Discret}" Text="version 0.1.0" />
-          <Button x:Name="CheckUpdateButton" Style="{StaticResource Bouton}" Content="🔄  Vérifier les mises à jour"
-                  FontSize="12" Padding="10,5" Margin="0,8,0,0" HorizontalAlignment="Left"
-                  Click="OnCheckUpdateClick" AutomationProperties.Name="Vérifier les mises à jour"
-                  ToolTip="Cherche tout de suite une nouvelle version, sans fermer l'appli" />
-        </StackPanel>
-        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Discret}" FontSize="11" Margin="4,10,0,0"
+        <Grid DockPanel.Dock="Top" Margin="4,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Image Source="pack://application:,,,/Assets/logo.png" Width="40" Height="40" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="SOR4 Mod Studio" FontSize="15" FontWeight="Black" />
+            <TextBlock x:Name="VersionText" Style="{StaticResource Discret}" Margin="0" Text="version 0.1.0" />
+          </StackPanel>
+        </Grid>
+        <Button x:Name="CheckUpdateButton" DockPanel.Dock="Top" Style="{StaticResource Bouton}" Content="🔄  Vérifier les mises à jour"
+                FontSize="11.5" Padding="9,4" Margin="4,2,0,4" HorizontalAlignment="Left"
+                Click="OnCheckUpdateClick" AutomationProperties.Name="Vérifier les mises à jour"
+                ToolTip="Cherche tout de suite une nouvelle version, sans fermer l'appli" />
+        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Discret}" FontSize="10.5" Margin="4,6,0,0"
                    Text="Projet de fans non officiel. Aucun fichier du jeu n'est distribué." />
-        <StackPanel>
-          <RadioButton x:Name="NavAccueil" Style="{StaticResource Nav}" GroupName="nav" Content="🏠  Accueil" Checked="OnNav" Tag="accueil" />
-          <RadioButton x:Name="NavMods" Style="{StaticResource Nav}" GroupName="nav" Content="🧩  Mods" Checked="OnNav" Tag="mods" />
-          <RadioButton x:Name="NavJoueurs" Style="{StaticResource Nav}" GroupName="nav" Content="👥  Joueurs" Checked="OnNav" Tag="joueurs" />
-          <RadioButton x:Name="NavPersos" Style="{StaticResource Nav}" GroupName="nav" Content="🎨  Personnages" Checked="OnNav" Tag="personnages" />
-          <RadioButton x:Name="NavNiveaux" Style="{StaticResource Nav}" GroupName="nav" Content="🛠️  Niveaux" Checked="OnNav" Tag="niveaux" />
-          <RadioButton x:Name="NavHistoires" Style="{StaticResource Nav}" GroupName="nav" Content="📖  Histoires" Checked="OnNav" Tag="histoires" />
-          <RadioButton x:Name="NavSurvie" Style="{StaticResource Nav}" GroupName="nav" Content="🏟️  Survie" Checked="OnNav" Tag="survie" />
-          <RadioButton x:Name="NavReglages" Style="{StaticResource Nav}" GroupName="nav" Content="🎛️  Réglages" Checked="OnNav" Tag="reglages" />
-          <RadioButton x:Name="NavAide" Style="{StaticResource Nav}" GroupName="nav" Content="❓  Aide" Checked="OnNav" Tag="aide" />
-        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel>
+            <TextBlock Style="{StaticResource NavGroupe}" Text="DÉMARRER" />
+            <RadioButton x:Name="NavAccueil" Style="{StaticResource Nav}" GroupName="nav" Content="🏠  Accueil" Checked="OnNav" Tag="accueil" />
+            <RadioButton x:Name="NavDemarrage" Style="{StaticResource Nav}" GroupName="nav" Content="🚀  Configuration initiale" Checked="OnNav" Tag="demarrage" />
+            <RadioButton x:Name="NavAssistant" Style="{StaticResource Nav}" GroupName="nav" Content="🧙  Assistant" Checked="OnNav" Tag="assistant" />
+            <TextBlock Style="{StaticResource NavGroupe}" Text="JOUER" />
+            <RadioButton x:Name="NavMods" Style="{StaticResource Nav}" GroupName="nav" Content="🧩  Mods" Checked="OnNav" Tag="mods" />
+            <RadioButton x:Name="NavJoueurs" Style="{StaticResource Nav}" GroupName="nav" Content="👥  Joueurs" Checked="OnNav" Tag="joueurs" />
+            <RadioButton x:Name="NavPersos" Style="{StaticResource Nav}" GroupName="nav" Content="🎨  Personnages" Checked="OnNav" Tag="personnages" />
+            <TextBlock Style="{StaticResource NavGroupe}" Text="CRÉER" />
+            <RadioButton x:Name="NavNiveaux" Style="{StaticResource Nav}" GroupName="nav" Content="🛠️  Niveaux" Checked="OnNav" Tag="niveaux" />
+            <RadioButton x:Name="NavHistoires" Style="{StaticResource Nav}" GroupName="nav" Content="📖  Histoires" Checked="OnNav" Tag="histoires" />
+            <RadioButton x:Name="NavSurvie" Style="{StaticResource Nav}" GroupName="nav" Content="🏟️  Survie" Checked="OnNav" Tag="survie" />
+            <TextBlock Style="{StaticResource NavGroupe}" Text="RÉGLER" />
+            <RadioButton x:Name="NavReglages" Style="{StaticResource Nav}" GroupName="nav" Content="🎛️  Réglages" Checked="OnNav" Tag="reglages" />
+            <RadioButton x:Name="NavAide" Style="{StaticResource Nav}" GroupName="nav" Content="❓  Aide" Checked="OnNav" Tag="aide" />
+          </StackPanel>
+        </ScrollViewer>
       </DockPanel>
     </Border>
 
     <!-- Contenu -->
-    <ContentControl x:Name="PageHost" Grid.Row="1" Grid.Column="1" Margin="26,20,26,10" />
+    <ContentControl x:Name="PageHost" Grid.Row="1" Grid.Column="1" Margin="22,14,10,4" />
 
     <!-- Barre d'état -->
-    <Border Grid.Row="2" Grid.Column="1" Padding="26,6,26,10">
+    <Border Grid.Row="2" Grid.Column="1" Padding="22,3,22,6">
       <DockPanel LastChildFill="True">
         <!-- Apparaît seulement si une version plus récente est publiée sur GitHub -->
         <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource Bouton}" Visibility="Collapsed"

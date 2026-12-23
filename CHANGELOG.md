@@ -5,6 +5,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.38] - 2026-12-23
+
+### Ajouté
+- 🚀 **Configuration initiale** : une page qui guide, dans l'ordre, les réglages à faire une fois, chacun avec son état (✅ / ➖) et un tutoriel : dossier du jeu, mod Rage Bots, clé gratuite **Groq** ou **Gemini** (liens vers les sites, marche à suivre, **💾 Enregistrer et tester** en un clic), **Unsloth Studio** (téléchargement, guide, adresse, clé, **🔌 Tester la connexion**, **📥 Charger le modèle d'images conseillé** FLUX.2 klein 4B Q4_K_M avec barre de téléchargement), modèles conseillés, dossier des niveaux.
+- 🧙 **Assistant de création** : niveau, histoire ou survie en quelques questions ; la page de création s'ouvre déjà remplie, rien n'est créé sans clic.
+- 📝 **Demande envoyée à l'IA**, visible et modifiable : demande de conception d'une histoire et style des images (Histoires, Niveaux). Grisée et tenue à jour tant qu'elle est automatique ; **✏️ Écrire ma propre demande** / **↩️ Reprendre la demande automatique**.
+- ❓ **Aide** : le manuel est mis en forme (titres, listes, gras), avec ses captures d'écran et un sommaire cliquable.
+
+### Modifié
+- 🧭 **Nouvelle mise en page** : menu rangé en 4 groupes (Démarrer, Jouer, Créer, Régler) ; pages longues découpées en onglets (Réglages : Jeu, Survie, Intelligence artificielle, Dossiers et sauvegardes ; Histoires : Histoire jouée, Mes histoires, Créer automatiquement ; Niveaux : Mes niveaux, Dossier des niveaux).
+- 🛠️ **Niveaux** : la liste est à gauche, le niveau choisi à droite ; changer de niveau ne change que la partie droite, la page ne saute plus.
+- 🔠 Textes plus petits et plus réguliers (titres, sous-titres, champs) ; les listes déroulantes et champs ne dépassent plus du cadre, ils rétrécissent avec la fenêtre ; le texte des cases à cocher passe à la ligne.
+- 📖 **Manuel**, **README** et captures d'écran refaits pour cette version.
+
 ## [0.1.37] - 2026-12-23
 
 ### Ajouté

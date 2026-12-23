@@ -10,7 +10,7 @@ public sealed class PlayersPage : UserControl, IRefreshable
 {
     private readonly StackPanel _root = new();
     private readonly List<PlayerCard> _cards = new();
-    private readonly TextBlock _warnings = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gold, FontSize = 14, Margin = new Thickness(0, 4, 0, 8) };
+    private readonly TextBlock _warnings = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gold, Margin = new Thickness(0, 4, 0, 8) };
     private RageBotsConfig? _bots;
     private ComboBox? _skill;
     private CheckBox? _pickups, _throws, _specials;
@@ -148,7 +148,7 @@ public sealed class PlayersPage : UserControl, IRefreshable
         private readonly CheckBox _weapons;
         private readonly ComboBox _color = new() { Width = 120 };
         private readonly ComboBox _aggr = new() { Width = 120, IsEditable = true };
-        private readonly StackPanel _botRow;
+        private readonly Panel _botRow;
 
         public Border Root { get; }
 

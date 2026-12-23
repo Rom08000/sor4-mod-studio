@@ -14,9 +14,9 @@ public static class Ui
     public static TextBlock Sub(string text) => new() { Text = text, Style = Style("SousTitre") };
     public static TextBlock Muted(string text) => new() { Text = text, Style = Style("Discret") };
 
-    public static TextBlock Text(string text, double size = 14, FontWeight? weight = null, Brush? color = null)
+    public static TextBlock Text(string text, double size = 13, FontWeight? weight = null, Brush? color = null)
     {
-        var t = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap };
+        var t = new TextBlock { Text = text, FontSize = size >= 14 && size <= 16 ? size - 1 : size, TextWrapping = TextWrapping.Wrap };
         if (weight.HasValue) t.FontWeight = weight.Value;
         if (color != null) t.Foreground = color;
         return t;
@@ -40,9 +40,10 @@ public static class Ui
         return s;
     }
 
-    public static StackPanel Row(params UIElement[] children)
+    /// <summary>Rangée qui passe à la ligne quand la fenêtre est étroite (rien ne sort du cadre).</summary>
+    public static WrapPanel Row(params UIElement[] children)
     {
-        var s = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        var s = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         foreach (var c in children) s.Children.Add(c);
         return s;
     }
@@ -77,6 +78,41 @@ public static class Ui
         b.Click += onClick;
         return b;
     }
+
+    /// <summary>
+    /// Sous-menu en pastilles : un seul volet visible à la fois. Les volets sont tous construits une fois
+    /// (leurs réglages restent en mémoire) ; le dernier choisi est retenu par <paramref name="key"/>.
+    /// </summary>
+    public static StackPanel Tabs(string key, params (string Title, UIElement Content)[] tabs)
+    {
+        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var host = new StackPanel();
+        Remembered.TryGetValue(key, out int sel);
+        if (sel >= tabs.Length) sel = 0;
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            int idx = i;
+            var r = new RadioButton { Content = tabs[i].Title, Style = Style("Onglet"), GroupName = "tabs-" + key + "-" + bar.GetHashCode() };
+            System.Windows.Automation.AutomationProperties.SetName(r, "Onglet " + tabs[i].Title);
+            var content = tabs[i].Content;
+            content.Visibility = i == sel ? Visibility.Visible : Visibility.Collapsed;
+            r.Checked += (_, _) =>
+            {
+                Remembered[key] = idx;
+                foreach (UIElement c in host.Children) c.Visibility = Visibility.Collapsed;
+                content.Visibility = Visibility.Visible;
+            };
+            bar.Children.Add(r);
+            host.Children.Add(content);
+            if (i == sel) r.IsChecked = true;
+        }
+        return Stack(bar, host);
+    }
+
+    /// <summary>Sélectionne un onglet par son numéro (mode capture, assistant).</summary>
+    public static void SelectTab(string key, int index) => Remembered[key] = index;
+
+    private static readonly Dictionary<string, int> Remembered = new();
 
     public static ScrollViewer Scroll(UIElement content) =>
         new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };

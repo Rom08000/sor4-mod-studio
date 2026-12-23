@@ -22,7 +22,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
     {
         _root.Children.Clear();
         _weapons.Clear();
-        _root.Children.Add(Ui.Title("Réglages maison 🎛️"));
+        _root.Children.Add(Ui.Title("Réglages 🎛️"));
         var studio = Services.Studio;
         if (studio == null)
         {
@@ -77,10 +77,10 @@ public sealed class SettingsPage : UserControl, IRefreshable
             weaponsPanel.Children.Add(_shiva);
             weaponsPanel.Children.Add(Ui.Muted("Essai 8 : il ramasse avec le geste ordinaire, garde l'arme, frappe avec (poussée de paume, arme à l'horizontale) et la lance avec son geste d'origine. Il peut toujours lancer l'arme avec la touche. Le jeu n'a aucune image de Shiva avec une arme : elle peut flotter près de lui."));
         }
-        _root.Children.Add(Ui.Card(weaponsPanel, Ui.Res("Orange")));
+        var weaponsCard = Ui.Card(weaponsPanel, Ui.Res("Orange"));
 
         // Vie
-        var label = Ui.Text("", 22, FontWeights.Black, Ui.Res("Orange"));
+        var label = Ui.Text("", 14, FontWeights.Black, Ui.Res("Orange"));
         _health = new Slider
         {
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -91,8 +91,8 @@ public sealed class SettingsPage : UserControl, IRefreshable
         _health.ValueChanged += (_, _) => Update();
         Update();
         // Nourriture et armes
-        var foodLabel = Ui.Text("", 18, FontWeights.Black, Ui.Res("Orange"));
-        var durLabel = Ui.Text("", 18, FontWeights.Black, Ui.Res("Orange"));
+        var foodLabel = Ui.Text("", 14, FontWeights.Black, Ui.Res("Orange"));
+        var durLabel = Ui.Text("", 14, FontWeights.Black, Ui.Res("Orange"));
         _food = new Slider { HorizontalAlignment = HorizontalAlignment.Left, Minimum = 100, Maximum = 300, TickFrequency = 25, IsSnapToTickEnabled = true, Value = Math.Round(s.FoodMultiplier * 100), Width = 520 };
         _durability = new Slider { HorizontalAlignment = HorizontalAlignment.Left, Minimum = 100, Maximum = 500, TickFrequency = 50, IsSnapToTickEnabled = true, Value = Math.Round(s.WeaponDurabilityMultiplier * 100), Width = 520 };
         void UpdObj()
@@ -107,14 +107,14 @@ public sealed class SettingsPage : UserControl, IRefreshable
             Ui.Muted("La nourriture soigne davantage ; les armes encaissent plus de coups avant de casser. Les objets à usage unique (shuriken, brique…) ne changent pas."),
             foodLabel, _food, durLabel, _durability), Ui.Res("Orange"));
 
-        _root.Children.Add(Ui.Card(Ui.Stack(
+        var healthCard = (Ui.Card(Ui.Stack(
             Ui.Sub("❤️ Vie des personnages jouables"),
             Ui.Muted("S'applique à tous les personnages jouables. La page Joueurs permet aussi un réglage par personnage."),
             label, _health), Ui.Res("Rouge")));
 
         // Ennemis
-        var dmgLabel = Ui.Text("", 18, FontWeights.Black, Ui.Res("Rouge"));
-        var ehpLabel = Ui.Text("", 18, FontWeights.Black, Ui.Res("Rouge"));
+        var dmgLabel = Ui.Text("", 14, FontWeights.Black, Ui.Res("Rouge"));
+        var ehpLabel = Ui.Text("", 14, FontWeights.Black, Ui.Res("Rouge"));
         _enemyDmg = new Slider { HorizontalAlignment = HorizontalAlignment.Left, Minimum = 25, Maximum = 200, TickFrequency = 25, IsSnapToTickEnabled = true, Value = Math.Round(s.EnemyDamageMultiplier * 100), Width = 520 };
         _enemyHp = new Slider { HorizontalAlignment = HorizontalAlignment.Left, Minimum = 25, Maximum = 300, TickFrequency = 25, IsSnapToTickEnabled = true, Value = Math.Round(s.EnemyHealthMultiplier * 100), Width = 520 };
         void UpdEn()
@@ -124,18 +124,17 @@ public sealed class SettingsPage : UserControl, IRefreshable
         }
         _enemyDmg.ValueChanged += (_, _) => UpdEn(); _enemyHp.ValueChanged += (_, _) => UpdEn();
         UpdEn();
-        _root.Children.Add(Ui.Card(Ui.Stack(
+        var enemiesCard = (Ui.Card(Ui.Stack(
             Ui.Sub("👊 Ennemis"),
             Ui.Muted("Coups au corps à corps des ennemis et des boss, et leur vie. Les projectiles (couteaux lancés, tirs) gardent leurs dégâts d'origine. Le nombre d'ennemis arrivera plus tard."),
             dmgLabel, _enemyDmg, ehpLabel, _enemyHp), Ui.Res("Rouge")));
 
-        _root.Children.Add(objCard);
 
         // Reprise en Survie
         var sr = studio.State.SurvivalResume;
         var srOn = new CheckBox { Content = "🔁 Activer la reprise en Survie", IsChecked = sr.Enabled, FontWeight = FontWeights.Bold };
-        var livesLabel = Ui.Text("", 18, FontWeights.Black, Ui.Res("Violet"));
-        var starsLabel = Ui.Text("", 18, FontWeights.Black, Ui.Res("Violet"));
+        var livesLabel = Ui.Text("", 14, FontWeights.Black, Ui.Res("Violet"));
+        var starsLabel = Ui.Text("", 14, FontWeights.Black, Ui.Res("Violet"));
         var lives = new Slider { HorizontalAlignment = HorizontalAlignment.Left, Minimum = 1, Maximum = 9, TickFrequency = 1, IsSnapToTickEnabled = true, Value = sr.Lives, Width = 360 };
         var stars = new Slider { HorizontalAlignment = HorizontalAlignment.Left, Minimum = 0, Maximum = 25, TickFrequency = 1, IsSnapToTickEnabled = true, Value = sr.Stars, Width = 360 };
         void UpdSr()
@@ -152,13 +151,11 @@ public sealed class SettingsPage : UserControl, IRefreshable
         stars.ValueChanged += (_, _) => { UpdSr(); SaveSr(); };
         srOn.Checked += (_, _) => SaveSr(); srOn.Unchecked += (_, _) => SaveSr();
         UpdSr();
-        _root.Children.Add(Ui.Card(Ui.Stack(
+        var resumeCard = (Ui.Card(Ui.Stack(
             Ui.Sub("🔁 Reprise en Survie"),
             Ui.Muted("Quand vous mourez en Survie, votre personnage revient sur place, au même niveau et avec les bonus déjà choisis, tant qu'il reste des reprises. Le jeu n'affiche pas ce compteur en Survie : la barre d'état de l'appli indique chaque reprise. Laissez l'appli ouverte pendant la partie. Aucun fichier du jeu n'est modifié ; s'applique tout de suite, sans « Appliquer »."),
             srOn, livesLabel, lives, starsLabel, stars), Ui.Res("Violet")));
 
-        _root.Children.Add(BuildLevelsFolderCard(studio));
-        _root.Children.Add(BuildAiCard(studio));
 
         // Profils en un clic : remplissent les cases et curseurs ; « Appliquer » écrit les réglages.
         void Profile(bool allWeapons, double health, bool resume, int rLives, int rStars, string name, double food = 100, double dur = 100, double eDmg = 100, double eHp = 100)
@@ -170,7 +167,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
             srOn.IsChecked = resume; lives.Value = rLives; stars.Value = rStars;
             MainWindow.Instance.SetStatus($"Profil « {name} » prêt : cliquez sur « 💾 Appliquer » pour l'écrire dans le jeu.");
         }
-        _root.Children.Insert(1, Ui.Card(Ui.Stack(
+        var profilesCard = (Ui.Card(Ui.Stack(
             Ui.Sub("🎚️ Profils en un clic"),
             Ui.Muted("Remplit les réglages ci-dessous d'un coup. Vous pouvez ensuite les ajuster, puis cliquez sur « 💾 Appliquer »."),
             Ui.Row(
@@ -179,10 +176,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
                 Ui.Button("🔥 Difficile", (_, _) => Profile(false, 75, false, 1, 0, "Difficile", 100, 100, 150, 150)),
                 Ui.Button("🎮 Jeu d'origine", (_, _) => Profile(false, 100, false, 3, 1, "Jeu d'origine")))), Ui.Res("Violet")));
 
-        // Copies de la sauvegarde du jeu
-        _root.Children.Add(BuildSavesCard());
-
-        _root.Children.Add(Ui.Row(
+        var applyRow = (Ui.Row(
             Ui.Button("💾 Appliquer", async (_, _) => await ApplyAsync(), big: true),
             Ui.Button("🔄 Tout remettre à 100 %", (_, _) =>
             {
@@ -191,6 +185,13 @@ public sealed class SettingsPage : UserControl, IRefreshable
                 if (_shiva != null) _shiva.IsChecked = false;
                 _health.Value = 100; _food.Value = 100; _durability.Value = 100; _enemyDmg.Value = 100; _enemyHp.Value = 100;
             })));
+
+        // Sous-menu : un thème à la fois au lieu d'une très longue page.
+        _root.Children.Add(Ui.Tabs("reglages",
+            ("🎮 Jeu", Ui.Stack(Ui.Muted("Ces réglages sont écrits dans le jeu avec « 💾 Appliquer » (en bas)."), profilesCard, weaponsCard, healthCard, enemiesCard, objCard, applyRow)),
+            ("🏟️ Survie", Ui.Stack(resumeCard)),
+            ("🤖 Intelligence artificielle", Ui.Stack(BuildAiCard(studio))),
+            ("📁 Dossiers et sauvegardes", Ui.Stack(BuildLevelsFolderCard(studio), BuildSavesCard()))));
     }
 
     /// <summary>Dossier des niveaux : un sous-dossier par niveau, avec ses images.</summary>
@@ -220,7 +221,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
             Ui.Sub("📁 Dossier des niveaux"),
             Ui.Muted("Vos niveaux créés y sont rangés, un sous-dossier par niveau (son image fond.png et ses réglages niveau.json). Les nouveaux niveaux y vont aussi. " +
                      "Dans la page Niveaux : « ➕ Nouveau sous-dossier » et « 🔄 Actualiser »."),
-            Ui.Text("📍 " + current, 14, FontWeights.SemiBold),
+            Ui.Text("📍 " + current, 13, FontWeights.SemiBold),
             Ui.Row(pick, open, reset)), Ui.Res("J1"));
     }
 
@@ -231,7 +232,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         PasswordBox? kLocRef = null;
         ComboBox Combo(string name, (string Tag, string Label)[] items, string current)
         {
-            var c = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+            var c = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
             foreach (var (tag, label) in items) c.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
             c.SelectedIndex = Math.Max(0, Array.FindIndex(items, i => i.Tag == current));
             AutomationProperties.SetName(c, name);
@@ -252,18 +253,18 @@ public sealed class SettingsPage : UserControl, IRefreshable
             (AiSettings.OpenAi, "☁️ OpenAI (payant, clé nécessaire)"),
             (AiSettings.Local, "🖥️ IA locale (modèle de texte compatible OpenAI)"),
         }, ai.TextProvider);
-        var url = new TextBox { Text = ai.LocalUrl, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+        var url = new TextBox { Text = ai.LocalUrl, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(url, "Adresse de l'IA locale");
         // Modèles de l'IA locale : listes remplies en interrogeant l'adresse (on peut aussi taper un nom).
         ComboBox ModelBox(string name, string current)
         {
-            var c = new ComboBox { IsEditable = true, Text = current, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+            var c = new ComboBox { IsEditable = true, Text = current, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
             AutomationProperties.SetName(c, name);
             return c;
         }
         var imgModel = ModelBox("Modèle d'images local", ai.LocalImageModel);
         var model = ModelBox("Modèle de texte local", ai.LocalTextModel);
-        var probeText = Ui.Text("🔌 IA locale : pas encore interrogée.", 14, FontWeights.SemiBold);
+        var probeText = Ui.Text("🔌 IA locale : pas encore interrogée.", 13, FontWeights.SemiBold);
         probeText.TextWrapping = TextWrapping.Wrap; probeText.MaxWidth = 760;
         string ModelId(ComboBox c) => c.SelectedItem is ComboBoxItem { Tag: string id } && c.Text == (string)((ComboBoxItem)c.SelectedItem).Content ? id : c.Text.Trim();
         async Task Probe()
@@ -290,15 +291,15 @@ public sealed class SettingsPage : UserControl, IRefreshable
         }
         var test = Ui.Button("🔌 Tester et lister les modèles", async (_, _) => await Probe());
         AutomationProperties.SetName(test, "Tester l'IA locale");
-        var size = new TextBox { Text = $"{ai.LocalWidth}x{ai.LocalHeight}", Width = 160, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+        var size = new TextBox { Text = $"{ai.LocalWidth}x{ai.LocalHeight}", Width = 160, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(size, "Taille des images locales");
         var keys = AiKeyStore.Load();
-        PasswordBox Key(string name) { var p = new PasswordBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) }; AutomationProperties.SetName(p, name); return p; }
+        PasswordBox Key(string name) { var p = new PasswordBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) }; AutomationProperties.SetName(p, name); return p; }
         var kOpen = Key("Clé OpenAI"); var kAnt = Key("Clé Anthropic"); var kLoc = Key("Clé de l'IA locale");
         var kGroq = Key("Clé Groq"); var kGem = Key("Clé Gemini");
         ComboBox Suggest(string name, string current, params string[] ids)
         {
-            var c = new ComboBox { IsEditable = true, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14, Margin = new Thickness(0, 2, 0, 8) };
+            var c = new ComboBox { IsEditable = true, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
             foreach (var id in ids) c.Items.Add(id);
             c.Text = current; AutomationProperties.SetName(c, name); return c;
         }
@@ -333,22 +334,22 @@ public sealed class SettingsPage : UserControl, IRefreshable
         return Ui.Card(Ui.Stack(
             Ui.Sub("🤖 Intelligence artificielle (cartes et histoires)"),
             Ui.Muted("Facultatif. Sert aux pages Niveaux et Histoires : une IA d'images peut créer les décors des cartes neuves, une IA de texte peut imaginer les niveaux (noms, décors, familles d'ennemis, boss). Les ennemis, les étapes, les tonneaux et le butin restent ceux du jeu, réglés par le logiciel."),
-            Ui.Text("🖼️ Qui crée l'image des cartes ?", 14, FontWeights.SemiBold), image,
-            Ui.Text("🧠 Qui imagine les niveaux ?", 14, FontWeights.SemiBold), text,
-            Ui.Text("🖥️ Adresse de l'IA locale (ex. http://mon-pc:8888)", 14, FontWeights.SemiBold), url,
+            Ui.Text("🖼️ Qui crée l'image des cartes ?", 13, FontWeights.SemiBold), image,
+            Ui.Text("🧠 Qui imagine les niveaux ?", 13, FontWeights.SemiBold), text,
+            Ui.Text("🖥️ Adresse de l'IA locale (ex. http://mon-pc:8888)", 13, FontWeights.SemiBold), url,
             Ui.Row(test), probeText,
-            Ui.Text("🖼️ Modèle d'images local (✅ = chargé, prêt à dessiner)", 14, FontWeights.SemiBold), imgModel,
+            Ui.Text("🖼️ Modèle d'images local (✅ = chargé, prêt à dessiner)", 13, FontWeights.SemiBold), imgModel,
             Ui.Muted("Votre IA locale dessine avec le modèle qu'elle a chargé : chargez-le dans son interface (Unsloth Studio, par exemple), puis cliquez sur 🔌."),
-            Ui.Text("🧾 Modèle de texte local (si l'IA locale imagine les niveaux)", 14, FontWeights.SemiBold), model,
-            Ui.Text("📐 Taille d'une image locale (largeur x hauteur, multiples de 16)", 14, FontWeights.SemiBold), size,
-            Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 14, FontWeights.SemiBold), kOpen,
-            Ui.Text("🔑 Clé Anthropic — " + Known(keys.Anthropic), 14, FontWeights.SemiBold), kAnt,
+            Ui.Text("🧾 Modèle de texte local (si l'IA locale imagine les niveaux)", 13, FontWeights.SemiBold), model,
+            Ui.Text("📐 Taille d'une image locale (largeur x hauteur, multiples de 16)", 13, FontWeights.SemiBold), size,
+            Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 13, FontWeights.SemiBold), kOpen,
+            Ui.Text("🔑 Clé Anthropic — " + Known(keys.Anthropic), 13, FontWeights.SemiBold), kAnt,
             Ui.Muted("🆓 Gratuit pour imaginer les niveaux : Gemini (clé gratuite sur aistudio.google.com ➜ « Get API key ») ou Groq (clé gratuite sur console.groq.com ➜ « API Keys »). Une histoire ne demande qu'un seul appel, bien en dessous des limites gratuites."),
-            Ui.Text("🔑 Clé Gemini — " + Known(keys.Gemini), 14, FontWeights.SemiBold), kGem,
-            Ui.Text("🆓 Modèle Gemini", 14, FontWeights.SemiBold), gemModel,
-            Ui.Text("🔑 Clé Groq — " + Known(keys.Groq), 14, FontWeights.SemiBold), kGroq,
-            Ui.Text("🆓 Modèle Groq", 14, FontWeights.SemiBold), groqModel,
-            Ui.Text("🔑 Clé de l'IA locale (si elle en demande une) — " + Known(keys.Local), 14, FontWeights.SemiBold), kLoc,
+            Ui.Text("🔑 Clé Gemini — " + Known(keys.Gemini), 13, FontWeights.SemiBold), kGem,
+            Ui.Text("🆓 Modèle Gemini", 13, FontWeights.SemiBold), gemModel,
+            Ui.Text("🔑 Clé Groq — " + Known(keys.Groq), 13, FontWeights.SemiBold), kGroq,
+            Ui.Text("🆓 Modèle Groq", 13, FontWeights.SemiBold), groqModel,
+            Ui.Text("🔑 Clé de l'IA locale (si elle en demande une) — " + Known(keys.Local), 13, FontWeights.SemiBold), kLoc,
             Ui.Row(save, forget)), Ui.Res("J1"));
     }
 
@@ -414,6 +415,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
     }
 }
 
+/// <summary>❓ Aide : le manuel (docs/MANUEL.md, intégré à l'exe) mis en forme, avec ses captures d'écran et un sommaire cliquable.</summary>
 public sealed class HelpPage : UserControl
 {
     public HelpPage()
@@ -425,22 +427,28 @@ public sealed class HelpPage : UserControl
             manual = new StreamReader(s).ReadToEnd();
         }
         catch { manual = "Manuel introuvable."; }
-        var text = new TextBox
+        var doc = new System.Windows.Documents.FlowDocument
         {
-            Text = manual, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0),
-            Background = Ui.Res("Panneau"), FontFamily = new System.Windows.Media.FontFamily("Segoe UI, Segoe UI Emoji"),
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(16),
+            FontFamily = new System.Windows.Media.FontFamily("Segoe UI, Segoe UI Emoji"), FontSize = 13, PagePadding = new Thickness(18, 12, 18, 18),
+            Foreground = Ui.Res("Texte"), Background = Ui.Res("Panneau"), TextAlignment = TextAlignment.Left,
         };
+        var toc = Ui.Stack();
+        var viewer = new System.Windows.Controls.FlowDocumentScrollViewer { Document = doc, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, IsToolBarVisible = false };
+        foreach (var block in Markdown.Render(manual, toc, viewer)) doc.Blocks.Add(block);
         var top = Ui.Stack(
             Ui.Title("Aide ❓"),
-            Ui.Muted("Le manuel complet est ci-dessous. Fichiers de SOR4 Mod Studio (sauvegardes, mods, journal) : " + Services.Paths.Root),
+            Ui.Muted("Le manuel complet, illustré. Fichiers de SOR4 Mod Studio (sauvegardes, mods, journal) : " + Services.Paths.Root),
             Ui.Row(Ui.Button("📂 Ouvrir le dossier de SOR4 Mod Studio", (_, _) =>
             {
                 Directory.CreateDirectory(Services.Paths.Root);
                 try { Sor4.Core.Game.GameLauncher.OpenUrl(Services.Paths.Root); } catch (Exception ex) { MainWindow.ShowWarning(ex.Message); }
             })));
-        top.Margin = new Thickness(0, 0, 0, 12);
+        top.Margin = new Thickness(0, 0, 0, 10);
         DockPanel.SetDock(top, Dock.Top);
-        Content = new DockPanel { Children = { top, text } };
+        var side = new Border { Width = 220, Margin = new Thickness(0, 0, 10, 0), Background = Ui.Res("Panneau"), CornerRadius = new CornerRadius(10), Padding = new Thickness(8),
+                                Child = new ScrollViewer { Content = toc, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+        DockPanel.SetDock(side, Dock.Left);
+        var page = new Border { Background = Ui.Res("Panneau"), CornerRadius = new CornerRadius(10), Child = viewer };
+        Content = new DockPanel { Children = { top, side, page } };
     }
 }

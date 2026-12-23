@@ -36,37 +36,38 @@
            (listes déroulantes natives en texte sombre), sinon le texte des listes devient invisible. -->
       <Style TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Emoji" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13" />
       </Style>
       <Style x:Key="Titre" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
         <Setter Property="FontFamily" Value="Segoe UI Black, Segoe UI, Segoe UI Emoji" />
-        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontSize" Value="23" />
         <Setter Property="FontWeight" Value="Black" />
-        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="Margin" Value="0,0,0,8" />
       </Style>
       <Style x:Key="SousTitre" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource Orange}" />
         <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Emoji" />
-        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Margin" Value="0,10,0,6" />
+        <Setter Property="Margin" Value="0,2,0,4" />
       </Style>
       <Style x:Key="Discret" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource Texte2}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,4" />
       </Style>
       <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="0,3" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
       </Style>
       <Style TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="Margin" Value="0,0,14,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="0,2,14,2" />
       </Style>
       <!-- Listes déroulantes au thème sombre (y compris la liste ouverte). -->
       <Style x:Key="FlecheCombo" TargetType="ToggleButton">
@@ -92,9 +93,9 @@
         </Setter>
       </Style>
       <Style TargetType="ComboBox">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Emoji" />
-        <Setter Property="Padding" Value="10,6,30,6" />
+        <Setter Property="Padding" Value="9,5,28,5" />
         <Setter Property="MinWidth" Value="150" />
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
         <Setter Property="Background" Value="{StaticResource Panneau2}" />
@@ -145,7 +146,7 @@
       <Style TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Padding" Value="9,5" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="ComboBoxItem">
@@ -187,13 +188,13 @@
       </Style>
       <Style TargetType="TabItem">
         <Setter Property="Foreground" Value="{StaticResource Texte2}" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="TabItem">
-              <Border x:Name="b" Background="Transparent" CornerRadius="10,10,0,0" Padding="16,8" Margin="0,0,6,0">
+              <Border x:Name="b" Background="Transparent" CornerRadius="8,8,0,0" Padding="12,6" Margin="0,0,4,0">
                 <ContentPresenter ContentSource="Header" TextElement.Foreground="{TemplateBinding Foreground}" />
               </Border>
               <ControlTemplate.Triggers>
@@ -215,8 +216,34 @@
         <Setter Property="BorderBrush" Value="{StaticResource Violet}" />
       </Style>
       <Style TargetType="TextBox">
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="7,4" />
+        <Setter Property="Background" Value="{StaticResource Panneau2}" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Violet}" />
+        <Setter Property="CaretBrush" Value="{StaticResource Texte}" />
+      </Style>
+      <Style x:Key="Lien" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="6,3">
+                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="{StaticResource Panneau2}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="PasswordBox">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="7,4" />
         <Setter Property="Background" Value="{StaticResource Panneau2}" />
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
         <Setter Property="BorderBrush" Value="{StaticResource Violet}" />
@@ -232,9 +259,9 @@
       <!-- Carte arrondie -->
       <Style x:Key="Carte" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Panneau}" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Padding" Value="18" />
-        <Setter Property="Margin" Value="0,0,0,14" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="Margin" Value="0,0,0,10" />
       </Style>
 
       <!-- Bouton néon avec petite animation au survol -->
@@ -243,10 +270,10 @@
         <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Emoji" />
         <Setter Property="Background" Value="{StaticResource Panneau2}" />
         <Setter Property="BorderBrush" Value="{StaticResource Violet}" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="16,9" />
-        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Margin" Value="0,0,8,6" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
         <Setter Property="RenderTransform">
@@ -258,7 +285,7 @@
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="2" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                      BorderThickness="1.5" CornerRadius="10" Padding="{TemplateBinding Padding}">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <ControlTemplate.Triggers>
@@ -294,20 +321,20 @@
       <Style x:Key="GrosBouton" TargetType="Button" BasedOn="{StaticResource Bouton}">
         <Setter Property="Background" Value="{StaticResource Degrade}" />
         <Setter Property="BorderBrush" Value="#FFFFD0A0" />
-        <Setter Property="FontSize" Value="22" />
-        <Setter Property="FontWeight" Value="Black" />
-        <Setter Property="Padding" Value="30,16" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Padding" Value="20,9" />
       </Style>
       <Style x:Key="Nav" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
-        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontSize" Value="13.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="Margin" Value="0,1" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="RadioButton">
-              <Border x:Name="b" CornerRadius="12" Padding="16,12" Background="Transparent">
+              <Border x:Name="b" CornerRadius="9" Padding="12,7" Background="Transparent">
                 <ContentPresenter />
               </Border>
               <ControlTemplate.Triggers>
@@ -316,6 +343,66 @@
                 </Trigger>
                 <Trigger Property="IsChecked" Value="True">
                   <Setter TargetName="b" Property="Background" Value="{StaticResource Degrade}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <!-- Titre de groupe du menu de gauche -->
+      <Style x:Key="NavGroupe" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource Texte2}" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Margin" Value="12,12,0,3" />
+      </Style>
+      <!-- Sous-menu d'une page (pastilles) -->
+      <Style x:Key="Onglet" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Texte2}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="b" CornerRadius="16" Padding="14,6" Background="{StaticResource Panneau}" BorderBrush="{StaticResource Panneau2}" BorderThickness="1">
+                <ContentPresenter />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Violet}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="{StaticResource Panneau2}" />
+                  <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Orange}" />
+                  <Setter Property="Foreground" Value="{StaticResource Texte}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <!-- Ligne de liste sélectionnable (niveaux…) -->
+      <Style x:Key="Ligne" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="0,0,0,3" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="b" CornerRadius="8" Padding="10,6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                <ContentPresenter HorizontalAlignment="Stretch" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="{StaticResource Panneau2}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="b" Property="Background" Value="#33FF8A1F" />
+                  <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Orange}" />
                 </Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>

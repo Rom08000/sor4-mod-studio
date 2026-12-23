@@ -1,24 +1,71 @@
-# Manuel d'utilisation — SOR4 Mod Studio 0.1
+# Manuel d'utilisation — SOR4 Mod Studio 0.1.38
 
 *Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
 
 > 🎮 **Campagne solo uniquement.** Les mods servent à jouer chez soi, seul ou à plusieurs sur le même PC. **Ne jouez pas en ligne avec un mod actif.**
 
----
+## 0. La fenêtre en un coup d'œil 🧭
+Le menu de gauche est rangé en quatre groupes :
+- **DÉMARRER** : 🏠 Accueil (état du jeu, ▶ JOUER), 🚀 Configuration initiale (à faire une fois), 🧙 Assistant (créer en quelques questions) ;
+- **JOUER** : 🧩 Mods, 👥 Joueurs (et bots), 🎨 Personnages ;
+- **CRÉER** : 🛠️ Niveaux, 📖 Histoires, 🏟️ Survie ;
+- **RÉGLER** : 🎛️ Réglages, ❓ Aide (ce manuel).
+
+Les pages longues sont découpées en **onglets** (en haut de la page) : on ne voit qu'une partie à la fois.
 
 ## 1. Installation
 1. Téléchargez `SOR4ModStudio.exe`.
 2. Double-cliquez dessus. Rien d'autre à installer : tout est dans le fichier.
 3. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. Le logiciel n'est pas encore signé.
 
-SOR4 Mod Studio range ses fichiers (sauvegardes, mods, journal) dans `%LOCALAPPDATA%\SOR4ModStudio`. L'onglet **Aide** a un bouton pour ouvrir ce dossier.
+SOR4 Mod Studio range ses fichiers (sauvegardes, mods, journal) dans `%LOCALAPPDATA%\SOR4ModStudio`. Le menu **❓ Aide** a un bouton pour ouvrir ce dossier.
 
 ### Mises à jour ⬆️
 À chaque démarrage, l'appli regarde sur GitHub s'il existe une version plus récente. Si oui, un bouton **⬆️ Mettre à jour** apparaît en bas à droite. Un clic télécharge la nouvelle version, vérifie qu'elle est identique à celle publiée (taille et empreinte), remplace l'ancienne et redémarre l'appli. Vos mods et réglages sont conservés ; si la nouvelle version traite les réglages autrement, ils sont réécrits automatiquement (gardez le jeu fermé). Sans connexion Internet, rien ne s'affiche et l'appli fonctionne normalement.
 
 Pour vérifier sans fermer l'appli, cliquez sur **🔄 Vérifier les mises à jour**, sous le numéro de version, en haut à gauche. Si une nouvelle version existe, l'appli propose aussitôt de l'installer ; sinon, la barre du bas indique « Vous avez la dernière version » (ou qu'il n'y a pas de connexion).
 
-## 2. Premier lancement : l'Accueil 🏠
+## 2. Configuration initiale 🚀
+Page **🚀 Configuration initiale** : les réglages à faire une seule fois, dans l'ordre. Chaque étape affiche son état (✅ fait, ➖ facultatif) et un petit tutoriel.
+
+![La configuration initiale](images/capture-configuration.png)
+
+1. **🎮 Le jeu** : le dossier de Streets of Rage 4. S'il n'est pas trouvé tout seul, le bouton vous mène à l'Accueil pour le choisir.
+2. **🤖 Bots joueurs** (facultatif) : si le mod Rage Bots manque, la marche à suivre pour l'installer depuis 🧩 Mods.
+3. **🧠 IA qui imagine les niveaux** (facultatif, gratuite) : choisissez **Groq** (conseillé, très rapide) ou **Gemini** (Google). Le tutoriel explique comment créer la clé gratuite :
+   - Groq : **🌐 Créer ma clé Groq** ouvre console.groq.com ➜ connectez-vous (Google, GitHub ou e-mail, sans carte bancaire) ➜ **API Keys** ➜ **Create API Key** ➜ copiez la clé (elle commence par `gsk_`) ;
+   - Gemini : **🌐 Créer ma clé Gemini** ouvre aistudio.google.com ➜ connectez-vous avec un compte Google ➜ **Get API key** ➜ **Create API key** ➜ copiez la clé (elle commence par `AIza`).
+
+   Collez la clé, puis **💾 Enregistrer et tester** : le logiciel fait un tout petit essai et affiche ✅ ou le message d'erreur. Un abonnement Claude Pro ou ChatGPT Plus ne donne pas de clé : prenez Groq ou Gemini.
+4. **🖼️ IA qui dessine les cartes** (facultatif, locale et gratuite, pour un PC avec une carte graphique NVIDIA de 8 Go ou plus) :
+   1. **🌐 Télécharger Unsloth pour Windows**, installez-le et lancez-le (la première installation prend plusieurs minutes) ; **📘 Guide d'installation** ouvre la notice officielle ;
+   2. laissez l'adresse `http://localhost:8888` si Unsloth est sur ce PC, sinon mettez l'adresse du PC qui l'héberge ; collez la clé d'accès d'Unsloth Studio si vous en avez créé une ;
+   3. **🔌 Tester la connexion** ;
+   4. **📥 Charger le modèle d'images conseillé** : FLUX.2 klein 4B en Q4_K_M, mode mémoire « balanced » (environ 8 Go à télécharger la première fois, environ 10 Go de mémoire vidéo). Une barre montre le téléchargement, puis le chargement ;
+   5. **✅ Utiliser l'IA locale pour les images**.
+
+   **⭐ Modèles conseillés** : images, FLUX.2 klein 4B Q4_K_M ; texte, Groq ou Gemini (meilleurs et plus rapides qu'un modèle local). Si vous tenez au local, un petit modèle de 4 milliards de paramètres en Q4 (environ 3 Go) tient à côté de FLUX.
+5. **📁 Dossier des niveaux** : où sont rangés vos niveaux (📂 Ouvrir, ou 🎛️ Changer dans Réglages).
+
+**🧙 Lancer l'assistant** termine la configuration.
+
+## 3. L'assistant de création 🧙
+Page **🧙 Assistant** : répondez à quelques questions, la page de création s'ouvre ensuite **déjà remplie**. Rien n'est créé ni écrit dans le jeu avant votre clic sur « Créer » ou « Enregistrer » dans cette page.
+
+![L'assistant de création](images/capture-assistant.png)
+
+1. **Que voulez-vous créer ?** 🛠️ Un niveau, 📖 Une histoire ou 🏟️ Une survie.
+2. Les questions :
+   - **niveau** : nom, nombre d'étapes (2 à 10), décor (une liste de lieux prêts à l'emploi, ou votre propre description), et si l'IA dessine la carte ;
+   - **histoire** : nom, nombre de niveaux (2 à 12), difficulté, longueur des niveaux, ennemis rétro, IA qui imagine les niveaux, IA qui dessine les cartes ;
+   - **survie** : le style (🙂 Détente, 🏃 Marathon, 👑 Boss, 💀 Brutale, ou comme l'origine) et un nom.
+
+   Sous chaque case IA, l'assistant dit si l'IA est prête ou comment la régler.
+3. **➡️ Continuer** : la page 🛠️ Niveaux, 📖 Histoires (onglet ✨ Créer automatiquement) ou 🏟️ Survie s'ouvre avec vos réponses. Vérifiez, ajustez, puis créez.
+
+## 4. L'Accueil 🏠
+![L'Accueil](images/capture-accueil.png)
+
 - Le logiciel cherche **Streets of Rage 4** dans Steam, y compris sur vos autres disques.
 - S'il ne le trouve pas, cliquez sur **📁 Choisir le dossier du jeu**, puis sélectionnez le dossier `Streets of Rage 4` (celui qui contient `data` et `x64`).
 - L'Accueil affiche :
@@ -30,11 +77,11 @@ Pour vérifier sans fermer l'appli, cliquez sur **🔄 Vérifier les mises à jo
   - les mods actifs, et si le mod **Rage Bots** est présent.
 - **💡 Copie du jeu d'origine trouvée** : si un autre outil a laissé une copie du jeu d'origine (par exemple `bigfile_rep8_18163_backup`), cliquez sur **🛡️ Utiliser comme « jeu d'origine »**. SOR4 Mod Studio en garde une copie comme référence, sans jamais modifier ce fichier. Vos réglages partiront alors du vrai jeu d'origine.
 
-## 3. Jouer ▶
+## 5. Jouer ▶
 - Cliquez sur le gros bouton **▶ JOUER**. Le jeu se lance par Steam ; si Steam ne répond pas, `SOR4.exe` est lancé directement.
 - **Important :** fermez le jeu avant de changer des mods ou des réglages. SOR4 Mod Studio refuse de modifier les fichiers pendant que le jeu tourne.
 
-## 4. Revenir au jeu d'origine ↩️
+## 6. Revenir au jeu d'origine ↩️
 - Sur l'Accueil, cliquez sur **↩️ Revenir au jeu d'origine**, puis confirmez.
 - Tout ce que SOR4 Mod Studio a modifié est remis en place, et chaque fichier est vérifié.
 - Les fichiers ajoutés par un mod sont supprimés.
@@ -43,9 +90,10 @@ Pour vérifier sans fermer l'appli, cliquez sur **🔄 Vérifier les mises à jo
 
 Avant de modifier un fichier du jeu pour la première fois, SOR4 Mod Studio en fait **toujours** une copie de sauvegarde.
 
-## 5. Les mods 🧩
+## 7. Les mods 🧩
+### 7.1 Le catalogue GameBanana 🍌
+![Le catalogue GameBanana](images/capture-catalogue.png)
 
-### 5.1 Le catalogue GameBanana 🍌
 1. Ouvrez **Mods**, puis l'onglet **🍌 Catalogue GameBanana**.
 2. Choisissez un tri : **les plus téléchargés**, **les plus récents** ou **les plus aimés**.
 3. Pour chercher, tapez un mot dans la case 🔎 (souvent en anglais : *axel*, *skin*, *music*…), puis appuyez sur **Entrée** ou cliquez sur **Rechercher**.
@@ -58,14 +106,16 @@ Avant de modifier un fichier du jeu pour la première fois, SOR4 Mod Studio en f
 
 Formats acceptés : **.zip**, **.7z** et **.rar**. Les archives protégées par mot de passe ne sont pas acceptées.
 
-### 5.2 Nexus Mods et archives déjà téléchargées 📦
+### 7.2 Nexus Mods et archives déjà téléchargées 📦
 1. Dans **Mods → 📚 Ma bibliothèque**, cliquez sur **🌐 Ouvrir Nexus Mods** pour parcourir le site.
 2. Téléchargez l'archive du mod (bouton « Manual download »).
 3. Importez-la de l'une de ces façons :
    - **glissez-déposez** le fichier dans la fenêtre de SOR4 Mod Studio, n'importe où ;
    - ou cliquez sur **📦 Importer une archive…** et choisissez le fichier.
 
-### 5.3 Ma bibliothèque 📚
+### 7.3 Ma bibliothèque 📚
+![Ma bibliothèque de mods](images/capture-bibliotheque.png)
+
 Chaque mod affiche son nom, ce qu'il contient (bigfile, textures, fichiers à côté de `SOR4.exe`…) et sa source.
 - **▶️ Activer** : installe le mod dans le jeu, après une sauvegarde automatique.
 - **⏸️ Désactiver** : retire le mod du jeu et remet les fichiers d'avant.
@@ -78,7 +128,7 @@ Règles à connaître :
 - ⚠️ Si un mod a été importé pour une autre version du jeu, un avertissement s'affiche. Le mod peut alors mal fonctionner après une mise à jour du jeu.
 - Si le bigfile d'un mod semble incompatible avec votre jeu, le logiciel vous prévient avant de l'activer.
 
-### 5.4 Les mods de textures (images PNG) 🖼️
+### 7.4 Les mods de textures (images PNG) 🖼️
 Beaucoup de mods GameBanana sont simplement des **dossiers d'images PNG** qui remplacent des sprites, des portraits, des icônes ou le HUD (par exemple « Axel SoR1 HD », « Nora », « Roo SOR3 »). SOR4 Mod Studio les installe directement.
 
 1. Installez le mod depuis le catalogue, ou importez son archive (bouton ou glisser-déposer).
@@ -103,133 +153,12 @@ Bon à savoir :
 - Le gros fichier `data\textures` n'est jamais réécrit : les nouvelles images sont ajoutées à la fin. Désactiver le mod, ou **↩️ Revenir au jeu d'origine**, remet le fichier à sa taille d'origine et vérifie son empreinte.
 - Les images peuvent avoir une taille différente de l'original : elles sont utilisées telles quelles.
 
-## 6. Les réglages maison 🎛️
-Ouvrez **Réglages**.
+## 8. Les joueurs 👥
+Ouvrez **👥 Joueurs** pour préparer une partie de 1 à 4 joueurs.
 
-### 6.1 Ramasser les armes 🗡️
-- Une case par personnage jouable (21 personnages). Les cases sont pré-remplies selon le jeu : dans le jeu d'origine, **Roo** et **Shiva (SOR3)** ne peuvent pas ramasser d'armes.
-- Pour **Roo**, cocher la case ajoute aussi ses coups avec arme (frapper et lancer), qui manquent dans le jeu d'origine alors que ses animations existent.
-- **Shiva (SOR3)** peut ramasser une arme mais **pas s'en servir** : le jeu n'a aucune animation d'arme pour elle.
-- Après une mise à jour de SOR4 Mod Studio, vos réglages sont réécrits automatiquement au démarrage si la nouvelle version les traite différemment (gardez le jeu fermé).
-- **✅ Armes pour tous** coche toutes les cases ; **↩️ Comme à l'origine** remet les valeurs du jeu.
-- **🔵 Dr Zan garde les vraies armes** : normalement, Dr Zan transforme les armes ramassées en boule d'énergie. Cochez cette case pour qu'il utilise les vraies armes.
-- **🧪 Essai : Shiva (SOR4) garde l'arme en main** : d'origine, Shiva lance l'arme dès qu'il la ramasse. Avec cette case, il la garde et frappe avec son geste habituel. Le jeu n'a aucune image de Shiva tenant une arme : elle peut flotter près de lui. Depuis la 0.1.13, la case lui fait ramasser l'arme avec le geste ordinaire (comme Axel) et la garder en main ; chaque appui sur la frappe donne une poussée de paume, arme à l'horizontale pendant tout le coup, comme le couteau d'Axel et la lance avec son geste d'origine ; les coups spéciaux la lui font lâcher, comme aux autres personnages ; il peut toujours lancer l'arme avec la touche. Option expérimentale : si le jeu se comporte mal, décochez-la et cliquez sur « Appliquer ».
+![Les joueurs et les bots](images/capture-joueurs.png)
 
-### 6.2 Vie ❤️
-- Le curseur va de **50 %** à **300 %**. À 150 %, par exemple, chaque personnage jouable a 150 de vie au lieu de 100.
-- Les ennemis ne sont pas modifiés par ce curseur.
-
-### 6.2 bis Ennemis 👊
-- **Dégâts des ennemis** (25 % à 200 %) : force de leurs coups, boss compris. Les couteaux lancés et les tirs gardent leurs dégâts d'origine.
-- **Vie des ennemis** (25 % à 300 %).
-
-### 6.2 ter Nourriture et armes 🍗🔨
-- **Soin de la nourriture** (100 % à 300 %) : à 200 %, la pomme rend 60 au lieu de 30, le poulet 200 au lieu de 100.
-- **Solidité des armes** (100 % à 500 %) : nombre de coups avant que l'arme casse. Les objets à usage unique (shurikens…) ne changent pas.
-
-### 6.2 quater Profils en un clic 🎚️
-**Détente**, **Famille**, **Difficile** ou **Jeu d'origine** remplissent tous les curseurs d'un coup. Rien n'est écrit dans le jeu avant **💾 Appliquer**.
-
-### 6.3 Appliquer 💾
-Cliquez sur **💾 Appliquer**. Le logiciel :
-1. part du jeu d'origine, ou du mod « bigfile » actif ;
-2. applique vos réglages ;
-3. écrit le fichier, puis le relit pour vérifier.
-
-Les réglages **ne se cumulent pas** : appliquer deux fois « 150 % » donne toujours 150, jamais 225.
-
-### 6.4 Reprise en Survie 🔁
-- Cochez **Activer la reprise en Survie**, puis choisissez le **nombre de reprises par partie** et le **minimum d'étoiles** (jusqu'à 25). C'est pris en compte tout de suite, sans « Appliquer ».
-- Laissez SOR4 Mod Studio ouvert pendant que vous jouez : il agit dans la partie en cours, sans modifier aucun fichier du jeu.
-- Au début d'une partie de Survie, chaque joueur reçoit les reprises et les étoiles choisies. À chaque mort, le personnage revient sur place et ses étoiles remontent au minimum choisi.
-- Le jeu n'affiche pas ce compteur : les reprises s'affichent dans la barre en bas de l'appli.
-- Le mode Histoire n'est pas touché.
-
-### 6.5 Vos parties 🗂️
-- **Copier ma sauvegarde** garde une copie datée de votre progression (`Save.bin`), avec un nom de votre choix.
-- **Revenir à cette copie** remet la progression de cette copie. Votre sauvegarde actuelle est d'abord copiée elle aussi : rien n'est perdu.
-- Le jeu doit être fermé.
-
-## 6 bis. Les personnages 🎨
-Ouvrez **Personnages** pour donner une nouvelle apparence à un personnage. Les coups et les animations restent les siens : seules les images changent, et elles remplacent **une** de ses tenues. Dans le jeu, choisissez cette tenue à la sélection du personnage.
-
-1. Choisissez le **personnage** et la **tenue à modifier** (de préférence une tenue que vous n'utilisez pas).
-2. **Nouvelles couleurs**, partie par partie :
-   - choisissez la partie avec un **raccourci** : chaque personnage a ses propres pièces (par exemple Blaze : Cheveux, Peau, Brassière, Veste, Jupe, Ceinture, Bottes, Bijoux ; Roo : Pelage, Short, Gants, Bandages, Collier). La pastille montre leur couleur actuelle. Seule la pièce choisie change, même si une autre pièce a la même couleur (jupe et bottes rouges de Blaze) ;
-   - ou **cliquez directement sur une partie du personnage** dans l'image « Avant » (gants, ceinture, bandeau, détail…). La partie choisie reste en couleur, le reste pâlit : c'est exactement ce qui va changer ;
-   - choisissez sa **nouvelle couleur** dans la palette : grand carré (intensité et clarté), barre des teintes, code Hex (ex. `#9656D6`), **couleurs assorties** ou **🎲 Couleur au hasard**. L'aperçu « Après » se met à jour ;
-   - **cliquez sur une autre partie** : la précédente est gardée. Les parties modifiées sont listées (couleur d'origine → nouvelle couleur) : un clic sur l'une la reprend, **✖** l'annule ;
-   - les **ombres et les reflets sont gardés** : la couleur moyenne de la partie devient la couleur choisie, les zones d'ombre restent plus foncées et les reflets plus clairs, dans les mêmes proportions ;
-   - l'**étendue** règle les nuances voisines prises avec la partie (à gauche, seulement ses couleurs exactes ; à droite, plus large si quelques pixels restent d'origine dans d'autres poses) ;
-   - les parties qui ont la même couleur changent ensemble (par exemple deux bandeaux identiques), car le jeu réutilise ses couleurs sur toutes les images du personnage. Les parties noires, grises ou blanches se recolorent aussi ;
-   - vous pouvez aussi partir d'une **pastille** (couleur de la tenue). Cliquez enfin sur **🎨 Créer et installer cette tenue**.
-3. **Ou vos propres images** : **📤 Exporter les images à retoucher** ouvre un dossier de PNG. Retouchez-les en gardant **leur nom et leur taille**, puis **📥 Installer mes images retouchées…**. Si une image ne convient pas, rien n'est installé et l'appli indique laquelle.
-4. Pour retirer la tenue : page **Mods**, désactivez « Tenue perso… ».
-
-Pour les personnages de SOR1, SOR2 et SOR3, les tenues 2 à 4 ne sont qu'une palette de couleurs : l'aperçu part des couleurs d'origine et le résultat en jeu peut différer un peu.
-
-## 6 ter. Les histoires 📖
-Le menu du jeu ne peut pas recevoir de nouvelle entrée : c'est le contenu du **mode Histoire** qui change. Vous gardez l'histoire d'origine et vous choisissez, avant de jouer, laquelle le jeu utilisera.
-
-1. Ouvrez **Histoires**, puis :
-   - **➕ Seconde histoire (origine + chapitres en plus)** : l'histoire d'origine est reprise, avec un 13e chapitre à remplir. Vous pouvez aussi changer les niveaux des 12 chapitres ;
-   - ou **➕ Histoire entièrement nouvelle** : un seul chapitre pour commencer.
-2. Pour chaque chapitre, choisissez ses niveaux dans l'ordre où ils seront joués : niveaux de l'histoire (« 2-1 Le commissariat »), niveaux bonus rétro, Boss Rush et arènes de Survie (🧪 essai). **➕ Ajouter un niveau**, **↑** pour monter un niveau, **🗑️** pour le retirer, **↩️ Comme à l'origine** pour retrouver le chapitre du jeu.
-   - **Chaque chapitre doit se terminer par un niveau marqué 🏁** : une fin de chapitre du jeu (1-3, 2-3, 3-2…), le Boss Rush ou une carte neuve. Le jeu ne sait clore un chapitre que sur ce genre de niveau ; sans cela il plante à la sortie. Le logiciel refuse d'enregistrer une histoire qui ne respecte pas cette règle. Une carte neuve termine toujours son chapitre : placez-la en dernier.
-   - **Jouez sur un emplacement de sauvegarde vide** pour commencer au chapitre 1 : un emplacement déjà avancé reprend à son chapitre (« Niveau 12 » lance le 12e chapitre).
-   - Le jeu compte toujours 12 chapitres. Une histoire plus courte est répétée jusqu'au 12e : avec 2 chapitres, le chapitre 3 rejoue le 1er, le 4e le 2e, etc. La fin du jeu (générique) ne vient qu'après le chapitre 12.
-3. Donnez un nom, puis **💾 Enregistrer et utiliser**.
-4. Dans le jeu : **Histoire**, puis choisissez le chapitre. Le chapitre 1 joue les niveaux que vous avez mis dans le chapitre 1, et ainsi de suite.
-
-Pour changer d'histoire avant de jouer : Accueil, liste **📖 Histoire jouée**, puis **JOUER**. « 📕 Histoire d'origine » remet l'histoire du jeu.
-
-Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les cartes neuves se créent dans 🛠️ Niveaux (voir plus bas).
-
-## 6 quater. Créer un niveau 🛠️
-Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des niveaux du jeu (ni décor, ni ennemis). Ouvrez **Niveaux**, puis **➕ Créer un niveau**. Un niveau de 5 étapes (de calme à intense) est proposé tout de suite : il se joue tel quel ou se retouche.
-
-1. **Nom** du niveau.
-2. **🖼️ La carte** : une seule grande image qui défile de gauche à droite.
-   - **🎨 Carte dessinée par le logiciel** : une ville au coucher du soleil, qui s'allonge toute seule quand on ajoute des étapes.
-   - **📁 Mon image** : un PNG ou un JPG en largeur (un long décor). Le logiciel la met à 1 400 pixels de haut ; une image trop courte est répétée.
-   - **✨ Image créée par l'IA** : décrivez le lieu en quelques mots (en anglais de préférence, sans personnage), puis **✨ Créer l'image**. Le style des décors de SOR4 et le sol en bas sont ajoutés tout seuls ; plusieurs images sont mises bout à bout. Il faut avoir réglé une IA d'images (voir « L'intelligence artificielle » plus bas). Ajustez ensuite la bande verte du sol si besoin.
-   - « Assembler des décors du jeu » viendra dans une prochaine version.
-   - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol. Dans le jeu, la sortie est marquée par le **portail du mode Survie** 🌀, juste après la zone de combat de la dernière étape : il suffit de marcher dessus pour finir le niveau.
-3. **⚔️ Étapes et ennemis** : à chaque étape, la caméra s'arrête et les ennemis arrivent ; quand tous sont battus, « GO » s'affiche et on avance.
-   - **Une ligne par type d'ennemi** : le nombre (− / +) et l'ennemi (SOR4, 👑 boss, rétro). **➕ Ajouter un type d'ennemi** pour en mélanger plusieurs. Les types sont mélangés à l'arrivée.
-   - **Arrivée** : 👥 **Par groupes** de N (le groupe suivant arrive quand il ne reste qu'un ennemi, après une pause), ⏱️ **Un par un** toutes les N secondes, ou 💥 **Tous d'un coup**.
-   - **Côté** : des deux côtés, par la gauche ou par la droite.
-   - **Objets** : de 0 à 8 objets cassables par étape (tonneau, caisse, poubelle, vase, tonneau explosif…), qui contiennent au choix : 🎲 vie et argent, 🎁 de tout (vie, armes, étoile), 🔪 armes variées, 🍎 pommes, 🍗 poulets, 🍗✨ poulets dorés, ⭐ étoiles, 💰 argent, 🎯 un objet précis (une trentaine d'armes et de bonus du jeu : katana, épée de feu, grenade, sabre laser…) ou rien. L'aperçu les montre à leur place.
-   - **🙂 Calme / 😠 Normal / 🔥 Intense** remplissent l'étape d'un coup (nombre, rythme, côté, objets), à retoucher ensuite.
-   - Pour un boss de fin : sur la dernière étape, choisissez un 👑 boss (nombre 1), et ajoutez d'autres lignes pour son escorte.
-   - **🔗 Étapes de relais** : si la carte est longue, le logiciel ajoute tout seul des étapes entre les vôtres (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'environ un écran sans combattre. Un message violet l'annonce au-dessus des étapes.
-   - **Butin** : « vie et argent » et « de tout » sont tirés au sort comme dans le jeu (surtout pommes et argent, poulets plus rares), jamais deux fois le même objet de suite.
-   - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
-4. **💾 Enregistrer** ou **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), l'image de la carte est ajoutée aux textures du jeu, puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.
-
-Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés dans le dossier des niveaux.
-
-### 📁 Le dossier des niveaux
-Chaque niveau créé a son **sous-dossier**, au nom du niveau, dans le dossier des niveaux (par défaut `Documents\SOR4 Mod Studio\Niveaux`) :
-- `fond.png` : l'image de la carte (1 400 px de haut) ;
-- `niveau.json` : ses étapes, ennemis et objets.
-
-Dans la page Niveaux, carte **📁 Dossier des niveaux** :
-- **📂 Ouvrir le dossier** l'ouvre dans l'Explorateur.
-- **➕ Nouveau sous-dossier** : tapez un nom (ce sera le nom du niveau), le sous-dossier est créé et ouvert. Déposez-y une ou plusieurs images de décor (PNG ou JPEG) : elles seront remises à 1 400 px de haut et mises bout à bout, dans l'ordre de leur nom (`1.png`, `2.png`…).
-- **🔄 Actualiser** relit le dossier : un sous-dossier qui ne contient que des images devient un **nouveau niveau** (5 étapes de base, à régler avec ✏️ Modifier) ; un sous-dossier copié devient un niveau à part ; un sous-dossier encore vide est signalé « ⏳ ». La page se relit aussi toute seule à chaque ouverture.
-- Un niveau supprimé n'est pas effacé : son sous-dossier part dans `_corbeille` (les dossiers qui commencent par « _ » sont ignorés).
-
-Les nouveaux niveaux, y compris ceux d'une histoire générée 🪄, vont dans ce dossier. **Réglages ➜ 📁 Dossier des niveaux ➜ Changer…** en choisit un autre : vos niveaux y sont copiés (l'ancien dossier reste intact), et les sous-dossiers déjà présents deviennent des niveaux. Les niveaux créés avant la version 0.1.36 sont rangés automatiquement dans le dossier à la première ouverture de la page Niveaux.
-
-Les niveaux créés avec la version 0.1.22 (copies de cartes du jeu) restent jouables et peuvent être supprimés, mais plus modifiés.
-
-À l'essai (🧪) : les cartes neuves n'ont pas encore été jouées en jeu. Les fichiers produits ont été vérifiés (étapes, ennemis, image découpée et relue), pas encore leur rendu ni le comportement de la caméra.
-
-## 7. Les joueurs 👥
-Ouvrez **Joueurs** pour préparer une partie de 1 à 4 joueurs.
-
-### 7.1 Les cartes joueurs
+### 8.1 Les cartes joueurs
 Chaque joueur a sa carte et sa couleur : **J1 bleu**, **J2 rouge**, **J3 vert**, **J4 jaune**. Sur chaque carte :
 - cochez **Joueur N** pour l'activer (le joueur 1 est toujours actif) ;
 - choisissez **🧑 Humain** ou **🤖 Bot** (les bots demandent le mod Rage Bots) ;
@@ -239,22 +168,22 @@ Chaque joueur a sa carte et sa couleur : **J1 bleu**, **J2 rouge**, **J3 vert**,
 
 > **À savoir :** dans Streets of Rage 4, la vie et les armes sont des réglages **du personnage**, pas du joueur. Si deux joueurs prennent **le même personnage** avec des réglages différents, un message ⚠️ l'indique, et **les réglages du joueur au plus petit numéro s'appliquent** pour ce personnage. Exemple : J1 et J3 prennent Axel, J1 à 150 % et J3 à 300 % : Axel aura 150 % pour les deux. (Le clonage de personnage, prévu plus tard, permettra des réglages différents.)
 
-### 7.2 Appliquer et jouer
+### 8.2 Appliquer et jouer
 - **▶ Appliquer et jouer** : écrit les réglages des joueurs (et ceux des bots), puis lance le jeu.
 - **💾 Appliquer seulement** : écrit les réglages sans lancer le jeu.
 
 Les réglages des joueurs s'ajoutent à ceux de la page Réglages. Pour les personnages choisis par un joueur, ce sont les réglages du joueur qui comptent.
 
-## 8. Les bots 🤖 (mod « Rage Bots »)
+## 9. Les bots 🤖 (mod « Rage Bots »)
 Les bots ne font pas partie du jeu : ils viennent du mod tiers **Rage Bots**.
 
-### 8.1 Installer Rage Bots
+### 9.1 Installer Rage Bots
 1. **Mods → 🍌 Catalogue GameBanana**, recherchez **Rage Bots**, puis **⬇️ Installer** et **Activer**.
 2. Si vous aviez déjà Rage Bots, rien à faire : SOR4 Mod Studio le détecte (fichier `x64\SoR4Bots.ini`). Sa configuration actuelle est conservée.
 
 Sans Rage Bots, la partie « Bots » de la page Joueurs est grisée et explique comment l'installer.
 
-### 8.2 Régler les bots
+### 9.2 Régler les bots
 Sur les cartes J2, J3 et J4, choisissez **🤖 Bot**, puis :
 - le **personnage** ;
 - la **tenue** (« Par défaut » ou une couleur numérotée) ;
@@ -272,47 +201,204 @@ Dans le cadre **🤖 Bots**, en bas de la page :
 - En jeu, appuyez sur **F7** pour faire venir les bots (voir le mode d'emploi de Rage Bots).
 - SOR4 Mod Studio modifie seulement le fichier de réglages `SoR4Bots.ini`, après en avoir fait une sauvegarde. Il ne touche jamais aux fichiers `.dll` de Rage Bots.
 
-## 6 quinquies. Générer une histoire automatiquement 🪄
-Page **Histoires**, carte **🪄 Générer automatiquement une nouvelle histoire** :
+## 10. Les personnages 🎨
+![Les personnages](images/capture-personnages.png)
 
+Ouvrez **🎨 Personnages** pour donner une nouvelle apparence à un personnage. Les coups et les animations restent les siens : seules les images changent, et elles remplacent **une** de ses tenues. Dans le jeu, choisissez cette tenue à la sélection du personnage.
+
+1. Choisissez le **personnage** et la **tenue à modifier** (de préférence une tenue que vous n'utilisez pas).
+2. **Nouvelles couleurs**, partie par partie :
+   - choisissez la partie avec un **raccourci** : chaque personnage a ses propres pièces (par exemple Blaze : Cheveux, Peau, Brassière, Veste, Jupe, Ceinture, Bottes, Bijoux ; Roo : Pelage, Short, Gants, Bandages, Collier). La pastille montre leur couleur actuelle. Seule la pièce choisie change, même si une autre pièce a la même couleur (jupe et bottes rouges de Blaze) ;
+   - ou **cliquez directement sur une partie du personnage** dans l'image « Avant » (gants, ceinture, bandeau, détail…). La partie choisie reste en couleur, le reste pâlit : c'est exactement ce qui va changer ;
+   - choisissez sa **nouvelle couleur** dans la palette : grand carré (intensité et clarté), barre des teintes, code Hex (ex. `#9656D6`), **couleurs assorties** ou **🎲 Couleur au hasard**. L'aperçu « Après » se met à jour ;
+   - **cliquez sur une autre partie** : la précédente est gardée. Les parties modifiées sont listées (couleur d'origine → nouvelle couleur) : un clic sur l'une la reprend, **✖** l'annule ;
+   - les **ombres et les reflets sont gardés** : la couleur moyenne de la partie devient la couleur choisie, les zones d'ombre restent plus foncées et les reflets plus clairs, dans les mêmes proportions ;
+   - l'**étendue** règle les nuances voisines prises avec la partie (à gauche, seulement ses couleurs exactes ; à droite, plus large si quelques pixels restent d'origine dans d'autres poses) ;
+   - les parties qui ont la même couleur changent ensemble (par exemple deux bandeaux identiques), car le jeu réutilise ses couleurs sur toutes les images du personnage. Les parties noires, grises ou blanches se recolorent aussi ;
+   - vous pouvez aussi partir d'une **pastille** (couleur de la tenue). Cliquez enfin sur **🎨 Créer et installer cette tenue**.
+3. **Ou vos propres images** : **📤 Exporter les images à retoucher** ouvre un dossier de PNG. Retouchez-les en gardant **leur nom et leur taille**, puis **📥 Installer mes images retouchées…**. Si une image ne convient pas, rien n'est installé et l'appli indique laquelle.
+4. Pour retirer la tenue : page **Mods**, désactivez « Tenue perso… ».
+
+Pour les personnages de SOR1, SOR2 et SOR3, les tenues 2 à 4 ne sont qu'une palette de couleurs : l'aperçu part des couleurs d'origine et le résultat en jeu peut différer un peu.
+
+## 11. Créer un niveau 🛠️
+Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des niveaux du jeu (ni décor, ni ennemis). Ouvrez **🛠️ Niveaux** : la liste de vos niveaux est à gauche, le niveau choisi s'affiche à droite. Cliquer sur un autre niveau ne change que la partie droite. **➕ Créer un niveau** en ajoute un (l'🧙 Assistant peut aussi le préparer).
+
+![La page Niveaux : liste à gauche, niveau choisi à droite](images/capture-niveaux.png)
+ Un niveau de 5 étapes (de calme à intense) est proposé tout de suite : il se joue tel quel ou se retouche.
+
+1. **Nom** du niveau.
+2. **🖼️ La carte** : une seule grande image qui défile de gauche à droite.
+   - **🎨 Carte dessinée par le logiciel** : une ville au coucher du soleil, qui s'allonge toute seule quand on ajoute des étapes.
+   - **📁 Mon image** : un PNG ou un JPG en largeur (un long décor). Le logiciel la met à 1 400 pixels de haut ; une image trop courte est répétée.
+   - **✨ Image créée par l'IA** : décrivez le lieu en quelques mots (en anglais de préférence, sans personnage), puis **✨ Créer l'image**. Le style des décors de SOR4 et le sol en bas sont ajoutés tout seuls ; plusieurs images sont mises bout à bout. Il faut avoir réglé une IA d'images (🚀 Configuration initiale, étape 4). Ajustez ensuite la bande verte du sol si besoin. La section repliable **📝 Demande envoyée à l'IA** montre le style ajouté à votre description (voir 12.3).
+   - « Assembler des décors du jeu » viendra dans une prochaine version.
+   - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol. Dans le jeu, la sortie est marquée par le **portail du mode Survie** 🌀, juste après la zone de combat de la dernière étape : il suffit de marcher dessus pour finir le niveau.
+3. **⚔️ Étapes et ennemis** : à chaque étape, la caméra s'arrête et les ennemis arrivent ; quand tous sont battus, « GO » s'affiche et on avance.
+   - **Une ligne par type d'ennemi** : le nombre (− / +) et l'ennemi (SOR4, 👑 boss, rétro). **➕ Ajouter un type d'ennemi** pour en mélanger plusieurs. Les types sont mélangés à l'arrivée.
+   - **Arrivée** : 👥 **Par groupes** de N (le groupe suivant arrive quand il ne reste qu'un ennemi, après une pause), ⏱️ **Un par un** toutes les N secondes, ou 💥 **Tous d'un coup**.
+   - **Côté** : des deux côtés, par la gauche ou par la droite.
+   - **Objets** : de 0 à 8 objets cassables par étape (tonneau, caisse, poubelle, vase, tonneau explosif…), qui contiennent au choix : 🎲 vie et argent, 🎁 de tout (vie, armes, étoile), 🔪 armes variées, 🍎 pommes, 🍗 poulets, 🍗✨ poulets dorés, ⭐ étoiles, 💰 argent, 🎯 un objet précis (une trentaine d'armes et de bonus du jeu : katana, épée de feu, grenade, sabre laser…) ou rien. L'aperçu les montre à leur place.
+   - **🙂 Calme / 😠 Normal / 🔥 Intense** remplissent l'étape d'un coup (nombre, rythme, côté, objets), à retoucher ensuite.
+   - Pour un boss de fin : sur la dernière étape, choisissez un 👑 boss (nombre 1), et ajoutez d'autres lignes pour son escorte.
+   - **🔗 Étapes de relais** : si la carte est longue, le logiciel ajoute tout seul des étapes entre les vôtres (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'environ un écran sans combattre. Un message violet l'annonce au-dessus des étapes.
+   - **Butin** : « vie et argent » et « de tout » sont tirés au sort comme dans le jeu (surtout pommes et argent, poulets plus rares), jamais deux fois le même objet de suite.
+   - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
+4. **💾 Enregistrer** ou **▶ Enregistrer et jouer** : l'histoire « 🛠️ Mes niveaux » est mise en place (chapitre 1 = votre 1er niveau, chapitre 2 = le 2e…), l'image de la carte est ajoutée aux textures du jeu, puis le logiciel propose de lancer le jeu. Dans le jeu : **Histoire**, puis le chapitre indiqué.
+
+Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés dans le dossier des niveaux.
+
+### 11.1 📁 Le dossier des niveaux
+Chaque niveau créé a son **sous-dossier**, au nom du niveau, dans le dossier des niveaux (par défaut `Documents\SOR4 Mod Studio\Niveaux`) :
+- `fond.png` : l'image de la carte (1 400 px de haut) ;
+- `niveau.json` : ses étapes, ennemis et objets.
+
+Dans la page Niveaux, onglet **📁 Dossier des niveaux** :
+- **📂 Ouvrir le dossier** l'ouvre dans l'Explorateur.
+- **➕ Nouveau sous-dossier** : tapez un nom (ce sera le nom du niveau), le sous-dossier est créé et ouvert. Déposez-y une ou plusieurs images de décor (PNG ou JPEG) : elles seront remises à 1 400 px de haut et mises bout à bout, dans l'ordre de leur nom (`1.png`, `2.png`…).
+- **🔄 Actualiser** relit le dossier : un sous-dossier qui ne contient que des images devient un **nouveau niveau** (5 étapes de base, à régler avec ✏️ Modifier) ; un sous-dossier copié devient un niveau à part ; un sous-dossier encore vide est signalé « ⏳ ». La page se relit aussi toute seule à chaque ouverture.
+- Un niveau supprimé n'est pas effacé : son sous-dossier part dans `_corbeille` (les dossiers qui commencent par « _ » sont ignorés).
+
+Les nouveaux niveaux, y compris ceux d'une histoire générée 🪄, vont dans ce dossier. **Réglages ➜ onglet 📁 Dossiers et sauvegardes ➜ Changer…** en choisit un autre : vos niveaux y sont copiés (l'ancien dossier reste intact), et les sous-dossiers déjà présents deviennent des niveaux. Les niveaux créés avant la version 0.1.36 sont rangés automatiquement dans le dossier à la première ouverture de la page Niveaux.
+
+Les niveaux créés avec la version 0.1.22 (copies de cartes du jeu) restent jouables et peuvent être supprimés, mais plus modifiés : choisissez-les dans la liste, puis **▶ Jouer** ou **🗑️ Supprimer**.
+
+À l'essai (🧪) : les cartes neuves n'ont pas encore été jouées en jeu. Les fichiers produits ont été vérifiés (étapes, ennemis, image découpée et relue), pas encore leur rendu ni le comportement de la caméra.
+
+## 12. Les histoires 📖
+Le menu du jeu ne peut pas recevoir de nouvelle entrée : c'est le contenu du **mode Histoire** qui change. Vous gardez l'histoire d'origine et vous choisissez, avant de jouer, laquelle le jeu utilisera.
+
+La page **📖 Histoires** a trois onglets : **🎬 Histoire jouée** (celle que le jeu utilisera), **📚 Mes histoires** (créer et modifier) et **✨ Créer automatiquement**.
+
+![Mes histoires](images/capture-histoires.png)
+
+### 12.1 Composer une histoire à la main
+1. Ouvrez **📚 Mes histoires**, puis :
+   - **➕ Seconde histoire (origine + chapitres en plus)** : l'histoire d'origine est reprise, avec un 13e chapitre à remplir. Vous pouvez aussi changer les niveaux des 12 chapitres ;
+   - ou **➕ Histoire entièrement nouvelle** : un seul chapitre pour commencer.
+2. Pour chaque chapitre, choisissez ses niveaux dans l'ordre où ils seront joués : niveaux de l'histoire (« 2-1 Le commissariat »), niveaux bonus rétro, Boss Rush et arènes de Survie (🧪 essai). **➕ Ajouter un niveau**, **↑** pour monter un niveau, **🗑️** pour le retirer, **↩️ Comme à l'origine** pour retrouver le chapitre du jeu.
+   - **Chaque chapitre doit se terminer par un niveau marqué 🏁** : une fin de chapitre du jeu (1-3, 2-3, 3-2…), le Boss Rush ou une carte neuve. Le jeu ne sait clore un chapitre que sur ce genre de niveau ; sans cela il plante à la sortie. Le logiciel refuse d'enregistrer une histoire qui ne respecte pas cette règle. Une carte neuve termine toujours son chapitre : placez-la en dernier.
+   - **Jouez sur un emplacement de sauvegarde vide** pour commencer au chapitre 1 : un emplacement déjà avancé reprend à son chapitre (« Niveau 12 » lance le 12e chapitre).
+   - Le jeu compte toujours 12 chapitres. Une histoire plus courte est répétée jusqu'au 12e : avec 2 chapitres, le chapitre 3 rejoue le 1er, le 4e le 2e, etc. La fin du jeu (générique) ne vient qu'après le chapitre 12.
+3. Donnez un nom, puis **💾 Enregistrer et utiliser**.
+4. Dans le jeu : **Histoire**, puis choisissez le chapitre. Le chapitre 1 joue les niveaux que vous avez mis dans le chapitre 1, et ainsi de suite.
+
+Pour changer d'histoire avant de jouer : Accueil, liste **📖 Histoire jouée**, puis **JOUER**. « 📕 Histoire d'origine » remet l'histoire du jeu.
+
+### 12.2 Choisir l'histoire jouée
+Accueil ou onglet **🎬 Histoire jouée** : choisissez l'histoire, puis **JOUER**.
+
+Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les cartes neuves se créent dans 🛠️ Niveaux (voir plus bas).
+
+Page **📖 Histoires**, onglet **✨ Créer automatiquement** (l'🧙 Assistant peut le remplir pour vous) :
+
+![Créer une histoire automatiquement](images/capture-histoire-auto.png)
+
+
+### 12.3 Les réglages
 1. Un **nom**, le **nombre de niveaux** (2 à 12 ; un niveau = un chapitre, avec son boss), la **difficulté** (🙂 facile à 💀 mania) et le **volume** (⚡ court : 4 à 6 étapes par niveau, ⚔️ normal : 5 à 7, 🏋️ long : 6 à 8).
 2. Options : **🕹️ ennemis rétro** (SOR1 à 3) dans la 2e moitié ; **🧠 laisser l'IA imaginer les niveaux** ; **✨ faire créer les images des cartes par l'IA**. Sans IA, le logiciel fait tout seul, avec des cartes dessinées.
 3. **🪄 Générer l'histoire**. Les niveaux sont créés de zéro et vont crescendo, comme dans le jeu : Galsia et Donovan d'abord, puis police, Diamond, Raven, Gold, karatékas, Big Ben, Élite ; des variantes plus fortes au fil des niveaux ; des groupes plus gros et des deux côtés ; un mini-boss au milieu des niveaux avancés ; un boss du jeu différent à la fin de chaque niveau ; tonneaux, poubelles et caisses à chaque étape.
 4. Choisissez l'histoire dans **🎬 Histoire jouée**, puis jouez sur un **emplacement de sauvegarde vide**. Chaque niveau reste modifiable dans **Niveaux**.
 
-Avec une IA d'images, comptez environ 5 images par carte ; une IA locale met souvent une minute par image.
+Avec une IA d'images, comptez environ 5 images par carte. Avec FLUX.2 klein dans Unsloth Studio, la première image prend 3 à 4 minutes (préparation du modèle), les suivantes 15 à 30 secondes selon la carte graphique.
 
-## 6 sexies. La Survie personnalisée 🏟️
+### 12.4 📝 Voir et modifier la demande envoyée à l'IA
+Sous les cases IA, la section repliable **📝 Demande envoyée à l'IA** montre exactement ce qui part vers l'IA (locale, Gemini, Groq, OpenAI ou Claude) :
+- **la demande de conception** (ce que l'IA doit imaginer : noms, décors, ennemis, boss) ;
+- **le style des images** (ajouté à chaque décor).
+
+Par défaut elle est **grisée** : le logiciel l'écrit tout seul et la met à jour quand vous changez le nombre de niveaux, la difficulté, etc. **✏️ Écrire ma propre demande** la rend modifiable (elle est enregistrée aussitôt) ; **↩️ Reprendre la demande automatique** annule vos changements. Gardez la fin « Format: {…} » : le logiciel en a besoin pour lire la réponse. Quoi que demande le texte, les ennemis et les boss restent vérifiés contre les listes du jeu.
+
+La page 🛠️ Niveaux a la même section pour le style de l'image créée par l'IA.
+
+## 13. La Survie personnalisée 🏟️
 Le menu du jeu ne peut pas recevoir de nouveau mode : une survie personnalisée **remplace le contenu du mode Survie** du jeu. Le menu, les arènes, les ennemis et les bonus restent ceux du jeu ; c'est le dosage qui change.
 
-1. Page **Survie**, **📚 Mes survies** : partez d'un modèle (🙂 Détente, 🏃 Marathon, 👑 Boss, 💀 Brutale ou ➕ Vide).
+![La Survie personnalisée](images/capture-survie.png)
+
+1. Page **🏟️ Survie**, **📚 Mes survies** (ou 🧙 Assistant ➜ Une survie) : partez d'un modèle (🙂 Détente, 🏃 Marathon, 👑 Boss, 💀 Brutale ou ➕ Vide).
 2. Réglez : force des vagues au 1er niveau, renforcement d'un niveau à l'autre, force maximale, pause entre deux vagues, étoiles posées à chaque niveau, chances d'armes de l'arène, niveaux de boss en plus (🧪 à l'essai), soin donné entre les niveaux.
 3. **▶️ Enregistrer et utiliser**, puis dans le jeu : **Survie**, comme d'habitude.
 
 Pour revenir à la Survie normale : **🎬 Survie jouée** = « 🏟️ Survie d'origine », puis **✅ Utiliser cette survie**. La reprise en Survie (Réglages) marche aussi avec une survie personnalisée.
 
-## 6 septies. L'intelligence artificielle 🤖
-Facultatif. **Réglages**, carte **🤖 Intelligence artificielle** :
+## 14. Les réglages 🎛️
+Ouvrez **🎛️ Réglages**. La page a quatre onglets : **🎮 Jeu** (armes, vie, ennemis, nourriture, profils), **🏟️ Survie** (reprise en Survie), **🤖 Intelligence artificielle** et **📁 Dossiers et sauvegardes** (dossier des niveaux, vos parties).
+
+![Réglages, onglet Jeu](images/capture-reglages.png)
+
+### 14.1 Ramasser les armes 🗡️
+- Une case par personnage jouable (21 personnages). Les cases sont pré-remplies selon le jeu : dans le jeu d'origine, **Roo** et **Shiva (SOR3)** ne peuvent pas ramasser d'armes.
+- Pour **Roo**, cocher la case ajoute aussi ses coups avec arme (frapper et lancer), qui manquent dans le jeu d'origine alors que ses animations existent.
+- **Shiva (SOR3)** peut ramasser une arme mais **pas s'en servir** : le jeu n'a aucune animation d'arme pour elle.
+- Après une mise à jour de SOR4 Mod Studio, vos réglages sont réécrits automatiquement au démarrage si la nouvelle version les traite différemment (gardez le jeu fermé).
+- **✅ Armes pour tous** coche toutes les cases ; **↩️ Comme à l'origine** remet les valeurs du jeu.
+- **🔵 Dr Zan garde les vraies armes** : normalement, Dr Zan transforme les armes ramassées en boule d'énergie. Cochez cette case pour qu'il utilise les vraies armes.
+- **🧪 Essai : Shiva (SOR4) garde l'arme en main** : d'origine, Shiva lance l'arme dès qu'il la ramasse. Avec cette case, il la garde et frappe avec son geste habituel. Le jeu n'a aucune image de Shiva tenant une arme : elle peut flotter près de lui. Depuis la 0.1.13, la case lui fait ramasser l'arme avec le geste ordinaire (comme Axel) et la garder en main ; chaque appui sur la frappe donne une poussée de paume, arme à l'horizontale pendant tout le coup, comme le couteau d'Axel et la lance avec son geste d'origine ; les coups spéciaux la lui font lâcher, comme aux autres personnages ; il peut toujours lancer l'arme avec la touche. Option expérimentale : si le jeu se comporte mal, décochez-la et cliquez sur « Appliquer ».
+
+### 14.2 Vie ❤️
+- Le curseur va de **50 %** à **300 %**. À 150 %, par exemple, chaque personnage jouable a 150 de vie au lieu de 100.
+- Les ennemis ne sont pas modifiés par ce curseur.
+
+### 14.3 Ennemis 👊
+- **Dégâts des ennemis** (25 % à 200 %) : force de leurs coups, boss compris. Les couteaux lancés et les tirs gardent leurs dégâts d'origine.
+- **Vie des ennemis** (25 % à 300 %).
+
+### 14.4 Nourriture et armes 🍗🔨
+- **Soin de la nourriture** (100 % à 300 %) : à 200 %, la pomme rend 60 au lieu de 30, le poulet 200 au lieu de 100.
+- **Solidité des armes** (100 % à 500 %) : nombre de coups avant que l'arme casse. Les objets à usage unique (shurikens…) ne changent pas.
+
+### 14.5 Profils en un clic 🎚️
+**Détente**, **Famille**, **Difficile** ou **Jeu d'origine** remplissent tous les curseurs d'un coup. Rien n'est écrit dans le jeu avant **💾 Appliquer**.
+
+### 14.6 Appliquer 💾
+Cliquez sur **💾 Appliquer**. Le logiciel :
+1. part du jeu d'origine, ou du mod « bigfile » actif ;
+2. applique vos réglages ;
+3. écrit le fichier, puis le relit pour vérifier.
+
+Les réglages **ne se cumulent pas** : appliquer deux fois « 150 % » donne toujours 150, jamais 225.
+
+### 14.7 Reprise en Survie 🔁 (onglet 🏟️ Survie)
+- Cochez **Activer la reprise en Survie**, puis choisissez le **nombre de reprises par partie** et le **minimum d'étoiles** (jusqu'à 25). C'est pris en compte tout de suite, sans « Appliquer ».
+- Laissez SOR4 Mod Studio ouvert pendant que vous jouez : il agit dans la partie en cours, sans modifier aucun fichier du jeu.
+- Au début d'une partie de Survie, chaque joueur reçoit les reprises et les étoiles choisies. À chaque mort, le personnage revient sur place et ses étoiles remontent au minimum choisi.
+- Le jeu n'affiche pas ce compteur : les reprises s'affichent dans la barre en bas de l'appli.
+- Le mode Histoire n'est pas touché.
+
+### 14.8 Vos parties 🗂️ (onglet 📁 Dossiers et sauvegardes)
+- **Copier ma sauvegarde** garde une copie datée de votre progression (`Save.bin`), avec un nom de votre choix.
+- **Revenir à cette copie** remet la progression de cette copie. Votre sauvegarde actuelle est d'abord copiée elle aussi : rien n'est perdu.
+- Le jeu doit être fermé.
+
+### 14.9 L'intelligence artificielle 🤖
+Facultatif. Le plus simple est de passer par **🚀 Configuration initiale** (étapes 3 et 4). Tous les détails sont dans **🎛️ Réglages**, onglet **🤖 Intelligence artificielle** :
+
+![Réglages, onglet Intelligence artificielle](images/capture-reglages-ia.png)
+
 
 - **🖼️ Qui crée l'image des cartes ?** Aucune (carte dessinée), **IA locale** (un serveur compatible OpenAI sur votre PC ou votre réseau, par exemple Unsloth Studio avec FLUX.2 klein chargé) ou **OpenAI** (payant).
 - **🧠 Qui imagine les niveaux ?** Le logiciel seul (gratuit), **🆓 Gemini** ou **🆓 Groq** (gratuits avec une clé gratuite : aistudio.google.com ➜ « Get API key », console.groq.com ➜ « API Keys »), **Claude d'Anthropic** ou **OpenAI** (payants à l'usage ; un abonnement Claude Pro ne donne pas de clé API) ou l'**IA locale** (indiquez alors le nom du modèle de texte). Si Gemini est surchargé, le logiciel réessaie tout seul ; sinon changez de modèle dans la liste.
 - **Adresse de l'IA locale** (par exemple `http://mon-pc:8888`) et **taille d'une image** (multiples de 16).
-- **🔌 Tester et lister les modèles** : dit si l'IA locale répond, si la clé est acceptée, et liste ses modèles d'images et de texte (✅ chargé, ⏸️ non chargé). Choisissez-les directement dans les listes. Le test se refait tout seul à l'ouverture des Réglages ; l'état s'affiche aussi dans la carte 🪄 des Histoires. Avant une création, le logiciel vérifie qu'un modèle d'images est bien chargé et le dit clairement sinon.
+- **🔌 Tester et lister les modèles** : dit si l'IA locale répond, si la clé est acceptée, et liste ses modèles d'images et de texte (✅ chargé, ⏸️ non chargé). Choisissez-les directement dans les listes. Le test se refait tout seul à l'ouverture des Réglages ; l'état s'affiche aussi dans l'onglet ✨ Créer automatiquement des Histoires. Avant une création, le logiciel vérifie qu'un modèle d'images est bien chargé et le dit clairement sinon.
 - **Clés** OpenAI, Anthropic, Gemini, Groq, et de l'IA locale si elle en demande une. Elles sont chiffrées pour votre compte Windows et ne partent que vers le service choisi. Laissez une case vide pour garder la clé enregistrée ; **🗑️ Effacer les clés** les supprime.
 
 L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss sont toujours choisis dans les listes du jeu et vérifiés par le logiciel.
 
-## 9. En cas de problème 🧯
+## 15. En cas de problème 🧯
 - **« Streets of Rage 4 est en cours d'exécution »** : fermez le jeu, puis recommencez.
 - **Le jeu plante ou s'affiche bizarrement après un mod** : désactivez le mod, ou cliquez sur **↩️ Revenir au jeu d'origine**.
 - **Après une mise à jour du jeu par Steam** : revenez au jeu d'origine, puis réactivez vos mods. Les mods faits pour l'ancienne version peuvent ne plus marcher.
 - **Si Steam a réparé le jeu (« Vérifier l'intégrité des fichiers »)**, vos modifications ont été effacées par Steam. Réappliquez vos réglages.
 - **Le catalogue ne s'affiche pas** : vérifiez votre connexion internet. GameBanana est peut-être momentanément indisponible.
-- **« Chargez d'abord un modèle dans votre IA locale »** : ouvrez votre IA locale et chargez un modèle d'images (par exemple FLUX.2 klein), puis réessayez.
+- **« Chargez d'abord un modèle dans votre IA locale »** : 🚀 Configuration initiale, étape 4, **📥 Charger le modèle d'images conseillé** ; ou chargez-le dans Unsloth Studio, puis réessayez.
+- **« L'IA a répondu, mais pas ce qui était demandé »** ou erreur 503 / 429 : le service gratuit est surchargé ou la limite du jour est atteinte. Réessayez plus tard, ou passez à l'autre IA gratuite (Groq ⇄ Gemini).
+- **Unsloth Studio refuse la demande (401 / 403)** : collez la clé d'accès d'Unsloth Studio dans 🚀 Configuration initiale, étape 4.
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 10. Ce que la version 0.1.4 ne fait pas encore
+## 16. Ce que la version 0.1.38 ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
 - Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
 - Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).

@@ -24,6 +24,12 @@ public sealed class SurvivalPage : UserControl, IRefreshable
     {
         _root.Children.Clear();
         _root.Children.Add(Ui.Title("Survie 🏟️"));
+        if (Services.Studio != null && Assistant.TakeSurvival() is { } wish)
+        {
+            var preset = CustomSurvival.Preset(wish.Kind);
+            preset.Name = NewName(wish.Name.Length > 0 ? wish.Name : preset.Name);
+            _edit = preset; _editOriginal = null;
+        }
         var studio = Services.Studio;
         if (studio == null) { _root.Children.Add(Ui.Empty("🔍", "Choisissez d'abord le dossier du jeu dans l'Accueil.")); return; }
 
@@ -83,13 +89,13 @@ public sealed class SurvivalPage : UserControl, IRefreshable
     private UIElement Editor(CustomSurvival sv)
     {
         var studio = Services.Studio!;
-        var name = new TextBox { Text = sv.Name, Width = 300, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
+        var name = new TextBox { Text = sv.Name, Width = 300, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(name, "Nom de la survie");
-        var panel = Ui.Stack(Ui.Sub("✏️ " + (string.IsNullOrEmpty(sv.Name) ? "Nouvelle survie" : sv.Name)), Ui.Text("📝 Nom", 14, FontWeights.SemiBold), name);
+        var panel = Ui.Stack(Ui.Sub("✏️ " + (string.IsNullOrEmpty(sv.Name) ? "Nouvelle survie" : sv.Name)), Ui.Text("📝 Nom", 13, FontWeights.SemiBold), name);
 
         Slider Slide(string label, double min, double max, double value, double step, Func<double, string> text, Action<double> set)
         {
-            var l = Ui.Text("", 16, FontWeights.Bold, Ui.Res("Violet"));
+            var l = Ui.Text("", 14, FontWeights.Bold, Ui.Res("Violet"));
             var s = new Slider { Minimum = min, Maximum = max, Value = value, TickFrequency = step, IsSnapToTickEnabled = true, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
             AutomationProperties.SetName(s, label);
             void Upd() { l.Text = text(s.Value); set(s.Value); }
@@ -105,12 +111,12 @@ public sealed class SurvivalPage : UserControl, IRefreshable
         Slide("Armes de l'arène", 0, 100, sv.WeaponPercent, 5, v => $"🗡️ Chances d'armes de l'arène : {v:0} % (20 % à l'origine)", v => sv.WeaponPercent = (int)v);
         Slide("Niveaux de boss", 0, 60, sv.BossLevelPercent, 5, v => v == 0 ? "👑 Niveaux de boss en plus : non (comme à l'origine)" : $"👑 Niveaux de boss en plus : {v:0} % (à l'essai)", v => sv.BossLevelPercent = (int)v);
 
-        var heal = new ComboBox { Width = 300, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
+        var heal = new ComboBox { Width = 300, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(heal, "Soin entre les niveaux");
         foreach (var (path, label) in SurvivalConfig.HealingItems) heal.Items.Add(new ComboBoxItem { Content = label, Tag = path });
         heal.SelectedItem = heal.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == sv.HealingItem) ?? heal.Items[0];
         heal.SelectionChanged += (_, _) => sv.HealingItem = (heal.SelectedItem as ComboBoxItem)?.Tag as string ?? SurvivalConfig.Apple;
-        panel.Children.Add(Ui.Text("🍎 Soin donné entre les niveaux", 14, FontWeights.SemiBold));
+        panel.Children.Add(Ui.Text("🍎 Soin donné entre les niveaux", 13, FontWeights.SemiBold));
         panel.Children.Add(heal);
 
         var save = Ui.Button("💾 Enregistrer", (_, _) => Save(sv, name.Text.Trim(), false));

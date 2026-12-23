@@ -56,7 +56,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         _character.SelectionChanged += (_, _) => FillOutfits();
         _target.SelectionChanged += (_, _) => _ = LoadPreviewAsync();
         _root.Children.Add(Ui.Card(Ui.Stack(
-            Ui.Sub("1️⃣ Le personnage"),
+            Ui.Sub("① Le personnage"),
             Ui.Row(Label("Personnage"), _character),
             Ui.Row(Label("Tenue à modifier"), _target),
             Ui.Muted("Conseil : modifiez une tenue que vous n'utilisez pas, pour garder celle d'origine. Les images de chaque tenue ont leurs propres tailles : on part donc toujours de la tenue choisie.")), Ui.Res("Violet")));
@@ -71,7 +71,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         _chips = new WrapPanel();
         _partsPanel = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
         _shortcuts = new WrapPanel { Margin = new Thickness(0, 2, 0, 6) };
-        _currentName = Ui.Text("", 14, FontWeights.Bold);
+        _currentName = Ui.Text("", 13, FontWeights.Bold);
         _swatch = new Border { Width = 36, Height = 24, CornerRadius = new CornerRadius(6), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         _tolerance = HSlider(0, 3, CharacterLook.DefaultSpread);
         _tolerance.IsSnapToTickEnabled = true; _tolerance.TickFrequency = 1;
@@ -80,7 +80,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         _picker.ColorChanged += c => { if (_current != null && !_syncing) { _current.Color = c; UpdateAfter(); } };
         _rulesText = Ui.Muted("");
         _root.Children.Add(Ui.Card(Ui.Stack(
-            Ui.Sub("2️⃣ Nouvelles couleurs"),
+            Ui.Sub("② Nouvelles couleurs"),
             Ui.Text("① Choisissez une partie : un raccourci ci-dessous, ou un clic directement sur le personnage dans l'image « Avant » (gants, ceinture, détail…).", 14),
             _shortcuts,
             Ui.Text("② Choisissez sa nouvelle couleur dans la palette.   ③ Cliquez sur une autre partie : la précédente est gardée.", 14),
@@ -88,7 +88,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
                      "Les parties qui ont la même couleur changent ensemble, car le jeu réutilise ses couleurs sur toutes les images du personnage. " +
                      "Les parties noires, grises ou blanches (cheveux, pantalon, chemise) se recolorent aussi, avec les autres zones de même ton."),
             Ui.Row(Ui.Stack(Ui.Muted("Avant (cliquez ici)"), _before), Ui.Stack(Ui.Muted("Après"), _after)),
-            Ui.Text("Parties modifiées (cliquez pour la reprendre, ✖ pour l'annuler) :", 14, FontWeights.Bold), _partsPanel,
+            Ui.Text("Parties modifiées (cliquez pour la reprendre, ✖ pour l'annuler) :", 13, FontWeights.Bold), _partsPanel,
             Ui.Muted("Ou partez d'une couleur de la tenue :"), _chips,
             Ui.Row(_currentName, _swatch), _picker,
             Ui.Text("Étendue : à gauche, seulement les couleurs exactes de la partie ; à droite, aussi les nuances voisines (si des pixels restent d'origine)", 14), _tolerance,
@@ -98,7 +98,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
 
         // 3. Images perso
         _root.Children.Add(Ui.Card(Ui.Stack(
-            Ui.Sub("3️⃣ Ou vos propres images"),
+            Ui.Sub("③ Ou vos propres images"),
             Ui.Muted("Exportez les images de la tenue, retouchez-les dans votre logiciel de dessin en gardant leur nom et leur taille, puis installez le dossier. " +
                      "Les images non retouchées peuvent rester : elles seront simplement réinstallées à l'identique."),
             Ui.Row(Ui.Button("📤 Exporter les images à retoucher", async (_, _) => await ExportAsync()),
@@ -107,7 +107,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         FillOutfits();
     }
 
-    private static TextBlock Label(string t) { var l = Ui.Text(t, 14, FontWeights.Bold); l.Width = 150; l.VerticalAlignment = VerticalAlignment.Center; return l; }
+    private static TextBlock Label(string t) { var l = Ui.Text(t, 13, FontWeights.Bold); l.Width = 150; l.VerticalAlignment = VerticalAlignment.Center; return l; }
     private static Slider HSlider(double min, double max, double v) =>
         new() { Minimum = min, Maximum = max, Value = v, Width = 520, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 8) };
 
@@ -184,7 +184,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         {
             var def = _model!.Parts[zone.Rule.Part];
             var label = new StackPanel { Orientation = Orientation.Horizontal };
-            label.Children.Add(new TextBlock { Text = PartModel.Icon(def.Key) + " " + def.Name, FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
+            label.Children.Add(new TextBlock { Text = PartModel.Icon(def.Key) + " " + def.Name, FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
             if (zone.Pixels > 0 && zone.Rule.Average is { } avg)
                 label.Children.Add(new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Margin = new Thickness(8, 0, 0, 0),
                                                 Background = new SolidColorBrush(ColorPicker.ToWpf(avg)), BorderBrush = Brushes.White, BorderThickness = new Thickness(1) });
@@ -293,9 +293,9 @@ public sealed class CharactersPage : UserControl, IRefreshable
                                          BorderBrush = Brushes.White, BorderThickness = new Thickness(2), VerticalAlignment = VerticalAlignment.Center };
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(Dot(p.Zone.Average ?? p.Color));
-            row.Children.Add(new TextBlock { Text = " → ", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
+            row.Children.Add(new TextBlock { Text = " → ", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(Dot(p.Color));
-            row.Children.Add(new TextBlock { Text = "  " + p.Zone.Name, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, FontSize = 14, FontWeight = p == _current ? FontWeights.Bold : FontWeights.Normal });
+            row.Children.Add(new TextBlock { Text = "  " + p.Zone.Name, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, FontWeight = p == _current ? FontWeights.Bold : FontWeights.Normal });
             var remove = new Button { Content = "✖", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(6, 0, 6, 0), Cursor = System.Windows.Input.Cursors.Hand,
                                       Background = Brushes.Transparent, Foreground = Brushes.White, BorderThickness = new Thickness(0), ToolTip = "Annuler cette partie" };
             System.Windows.Automation.AutomationProperties.SetName(remove, $"Annuler {p.Zone.Name}");

@@ -21,6 +21,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
     private CustomStory? _edit;      // copie de travail
     private string? _editOriginalName;
     private StackPanel? _editor;
+    private Assistant.StoryWish? _wish;
 
     public StoriesPage() => Content = Ui.Scroll(_root);
 
@@ -79,7 +80,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
             Ui.Muted("Choisissez l'histoire que le jeu jouera, puis lancez le jeu. Dans le jeu : mode Histoire, puis choisissez le chapitre. " +
                      "Le menu du jeu reste le même : c'est le contenu des chapitres qui change. Vous revenez à l'histoire d'origine quand vous voulez."),
             Ui.Text("💡 Pour jouer votre histoire depuis le début, prenez un emplacement de sauvegarde vide (nouvelle partie). " +
-                    "Un emplacement déjà avancé reprend à son chapitre : par exemple « Niveau 12 » lance le 12e chapitre.", 14, FontWeights.SemiBold, Ui.Res("Violet")),
+                    "Un emplacement déjà avancé reprend à son chapitre : par exemple « Niveau 12 » lance le 12e chapitre.", 13, FontWeights.SemiBold, Ui.Res("Violet")),
             Ui.Text(current == null ? "En ce moment : 📕 histoire d'origine" : $"En ce moment : 📗 {current.Name} ({current.Chapters.Count} chapitres)", 16, FontWeights.SemiBold, Ui.Res("Violet")),
             Ui.Row(picker, Ui.Button("✅ Utiliser cette histoire", async (_, _) =>
             {
@@ -118,6 +119,13 @@ public sealed class StoriesPage : UserControl, IRefreshable
         // 3) Histoire créée automatiquement
         _root.Children.Add(GeneratorCard(studio));
 
+        // Sous-menu : une carte à la fois.
+        var cards = _root.Children.Cast<UIElement>().Skip(_root.Children.Count - 3).ToList();
+        foreach (var c in cards) _root.Children.Remove(c);
+        if (_wish != null) Ui.SelectTab("histoires", 2);
+        _root.Children.Add(Ui.Tabs("histoires", ("🎬 Histoire jouée", cards[0]), ("📚 Mes histoires", cards[1]), ("✨ Créer automatiquement", cards[2])));
+        _wish = null;
+
         _editor = new StackPanel();
         _root.Children.Add(_editor);
         if (_edit != null) DrawEditor();
@@ -127,16 +135,16 @@ public sealed class StoriesPage : UserControl, IRefreshable
     private UIElement GeneratorCard(Sor4.Core.ModStudio studio)
     {
         var client = AiKeyStore.Client();
-        var name = new TextBox { Text = NewName("Histoire auto"), Width = 300, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 6) };
+        var name = new TextBox { Text = NewName("Histoire auto"), Width = 300, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 6) };
         AutomationProperties.SetName(name, "Nom de l'histoire générée");
-        var countLabel = Ui.Text("", 16, FontWeights.Bold, Ui.Res("Violet"));
+        var countLabel = Ui.Text("", 14, FontWeights.Bold, Ui.Res("Violet"));
         var count = new Slider { Minimum = 2, Maximum = 12, Value = 6, TickFrequency = 1, IsSnapToTickEnabled = true, Width = 360, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(count, "Nombre de niveaux");
         void Upd() => countLabel.Text = $"🗺️ {count.Value:0} niveaux (1 niveau = 1 chapitre, avec son boss)";
         count.ValueChanged += (_, _) => Upd(); Upd();
         ComboBox Combo(string label, params string[] items)
         {
-            var c = new ComboBox { Width = 300, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 6) };
+            var c = new ComboBox { Width = 300, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 6) };
             foreach (var i in items) c.Items.Add(i);
             c.SelectedIndex = 1;
             AutomationProperties.SetName(c, label);
@@ -144,10 +152,18 @@ public sealed class StoriesPage : UserControl, IRefreshable
         }
         var diff = Combo("Difficulté", "🙂 Facile", "😠 Normal", "🔥 Difficile", "💀 Mania");
         var vol = Combo("Volume", "⚡ Court (4 à 6 étapes par niveau)", "⚔️ Normal (5 à 7 étapes)", "🏋️ Long (6 à 8 étapes)");
-        var retro = new CheckBox { Content = "🕹️ Ajouter des ennemis rétro (SOR1 à 3) dans la 2e moitié", FontSize = 14, Margin = new Thickness(0, 2, 0, 4) };
-        var useDesign = new CheckBox { Content = "🧠 Laisser l'IA imaginer les niveaux (noms, décors, familles d'ennemis, boss)", FontSize = 14, IsEnabled = client.CanDesign, IsChecked = client.CanDesign, Margin = new Thickness(0, 2, 0, 4) };
-        var useDraw = new CheckBox { Content = "✨ Faire créer les images des cartes par l'IA (sinon : carte dessinée par le logiciel)", FontSize = 14, IsEnabled = client.CanDraw, IsChecked = client.CanDraw, Margin = new Thickness(0, 2, 0, 4) };
+        var retro = new CheckBox { Content = "🕹️ Ajouter des ennemis rétro (SOR1 à 3) dans la 2e moitié", Margin = new Thickness(0, 2, 0, 4) };
+        var useDesign = new CheckBox { Content = "🧠 Laisser l'IA imaginer les niveaux (noms, décors, familles d'ennemis, boss)", IsEnabled = client.CanDesign, IsChecked = client.CanDesign, Margin = new Thickness(0, 2, 0, 4) };
+        var useDraw = new CheckBox { Content = "✨ Faire créer les images des cartes par l'IA (sinon : carte dessinée par le logiciel)", IsEnabled = client.CanDraw, IsChecked = client.CanDraw, Margin = new Thickness(0, 2, 0, 4) };
         AutomationProperties.SetName(useDesign, "IA de conception"); AutomationProperties.SetName(useDraw, "IA des images");
+        // Réponses de l'assistant : elles pré-remplissent le formulaire (rien ne part sans clic).
+        if ((_wish ??= Assistant.TakeStory()) is { } w)
+        {
+            if (w.Name.Length > 0) name.Text = w.Name;
+            count.Value = w.Levels; diff.SelectedIndex = w.Difficulty; vol.SelectedIndex = w.Volume; retro.IsChecked = w.Retro;
+            if (useDesign.IsEnabled) useDesign.IsChecked = w.UseAi;
+            if (useDraw.IsEnabled) useDraw.IsChecked = w.UseAiImages;
+        }
         // Case grisée : dire pourquoi, et comment l'activer (au survol et en clair sous la case).
         string WhyNot(bool images) => (images ? studio.State.Ai.ImageProvider : studio.State.Ai.TextProvider) switch
         {
@@ -167,6 +183,19 @@ public sealed class StoriesPage : UserControl, IRefreshable
             var hint = Ui.Muted("   ↳ " + why); hint.Margin = new Thickness(26, -4, 0, 4);
             return Ui.Stack(box, hint);
         }
+        StoryRequest CurrentRequest() => new() { Name = name.Text.Trim(), Levels = (int)count.Value, Difficulty = diff.SelectedIndex, Volume = vol.SelectedIndex, Retro = retro.IsChecked == true };
+        var ai = studio.State.Ai;
+        var storyPrompt = PromptEditor.Build("Demande envoyée à l'IA qui imagine les niveaux",
+            "C'est le texte envoyé à l'IA de conception (Gemini, Groq, Claude, OpenAI ou locale). Gardez la fin « Format: {…} » telle quelle : le logiciel en a besoin pour lire la réponse. " +
+            "Les familles d'ennemis et les boss restent vérifiés contre les listes du jeu.",
+            () => StoryGenerator.DesignPrompt(CurrentRequest()).Prompt, () => ai.CustomStoryPrompt, v => { ai.CustomStoryPrompt = v; studio.SaveState(); });
+        var imageStyle = PromptEditor.Build("Style demandé à l'IA des images",
+            "Ce texte est envoyé avant la description du décor de chaque carte. Gardez « no characters, no text » pour éviter des personnages ou du texte dans le décor.",
+            () => StoryGenerator.StylePrompt, () => ai.CustomImageStyle, v => { ai.CustomImageStyle = v; studio.SaveState(); });
+        void Gate() { storyPrompt.IsEnabled = useDesign.IsChecked == true; imageStyle.IsEnabled = useDraw.IsChecked == true; }
+        useDesign.Checked += (_, _) => Gate(); useDesign.Unchecked += (_, _) => Gate();
+        useDraw.Checked += (_, _) => Gate(); useDraw.Unchecked += (_, _) => Gate();
+        Gate();
         var go = Ui.Button("🪄 Générer l'histoire", async (_, _) =>
         {
             string n = name.Text.Trim();
@@ -187,6 +216,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
                 {
                     MainWindow.Instance.SetBusyText("🧠 L'IA imagine les niveaux…");
                     var (sys, prompt) = StoryGenerator.DesignPrompt(req);
+                    if (!string.IsNullOrWhiteSpace(ai.CustomStoryPrompt)) prompt = ai.CustomStoryPrompt!;
                     string json = await client.DesignAsync(sys, prompt);
                     (title, ideas) = StoryGenerator.ParseDesign(json, req);
                 }
@@ -235,11 +265,11 @@ public sealed class StoriesPage : UserControl, IRefreshable
             Ui.Sub("🪄 Générer automatiquement une nouvelle histoire"),
             Ui.Muted("Le logiciel crée de zéro des cartes neuves, une par niveau, de plus en plus dures : d'abord des Galsia et des Donovan, puis la police, Diamond, Raven, Gold, les karatékas, Big Ben et l'Élite, " +
                      "des groupes plus gros qui arrivent des deux côtés, un mini-boss au milieu des niveaux avancés et un boss du jeu à la fin de chaque niveau. Tonneaux, poubelles et caisses cachent pommes, poulets, argent, armes ou étoiles."),
-            Ui.Text("📝 Nom", 14, FontWeights.SemiBold), name,
+            Ui.Text("📝 Nom", 13, FontWeights.SemiBold), name,
             countLabel, count,
-            Ui.Text("🎚️ Difficulté", 14, FontWeights.SemiBold), diff,
-            Ui.Text("📏 Volume (longueur des niveaux)", 14, FontWeights.SemiBold), vol,
-            retro, WithHint(useDesign, false), WithHint(useDraw, true),
+            Ui.Text("🎚️ Difficulté", 13, FontWeights.SemiBold), diff,
+            Ui.Text("📏 Volume (longueur des niveaux)", 13, FontWeights.SemiBold), vol,
+            retro, WithHint(useDesign, false), WithHint(useDraw, true), storyPrompt, imageStyle,
             aiLine,
             go), Ui.Res("J3"));
     }
@@ -263,11 +293,11 @@ public sealed class StoriesPage : UserControl, IRefreshable
         if (_editor == null || _edit == null) return;
         _editor.Children.Clear();
         var st = _edit;
-        var name = new TextBox { Name = "NomHistoire", Text = st.Name, Width = 320, FontSize = 15, Padding = new Thickness(6, 4, 6, 4) };
+        var name = new TextBox { Name = "NomHistoire", Text = st.Name, Width = 320, FontSize = 14, Padding = new Thickness(6, 4, 6, 4) };
         name.TextChanged += (_, _) => st.Name = name.Text.Trim();
         var panel = Ui.Stack(
             Ui.Sub(_editOriginalName == null ? "✏️ Nouvelle histoire" : $"✏️ Modifier « {_editOriginalName} »"),
-            Ui.Row(new TextBlock { Text = "Nom : ", FontSize = 15, VerticalAlignment = VerticalAlignment.Center }, name),
+            Ui.Row(new TextBlock { Text = "Nom : ", FontSize = 14, VerticalAlignment = VerticalAlignment.Center }, name),
             Ui.Muted("Chaque chapitre joue ses niveaux l'un après l'autre. Les chapitres après le 12e sont un essai : le jeu ne les affiche peut-être pas."));
 
         for (int c = 0; c < st.Chapters.Count; c++)
@@ -295,7 +325,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
                     if (chapter.Count == 1) { MainWindow.ShowWarning("Un chapitre garde au moins un niveau. Retirez plutôt le chapitre."); return; }
                     chapter.RemoveAt(li); DrawEditor();
                 });
-                box.Children.Add(Ui.Row(new TextBlock { Text = $"{i + 1}.", Width = 26, VerticalAlignment = VerticalAlignment.Center, FontSize = 15 }, combo, up, del));
+                box.Children.Add(Ui.Row(new TextBlock { Text = $"{i + 1}.", Width = 26, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 }, combo, up, del));
             }
             var addLevel = Ui.Button("➕ Ajouter un niveau", (_, _) =>
             {

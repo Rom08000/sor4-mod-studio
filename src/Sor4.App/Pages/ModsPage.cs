@@ -11,8 +11,11 @@ using Sor4.Core.Mods;
 
 namespace Sor4.App.Pages;
 
-public sealed class ModsPage : UserControl, IRefreshable
+public sealed class ModsPage : UserControl, IRefreshable, IShotStep
 {
+    private TabControl? _tabs;
+    public async Task ShotAsync(string action) { if (action == "catalogue" && _tabs != null) { _tabs.SelectedIndex = 1; await Task.Delay(15000); } }
+
     private readonly StackPanel _library = new();
     private readonly WrapPanel _catalog = new();
     private readonly TextBlock _catalogInfo = Ui.Muted("");
@@ -26,6 +29,7 @@ public sealed class ModsPage : UserControl, IRefreshable
     public ModsPage()
     {
         var tabs = new TabControl { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
+        _tabs = tabs;
 
         // --- Bibliothèque ---
         var libRoot = Ui.Stack(
@@ -325,27 +329,42 @@ public sealed class ModsPage : UserControl, IRefreshable
         }
     }
 
+    private static readonly System.Net.Http.HttpClient Thumbs = NewThumbClient();
+    private static System.Net.Http.HttpClient NewThumbClient()
+    {
+        var c = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("SOR4ModStudio");
+        return c;
+    }
+
     private UIElement ModTile(GameBananaModSummary m)
     {
         var img = new Image { Height = 124, Stretch = Stretch.UniformToFill, Margin = new Thickness(0, 0, 0, 8) };
         if (m.ThumbnailUrl != null)
         {
-            try
+            // Téléchargée par le client HTTP de l'appli (même chemin réseau que le catalogue), puis décodée.
+            string url = m.ThumbnailUrl;
+            _ = Task.Run(async () =>
             {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.UriSource = new Uri(m.ThumbnailUrl);
-                bmp.DecodePixelWidth = 440;
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.EndInit();
-                img.Source = bmp;
-            }
-            catch { /* vignette facultative */ }
+                try
+                {
+                    byte[] data = await Thumbs.GetByteArrayAsync(url);
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.StreamSource = new MemoryStream(data);
+                    bmp.DecodePixelWidth = 440;
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    await img.Dispatcher.InvokeAsync(() => img.Source = bmp);
+                }
+                catch { /* vignette facultative */ }
+            });
         }
         var imgHost = new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Background = Ui.Res("Panneau2"), Child = img };
         var panel = Ui.Stack(
             imgHost,
-            new TextBlock { Text = m.Name, FontSize = 15, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = m.Name },
+            new TextBlock { Text = m.Name, FontSize = 14, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = m.Name },
             Ui.Muted($"par {m.Submitter} • {m.Category}"),
             Ui.Muted($"❤️ {m.LikeCount}   👁️ {m.ViewCount}" + (m.HasContentRatings ? "   🔞 contenu signalé" : "")));
         var install = Ui.Button("⬇️ Installer", async (_, _) => await InstallFromCatalogAsync(m));

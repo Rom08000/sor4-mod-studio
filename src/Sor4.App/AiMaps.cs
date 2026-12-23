@@ -19,7 +19,7 @@ public static class AiMaps
         {
             MainWindow.Instance.SetBusyText($"✨ {(title == null ? "" : title + " — ")}image {i + 1} sur {parts}… (une IA locale met souvent une minute par image)");
             progress?.Report(i / (double)parts);
-            var bytes = await client.DrawAsync(StoryGenerator.ImagePrompt(scene, i, parts));
+            var bytes = await client.DrawAsync(StoryGenerator.ImagePrompt(scene, i, parts, Services.Studio?.State.Ai.CustomImageStyle));
             images.Add(await Task.Run(() => TextureCodec.DecodePng(bytes)));
         }
         progress?.Report(1);

@@ -11,6 +11,8 @@ namespace Sor4.App;
 
 public partial class App : Application
 {
+    public App() => Fit.Register();
+
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Services.Log("Erreur inattendue : " + e.Exception);

@@ -31,6 +31,10 @@ public sealed class AiSettings
     /// <summary>Groq et Gemini : offres gratuites (avec limites d'usage), clé gratuite à créer sur leur site.</summary>
     public string GroqModel { get; set; } = "openai/gpt-oss-120b";
     public string GeminiModel { get; set; } = "gemini-2.5-flash";
+    /// <summary>Demande personnalisée pour imaginer une histoire (null = créée automatiquement par le logiciel).</summary>
+    public string? CustomStoryPrompt { get; set; }
+    /// <summary>Style personnalisé ajouté à chaque demande d'image (null = style SOR4 du logiciel).</summary>
+    public string? CustomImageStyle { get; set; }
 
     public AiSettings Clone() => (AiSettings)MemberwiseClone();
 }
@@ -171,6 +175,79 @@ public sealed class AiClient
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException) { }
         return new LocalProbe(true, null, models);
+    }
+
+    /// <summary>Vérifie que l'IA qui imagine les niveaux répond (un tout petit appel). Lève AiException sinon.</summary>
+    public async Task TestTextAsync(CancellationToken ct = default)
+    {
+        string json = await DesignAsync("You answer only with JSON.", "Return exactly this JSON object: {\"ok\":true}", ct);
+        if (!json.Contains("ok", StringComparison.OrdinalIgnoreCase)) throw new AiException("L'IA a répondu, mais pas ce qui était demandé.");
+    }
+
+    /// <summary>Modèle d'images conseillé pour une carte graphique de 8 à 12 Go : FLUX.2 klein 4B, quantifié Q4, mémoire équilibrée.</summary>
+    public const string RecommendedImageRepo = "unsloth/FLUX.2-klein-4B-GGUF", RecommendedImageFile = "flux-2-klein-4b-Q4_K_M.gguf",
+        RecommendedImageBase = "black-forest-labs/FLUX.2-klein-4B";
+
+    /// <summary>
+    /// Unsloth Studio : charge (et télécharge la première fois, environ 8 Go) le modèle d'images conseillé,
+    /// puis attend qu'il soit prêt. <paramref name="say"/> reçoit l'avancement en clair.
+    /// </summary>
+    public async Task LoadRecommendedImageModelAsync(IProgress<double>? progress, Action<string>? say, CancellationToken ct = default)
+    {
+        string b = LocalBase() ?? throw new AiException("Indiquez d'abord l'adresse de l'IA locale.");
+        HttpRequestMessage Req(HttpMethod m, string path, JsonObject? body = null)
+        {
+            var r = new HttpRequestMessage(m, b + path);
+            if (!string.IsNullOrWhiteSpace(_keys.Local)) r.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _keys.Local.Trim());
+            if (body != null) r.Content = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+            return r;
+        }
+        var load = new JsonObject
+        {
+            ["model_path"] = RecommendedImageRepo, ["gguf_filename"] = RecommendedImageFile, ["model_kind"] = "gguf",
+            ["base_repo"] = RecommendedImageBase, ["memory_mode"] = "balanced", ["text_encoder_quant"] = "int8",
+            ["load_token"] = "sor4ms-" + Guid.NewGuid().ToString("N")[..8],
+        };
+        say?.Invoke("📥 Demande de chargement envoyée à Unsloth Studio…");
+        var post = Task.Run(async () =>
+        {
+            using var req = Req(HttpMethod.Post, "/api/inference/images/load", load);
+            using var res = await _http.SendAsync(req, ct);
+            string txt = await res.Content.ReadAsStringAsync(ct);
+            if (!res.IsSuccessStatusCode)
+                throw new AiException((int)res.StatusCode is 401 or 403
+                    ? "Unsloth Studio refuse la demande : saisissez sa clé (Réglages ➜ 🤖, « Clé de l'IA locale »)."
+                    : $"Unsloth Studio a refusé le chargement ({(int)res.StatusCode}) : {(txt.Length > 300 ? txt[..300] : txt)}");
+        }, ct);
+        var started = DateTime.UtcNow;
+        while (true)
+        {
+            await Task.WhenAny(post, Task.Delay(2500, ct));
+            if (post.IsFaulted) throw post.Exception!.InnerException!;
+            try
+            {
+                using (var req = Req(HttpMethod.Get, "/api/inference/images/load-progress"))
+                using (var res = await _http.SendAsync(req, ct))
+                    if (res.IsSuccessStatusCode && JsonNode.Parse(await res.Content.ReadAsStringAsync(ct)) is JsonObject p)
+                    {
+                        if (Str(p["error"]) is { Length: > 0 } err) throw new AiException("Unsloth Studio : " + err);
+                        string phase = Str(p["phase"]) ?? "";
+                        double f = p["fraction"] is JsonValue fv && fv.TryGetValue<double>(out var d) ? d : 0;
+                        long got = p["bytes_downloaded"] is JsonValue bv && bv.TryGetValue<long>(out var l) ? l : 0;
+                        long tot = p["bytes_total"] is JsonValue tv && tv.TryGetValue<long>(out var t) ? t : 0;
+                        if (phase == "downloading" && tot > 0) { progress?.Report(f); say?.Invoke($"📥 Téléchargement du modèle : {got / 1e9:0.0} Go sur {tot / 1e9:0.0} Go…"); }
+                        else if (phase.Length > 0) say?.Invoke(phase switch { "finalizing" => "🧩 Mise en place du modèle…", "ready" => "✅ Modèle prêt.", _ => "⏳ Chargement : " + phase + "…" });
+                    }
+                using (var req = Req(HttpMethod.Get, "/api/inference/images/status"))
+                using (var res = await _http.SendAsync(req, ct))
+                    if (res.IsSuccessStatusCode && JsonNode.Parse(await res.Content.ReadAsStringAsync(ct)) is JsonObject s
+                        && s["loaded"] is JsonValue lv && lv.TryGetValue<bool>(out var ok) && ok
+                        && (Str(s["gguf_filename"]) ?? Str(s["gguf_variant"]) ?? "").Contains("Q4_K_M", StringComparison.OrdinalIgnoreCase))
+                    { progress?.Report(1); return; }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException) { }
+            if (DateTime.UtcNow - started > TimeSpan.FromMinutes(90)) throw new AiException("Le chargement dure depuis plus d'1 h 30 : vérifiez Unsloth Studio et votre connexion.");
+        }
     }
 
     // ---------- Images ----------

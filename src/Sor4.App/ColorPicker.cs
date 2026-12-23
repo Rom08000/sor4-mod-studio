@@ -124,7 +124,7 @@ public sealed class ColorPicker : Grid
     private void BuildHarmonies()
     {
         _harmonies.Children.Clear();
-        _harmonies.Children.Add(Ui.Text("Couleurs assorties (cliquez pour l'essayer)", 14, FontWeights.Bold));
+        _harmonies.Children.Add(Ui.Text("Couleurs assorties (cliquez pour l'essayer)", 13, FontWeights.Bold));
         var wrap = new WrapPanel();
         foreach (var (group, colors) in ColorMath.Harmonies(_color))
         {

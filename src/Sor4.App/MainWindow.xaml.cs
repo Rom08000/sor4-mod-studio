@@ -23,6 +23,8 @@ public partial class MainWindow : Window
         _factories = new()
         {
             ["accueil"] = () => new HomePage(),
+            ["demarrage"] = () => new SetupPage(),
+            ["assistant"] = () => new AssistantPage(),
             ["mods"] = () => new ModsPage(),
             ["joueurs"] = () => new PlayersPage(),
             ["personnages"] = () => new CharactersPage(),
@@ -39,8 +41,10 @@ public partial class MainWindow : Window
         Title = "SOR4 Mod Studio " + Services.Version;
         VersionText.Text = "version " + (Sor4.Core.Update.UpdateChecker.ParseVersion(Services.Version)?.ToString() ?? Services.Version);
         Services.Log("SOR4 Mod Studio " + Services.Version);
+        if (ShotDir != null) PrepareShotMode();
         Loaded += async (_, _) =>
         {
+            if (ShotDir != null) { await ShotTourAsync(); return; }
             await ReapplyIfOutdatedAsync();
             await CheckForUpdateAsync();
         };
@@ -161,7 +165,7 @@ public partial class MainWindow : Window
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
         var radio = tag switch
         {
-            "mods" => NavMods, "joueurs" => NavJoueurs, "personnages" => NavPersos, "histoires" => NavHistoires, "niveaux" => NavNiveaux, "survie" => NavSurvie, "reglages" => NavReglages, "aide" => NavAide, _ => NavAccueil,
+            "demarrage" => NavDemarrage, "assistant" => NavAssistant, "mods" => NavMods, "joueurs" => NavJoueurs, "personnages" => NavPersos, "histoires" => NavHistoires, "niveaux" => NavNiveaux, "survie" => NavSurvie, "reglages" => NavReglages, "aide" => NavAide, _ => NavAccueil,
         };
         if (radio.IsChecked != true) radio.IsChecked = true;
     }

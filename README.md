@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Plateforme Windows" src="https://img.shields.io/badge/plateforme-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white">
   <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512BD4?style=for-the-badge&logo=dotnet&logoColor=white">
-  <img alt="Version 0.1.4" src="https://img.shields.io/badge/version-0.1.20-FF8A1F?style=for-the-badge">
+  <img alt="Version 0.1.38" src="https://img.shields.io/badge/version-0.1.38-FF8A1F?style=for-the-badge">
   <img alt="Statut : pré-version" src="https://img.shields.io/badge/statut-pr%C3%A9--version-B04DFF?style=for-the-badge">
   <img alt="Licence : à définir" src="https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey?style=for-the-badge">
   <img alt="Solo uniquement" src="https://img.shields.io/badge/mode-solo%20uniquement-FF3D3D?style=for-the-badge">
@@ -16,11 +16,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.1.20/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.1.20)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.1.20)-2EA44F?style=for-the-badge"></a>
+  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.1.38/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.1.38)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.1.38)-2EA44F?style=for-the-badge"></a>
   <br><sub>Toutes les versions : <a href="https://github.com/Rom08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
 </p>
 
-**SOR4 Mod Studio** est un logiciel Windows en **un seul fichier `.exe`** pour installer des mods de **Streets of Rage 4** (version Steam), régler le jeu à votre goût et préparer des parties à plusieurs, bots compris. Tout se fait dans la même fenêtre : pas de navigateur, pas d'explorateur de fichiers, pas de ligne de commande.
+**SOR4 Mod Studio** est un logiciel Windows en **un seul fichier `.exe`** pour installer des mods de **Streets of Rage 4** (version Steam), régler le jeu à votre goût et préparer des parties à plusieurs, bots compris. Tout se fait dans la même fenêtre : pas de navigateur, pas d'explorateur de fichiers, pas de ligne de commande. Une **configuration initiale guidée** et un **assistant de création** vous accompagnent pas à pas.
+
+<p align="center">
+  <img src="docs/images/capture-niveaux.png" alt="SOR4 Mod Studio : la page Niveaux" width="88%">
+</p>
 
 > [!WARNING]
 > **Campagne solo uniquement.** Les mods servent à jouer chez soi, seul ou en local. Ne jouez pas en ligne avec un mod actif.
@@ -34,6 +38,8 @@
 
 | | Fonction | Détail |
 |---|---|---|
+| 🚀 | **Configuration initiale** | Les réglages à faire une fois, dans l'ordre, avec leur état (✅) et un tutoriel : dossier du jeu, Rage Bots, clé gratuite Groq ou Gemini (essai en un clic), Unsloth Studio et chargement du modèle d'images conseillé avec barre de progression, dossier des niveaux. |
+| 🧙 | **Assistant de création** | Niveau, histoire ou survie en quelques questions ; la page de création s'ouvre déjà remplie. |
 | 🔍 | **Détection du jeu** | Trouve Streets of Rage 4 dans toutes vos bibliothèques Steam et lit la version installée (build). Vous pouvez aussi choisir le dossier vous-même. |
 | 🛡️ | **Sauvegarde automatique** | Chaque fichier du jeu est copié avant sa première modification, avec une empreinte SHA-256 vérifiée. |
 | ↩️ | **Revenir au jeu d'origine** | En un clic, tout ce que l'appli a changé est remis en place puis vérifié. Les fichiers des autres outils ne sont jamais touchés. |
@@ -52,7 +58,8 @@
 | 🛠️ | **Niveaux** | Créez vos niveaux sur une carte neuve (dessinée par le logiciel ou votre image) : à chaque étape, les ennemis ligne par ligne (type et nombre), leur arrivée (par groupes, un par un, d'un coup) et leur côté ; un clic pour les jouer en mode Histoire. |
 | 🪄 | **Histoire automatique** | Générez une histoire complète de 2 à 12 niveaux neufs, en crescendo (familles d'ennemis du jeu, mini-boss, boss de fin, tonneaux et butin), avec difficulté et volume au choix ; décors et idées par IA en option. |
 | 🏟️ | **Survie** | Des survies personnalisées qui remplacent le contenu du mode Survie : force des vagues, montée en puissance, étoiles, soin, armes. |
-| 🤖 | **IA (facultatif)** | IA locale (ex. FLUX.2 klein), OpenAI ou Claude pour créer les décors et imaginer les niveaux ; clés chiffrées sur le PC. |
+| 🤖 | **IA (facultatif)** | IA locale (ex. FLUX.2 klein dans Unsloth Studio) ou OpenAI pour dessiner les décors ; 🆓 Groq ou Gemini (gratuits), Claude, OpenAI ou IA locale pour imaginer les niveaux. Clés chiffrées sur le PC. |
+| 📝 | **Demande envoyée à l'IA** | Visible (grisée) et modifiable : demande de conception d'une histoire, style des images. Un clic pour revenir à la demande automatique. |
 | 📖 | **Histoires** | Créez une seconde histoire (ou plusieurs) en enchaînant les niveaux du jeu chapitre par chapitre, et choisissez sur l'Accueil l'histoire jouée avant de lancer le jeu. |
 | 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |
 | 🤖 | **Bots « Rage Bots »** | Si le mod tiers Rage Bots est installé : choix des bots, de leur personnage, tenue, agressivité, niveau et comportement. |
@@ -61,25 +68,32 @@
 
 ## 🖼️ Captures d'écran
 
-> Vraies captures prises sous Windows, sur une copie de test du jeu (20/12/2026).
+> Vraies captures de la version 0.1.38, prises sous Windows sur une copie de test du jeu.
 
-| 🏠 Accueil | 🛒 Catalogue GameBanana |
+| 🚀 Configuration initiale | 🧙 Assistant de création |
 |---|---|
+| ![Configuration initiale](docs/images/capture-configuration.png) | ![Assistant](docs/images/capture-assistant.png) |
+| **🏠 Accueil** | **🍌 Catalogue GameBanana** |
 | ![Accueil](docs/images/capture-accueil.png) | ![Catalogue GameBanana](docs/images/capture-catalogue.png) |
-| **📚 Bibliothèque (mod de textures actif)** | **👥 Joueurs et bots** |
+| **📚 Bibliothèque de mods** | **👥 Joueurs et bots** |
 | ![Bibliothèque](docs/images/capture-bibliotheque.png) | ![Joueurs](docs/images/capture-joueurs.png) |
-| **🪄 Histoire générée automatiquement** | **🏟️ Survie personnalisée** |
-| ![Histoire automatique](docs/images/capture-histoire-auto.png) | ![Survie](docs/images/capture-survie.png) |
-| **⚙️ Réglages** | |
-| ![Réglages](docs/images/capture-reglages.png) | |
+| **🎨 Personnages** | **🛠️ Niveaux : liste et niveau choisi** |
+| ![Personnages](docs/images/capture-personnages.png) | ![Niveaux](docs/images/capture-niveaux.png) |
+| **📖 Mes histoires** | **🪄 Histoire créée automatiquement** |
+| ![Histoires](docs/images/capture-histoires.png) | ![Histoire automatique](docs/images/capture-histoire-auto.png) |
+| **🏟️ Survie personnalisée** | **🎛️ Réglages du jeu** |
+| ![Survie](docs/images/capture-survie.png) | ![Réglages](docs/images/capture-reglages.png) |
+| **🤖 Réglages de l'IA** | **❓ Aide : le manuel illustré** |
+| ![Réglages de l'IA](docs/images/capture-reglages-ia.png) | ![Aide](docs/images/capture-aide.png) |
 
 ## 🚀 Démarrage rapide
 
-1. **Téléchargez** `SOR4ModStudio.exe` et lancez-le. Rien à installer : .NET est inclus. Les versions suivantes s'installent ensuite depuis l'appli (bouton ⬆️).
-2. **Choisissez** un mod dans l'onglet **Mods → Catalogue GameBanana** et cliquez sur **Installer**. Vous pouvez aussi régler les armes et la vie dans **Réglages** ou **Joueurs**.
-3. **Cliquez sur ▶ JOUER.** Pour tout annuler : **↩️ Revenir au jeu d'origine**.
+1. **Téléchargez** `SOR4ModStudio.exe` et lancez-le. Rien à installer : .NET est inclus. Les versions suivantes s'installent ensuite depuis l'appli (bouton 🔄 / ⬆️).
+2. Ouvrez **🚀 Configuration initiale** et suivez les étapes (le jeu est en général trouvé tout seul ; les IA sont facultatives et gratuites).
+3. Installez un mod (**🧩 Mods ➜ Catalogue GameBanana ➜ Installer**) ou créez un niveau, une histoire ou une survie avec **🧙 Assistant**.
+4. **▶ JOUER.** Pour tout annuler : **↩️ Revenir au jeu d'origine** (Accueil).
 
-📖 Le mode d'emploi complet, pas à pas : [**docs/MANUEL.md**](docs/MANUEL.md). Il est aussi lisible dans l'onglet **Aide** de l'appli.
+📖 Le mode d'emploi complet, pas à pas : [**docs/MANUEL.md**](docs/MANUEL.md). Il est aussi intégré à l'appli, mis en forme avec ses captures et un sommaire : menu **❓ Aide**.
 
 ## 🧭 Feuille de route
 

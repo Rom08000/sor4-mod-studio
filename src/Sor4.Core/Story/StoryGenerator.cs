@@ -295,8 +295,8 @@ public static class StoryGenerator
     // ---------- Images (IA) ----------
 
     /// <summary>Description complète envoyée à l'IA d'images pour une partie de la carte.</summary>
-    public static string ImagePrompt(string scene, int part, int parts) =>
-        $"{StylePrompt} Scene: {scene}. " + (parts > 1 ? $"Part {part + 1} of {parts} of one continuous street, same lighting and palette." : "");
+    public static string ImagePrompt(string scene, int part, int parts, string? style = null) =>
+        $"{(string.IsNullOrWhiteSpace(style) ? StylePrompt : style.Trim())} Scene: {scene}. " + (parts > 1 ? $"Part {part + 1} of {parts} of one continuous street, same lighting and palette." : "");
 
     /// <summary>
     /// Assemble des images côte à côte en une longue carte (1 400 px de haut), avec un fondu entre deux images,

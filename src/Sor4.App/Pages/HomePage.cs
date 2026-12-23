@@ -98,7 +98,7 @@ public sealed class HomePage : UserControl, IRefreshable
             if (manifest.Vanilla != null)
             {
                 host.Children.Add(Ui.Card(Ui.Stack(
-                    Ui.Text("🛡️ Copie du jeu d'origine en lieu sûr", 16, FontWeights.SemiBold),
+                    Ui.Text("🛡️ Copie du jeu d'origine en lieu sûr", 14, FontWeights.SemiBold),
                     Ui.Muted(manifest.Vanilla.Verified
                         ? "Vérifiée : identique au jeu d'origine de cette version."
                         : "Non vérifiée (version du jeu inconnue), mais lisible."))));
@@ -108,7 +108,7 @@ public sealed class HomePage : UserControl, IRefreshable
             foreach (var c in cands.Where(c => c.Readable))
             {
                 var panel = Ui.Stack(
-                    Ui.Text("💡 Une copie du jeu d'origine a été trouvée", 16, FontWeights.SemiBold),
+                    Ui.Text("💡 Une copie du jeu d'origine a été trouvée", 14, FontWeights.SemiBold),
                     Ui.Muted($"Fichier laissé par un autre outil : {Path.GetFileName(c.Path)} ({Ui.Size(c.Size)}). " +
                              (c.Verified ? "✅ Vérifié : c'est bien le jeu d'origine de votre version." : "Non vérifié (version inconnue).") +
                              " Il ne sera jamais modifié : on en garde seulement une copie comme référence."));
