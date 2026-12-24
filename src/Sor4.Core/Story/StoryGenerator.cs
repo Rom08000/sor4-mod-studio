@@ -31,6 +31,12 @@ public sealed class LevelIdea
     public List<string> Characters { get; set; } = new();
     /// <summary>Adversaire de fin demandé (boss ou ennemi coriace), gardé s'il convient à la place du niveau dans l'histoire.</summary>
     public string? Boss { get; set; }
+    /// <summary>Ambiance animée (clé de <see cref="MapEffects.Ambiences"/>), null pour aucune.</summary>
+    public string? Ambience { get; set; }
+    /// <summary>Flammes avec supports dessinés (« torche », « bougie », « feu »), null pour aucune.</summary>
+    public string? Lights { get; set; }
+    /// <summary>Événements d'étape du niveau (0 à 2).</summary>
+    public List<StopEvent> Events { get; set; } = new();
 }
 
 /// <summary>
@@ -178,6 +184,13 @@ public static class StoryGenerator
         spec.Stops[^1].Enemies.RemoveAll(e => LevelBuilder.IsBoss(e.Character) || LevelBuilder.Bosses.Any(b => b.Path == e.Character));
         spec.Stops[^1].Enemies.Add(new StopEnemy { Character = final, Count = 1 });
         spec.FinalBoss = final;
+        // Animations au hasard, d'après le lieu s'il est décrit.
+        var idea = new LevelIdea { Scene = spec.Prompt ?? "" };
+        FillEffects(idea, rnd, rnd.NextDouble());
+        spec.Ambience = idea.Ambience ?? (rnd.NextDouble() < 0.3 ? MapEffects.Ambiences[rnd.Next(MapEffects.Ambiences.Length)].Key : null);
+        // Décor prêt à l'emploi : ses propres flammes (repérées dans l'image) suffisent.
+        spec.AutoLights = spec.Lights.Count > 0 ? null : idea.Lights;
+        MapEffects.AssignEvents(spec, idea.Events, rnd);
     }
 
     /// <summary>Décors proposés quand aucune IA ne conçoit l'histoire (dans l'esprit des niveaux du jeu).</summary>
@@ -251,9 +264,22 @@ public static class StoryGenerator
             // Une famille « vedette » nouvelle ou récente, plus une famille de base, comme dans le jeu.
             var star = allowed.OrderByDescending(f => f.Rank).Take(3).OrderBy(_ => rnd.Next()).First().Family;
             var basic = allowed.Where(f => f.Family != star).OrderBy(_ => rnd.Next()).Take(p < 0.3 ? 1 : 2).Select(f => f.Family);
-            ideas.Add(new LevelIdea { Name = sc.Name, Scene = sc.Scene, Families = basic.Prepend(star).ToList() });
+            var idea = new LevelIdea { Name = sc.Name, Scene = sc.Scene, Families = basic.Prepend(star).ToList() };
+            FillEffects(idea, rnd, p);
+            ideas.Add(idea);
         }
         return ideas;
+    }
+
+    /// <summary>Ambiance, flammes et événements choisis d'après le lieu (plus d'événements en fin d'histoire).</summary>
+    public static void FillEffects(LevelIdea idea, Random rnd, double progress, bool ambience = true, bool lights = true, bool events = true)
+    {
+        if (ambience) idea.Ambience = MapEffects.SuggestAmbience(idea.Scene, rnd);
+        if (lights) idea.Lights = MapEffects.SuggestLights(idea.Scene);
+        if (!events) return;
+        idea.Events.Clear();
+        int count = rnd.NextDouble() < 0.35 + 0.4 * progress ? (rnd.NextDouble() < 0.3 * progress ? 2 : 1) : 0;
+        for (int i = 0; i < count; i++) idea.Events.Add(i == 0 ? MapEffects.SuggestEvent(idea.Scene, rnd) : (StopEvent)rnd.Next(1, 4));
     }
 
     /// <summary>Consigne donnée à l'IA de conception : un objet JSON, des familles choisies dans la liste.</summary>
@@ -270,8 +296,14 @@ public static class StoryGenerator
             "un lieu urbain comme dans le jeu d'origine, sans personnage), \"families\" (2 ou 3 familles d'ennemis prises UNIQUEMENT dans cette liste, les plus fortes arrivant plus tard : " +
             fams + "), \"characters\" (facultatif : quelques personnages précis de ces familles, à leur nom ; le nombre après chaque nom est sa vie dans le jeu, " +
             "garde les plus forts pour les derniers niveaux), \"boss\" (l'adversaire de fin, dont la mort termine le niveau : un boss ou un ennemi coriace, " +
-            "du plus facile au plus dur dans cette liste, à choisir de plus en plus dur au fil de l'histoire et jamais deux fois : " + bosses + "). " +
-            "Format: {\"title\": \"...\", \"levels\": [{\"name\": \"...\", \"scene\": \"...\", \"families\": [\"galsia\", \"donovan\"], \"characters\": [\"Galsia\"], \"boss\": \"Goro\"}]}";
+            "du plus facile au plus dur dans cette liste, à choisir de plus en plus dur au fil de l'histoire et jamais deux fois : " + bosses + "), " +
+            "\"ambience\" (animation sur toute la carte, qui va avec le lieu : " + string.Join(", ", MapEffects.Ambiences.Select(a => $"\"{a.Key}\"")) + " ou \"aucune\"), " +
+            "\"flames\" (flammes posées dans le décor, seulement si le lieu en a vraiment : \"torche\" pour un égout, un temple ou un château, \"bougie\" pour une église ou un manoir, " +
+            "\"feu\" pour des braseros en tonneau dans un port, une ruelle ou un chantier, sinon \"aucune\"), " +
+            "\"events\" (0 à 2 événements de combat qui vont avec le lieu, plutôt dans les derniers niveaux : \"grille\" (des ennemis sortent d'une cellule qui s'ouvre), " +
+            "\"porte\" (un ennemi défonce une porte), \"lance-flammes\" (deux lance-flammes au bord du combat)). " +
+            "Format: {\"title\": \"...\", \"levels\": [{\"name\": \"...\", \"scene\": \"...\", \"families\": [\"galsia\", \"donovan\"], \"characters\": [\"Galsia\"], \"boss\": \"Goro\", " +
+            "\"ambience\": \"aucune\", \"flames\": \"feu\", \"events\": [\"porte\"]}]}";
         return (system, prompt);
     }
 
@@ -304,6 +336,18 @@ public static class StoryGenerator
                             .OfType<string>().Distinct().Take(6).ToList();
                     if (e.TryGetProperty("boss", out var b) && b.ValueKind == JsonValueKind.String)
                         idea.Boss = FinalOpponents.FirstOrDefault(k => string.Equals(k.Label, b.GetString()?.Trim(), StringComparison.OrdinalIgnoreCase)).Path;
+                    // Animations : seulement celles qui existent ; ce qui manque est choisi d'après le lieu.
+                    bool hasAmb = e.TryGetProperty("ambience", out var am) && am.ValueKind == JsonValueKind.String;
+                    if (hasAmb) idea.Ambience = MapEffects.Ambiences.FirstOrDefault(a => a.Key == am.GetString()!.Trim().ToLowerInvariant())?.Key;
+                    bool hasFl = e.TryGetProperty("flames", out var fl) && fl.ValueKind == JsonValueKind.String;
+                    if (hasFl) idea.Lights = MapEffects.LightKinds.FirstOrDefault(k => k.Key == fl.GetString()!.Trim().ToLowerInvariant())?.Key;
+                    bool hasEv = e.TryGetProperty("events", out var ev) && ev.ValueKind == JsonValueKind.Array;
+                    if (hasEv)
+                        idea.Events = ev.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String)
+                            .Select(x => MapEffects.EventNames.FirstOrDefault(n => n.Name == x.GetString()!.Trim().ToLowerInvariant()).Value)
+                            .Where(v => v != StopEvent.None).Take(2).ToList();
+                    if (!hasAmb || !hasFl || !hasEv)
+                        FillEffects(idea, new Random(r.Seed + ideas.Count), r.Levels == 1 ? 0.5 : ideas.Count / (double)(r.Levels - 1), !hasAmb, !hasFl, !hasEv);
                     ideas.Add(idea);
                 }
         }
@@ -441,6 +485,9 @@ public static class StoryGenerator
             spec.WidthPx = Math.Clamp((int)Math.Ceiling((58 + (stops - 1) * (NewMapBuilder.ArenaWidth + 9)) * NewMapBuilder.PxPerUnit), NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx);
             spec.HeightPx = MapImage.StandardHeight;
             NewMapBuilder.Spread(spec);
+            spec.Ambience = idea.Ambience;
+            spec.AutoLights = idea.Lights;
+            MapEffects.AssignEvents(spec, idea.Events, rnd);
 
             string name = string.IsNullOrWhiteSpace(idea.Name) ? $"Niveau {i + 1}" : idea.Name;
             string unique = name;

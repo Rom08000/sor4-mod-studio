@@ -157,7 +157,24 @@
   "scene": "un temple ancien sur une île tropicale, statues, torches, jungle",
   "width": 21000,
   "size": 5879758,
-  "sha256": "b5c062903f0c89d94ad4b10f198634dab42ae32bd60cb177b7940c206a9e1359"
+  "sha256": "b5c062903f0c89d94ad4b10f198634dab42ae32bd60cb177b7940c206a9e1359",
+  "lights": [
+   {"kind": "torche", "xPx": 458, "yPx": 800},
+   {"kind": "torche", "xPx": 1181, "yPx": 806},
+   {"kind": "torche", "xPx": 2117, "yPx": 810},
+   {"kind": "torche", "xPx": 3561, "yPx": 747},
+   {"kind": "torche", "xPx": 4186, "yPx": 755},
+   {"kind": "torche", "xPx": 7992, "yPx": 826},
+   {"kind": "torche", "xPx": 8563, "yPx": 837},
+   {"kind": "torche", "xPx": 10812, "yPx": 876},
+   {"kind": "torche", "xPx": 12395, "yPx": 900},
+   {"kind": "torche", "xPx": 13050, "yPx": 939},
+   {"kind": "torche", "xPx": 14670, "yPx": 850},
+   {"kind": "torche", "xPx": 15194, "yPx": 840},
+   {"kind": "torche", "xPx": 16812, "yPx": 652},
+   {"kind": "torche", "xPx": 18899, "yPx": 888},
+   {"kind": "torche", "xPx": 19837, "yPx": 895}
+   ]
  },
  {
   "id": "plage",
@@ -245,7 +262,21 @@
   "scene": "une usine métallurgique, fours rougeoyants, passerelles, chaînes et crochets",
   "width": 21000,
   "size": 4906170,
-  "sha256": "2b42d56c6ca480faac3427e247de20bbdd4ca47ee822efc2dbf34b5bae15462d"
+  "sha256": "2b42d56c6ca480faac3427e247de20bbdd4ca47ee822efc2dbf34b5bae15462d",
+  "lights": [
+   {"kind": "feu", "xPx": 1099, "yPx": 644},
+   {"kind": "feu", "xPx": 2318, "yPx": 652},
+   {"kind": "feu", "xPx": 8881, "yPx": 645},
+   {"kind": "feu", "xPx": 9444, "yPx": 647},
+   {"kind": "feu", "xPx": 10083, "yPx": 648},
+   {"kind": "feu", "xPx": 11040, "yPx": 640},
+   {"kind": "feu", "xPx": 12301, "yPx": 645},
+   {"kind": "feu", "xPx": 13268, "yPx": 638},
+   {"kind": "feu", "xPx": 14372, "yPx": 655},
+   {"kind": "feu", "xPx": 16638, "yPx": 642},
+   {"kind": "feu", "xPx": 17697, "yPx": 643},
+   {"kind": "feu", "xPx": 19917, "yPx": 627}
+   ]
  },
  {
   "id": "chantier",

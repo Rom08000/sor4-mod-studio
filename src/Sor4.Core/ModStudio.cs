@@ -95,7 +95,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 23; // 23 = histoire perso en campagne n° 2, menu principal à 4 entrées (0.1.49) ; 21 = fin de niveau à la mort de l'adversaire de fin, sans portail (0.1.41) ; 22 = avec adversaire de fin, la dernière étape va au bout de la carte (0.1.44) ; 20 = cartes neuves : étapes de relais, butin tiré au hasard ; Survie personnalisée (0.1.35)
+    public const int TweakEngineRevision = 24; // 24 = animations, événements et supports de flammes dessinés sur les cartes neuves (0.1.50-0.1.51) ; 23 = histoire perso en campagne n° 2, menu principal à 4 entrées (0.1.49) ; 21 = fin de niveau à la mort de l'adversaire de fin, sans portail (0.1.41) ; 22 = avec adversaire de fin, la dernière étape va au bout de la carte (0.1.44) ; 20 = cartes neuves : étapes de relais, butin tiré au hasard ; Survie personnalisée (0.1.35)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>
@@ -562,7 +562,7 @@ public sealed class ModStudio
         {
             string file = LevelImagePath(lv.Id);
             if (!File.Exists(file)) { report.Warnings.Add($"Niveau « {lv.Name} » : image de la carte introuvable ({file})."); continue; }
-            try { all.AddRange(Sor4.Core.Levels.NewMapBuilder.BuildTextures(lv.Id, TextureCodec.DecodePng(File.ReadAllBytes(file)))); }
+            try { all.AddRange(Sor4.Core.Levels.NewMapBuilder.BuildTextures(lv.Id, Sor4.Core.Levels.MapSupports.Paint(TextureCodec.DecodePng(File.ReadAllBytes(file)), lv.Map!))); }
             catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
             {
                 report.Warnings.Add($"Niveau « {lv.Name} » : image de la carte illisible ({ex.Message}).");

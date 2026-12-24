@@ -1,5 +1,6 @@
 using Sor4.Core.Formats;
 using Sor4.Core.Levels;
+using Sor4.Core.Story;
 using Sor4.Core.Textures;
 
 namespace Sor4.Core.Tests;
@@ -33,6 +34,76 @@ public class MapEffectsTests
         Assert.Equal(2, MapEffects.GateCount(c.Stops[0]));
     }
 
+    [Fact]
+    public void Automatic_flames_get_a_painted_support_exactly_under_them()
+    {
+        var s = Spec(null, StopEvent.None, StopEvent.None, StopEvent.None);
+        s.AutoLights = "torche";
+        var lights = MapSupports.Effective(s);
+        Assert.InRange(lights.Count, 3, 60);
+        Assert.All(lights, l => { Assert.True(l.Support && l.Auto); Assert.InRange(l.XPx, 0, s.WidthPx); Assert.True(l.YPx > s.FloorTopPx); });
+        Assert.Empty(s.Lights); // recalculées, jamais enregistrées
+        var img = MapImage.Generate(s.WidthPx, s.HeightPx, s.FloorBottomPx, s.FloorTopPx);
+        var painted = MapSupports.Paint(img, s);
+        int Diff(int x, int yTop) { int i = (yTop * img.Width + x) * 4; return Math.Abs(painted.Pixels[i] - img.Pixels[i]) + Math.Abs(painted.Pixels[i + 1] - img.Pixels[i + 1]); }
+        var l0 = lights[0];
+        Assert.True(Diff(l0.XPx, s.HeightPx - l0.YPx + 20) > 30);       // manche de la torche sous la flamme
+        Assert.Equal(0, Diff(l0.XPx + 400, s.HeightPx - l0.YPx + 20));  // rien entre deux supports
+        Assert.Same(img, MapSupports.Paint(img, Spec(null, StopEvent.None)));
+        // Chandelier posé à la main : trois bougies.
+        var hand = Spec(null, StopEvent.None);
+        hand.Lights.Add(new MapLight { Kind = "bougie", XPx = 900, YPx = 700, Support = true });
+        Assert.Equal(3, MapSupports.Effective(hand).Count(l => l.Kind == "bougie"));
+    }
+
+    [Fact]
+    public void Scene_picks_matching_effects_and_ai_answer_is_checked()
+    {
+        var rnd = new Random(1);
+        Assert.Equal("pluie", MapEffects.SuggestAmbience("une ruelle sous la pluie", rnd));
+        Assert.Equal("petales", MapEffects.SuggestAmbience("un jardin japonais", rnd));
+        Assert.Equal("torche", MapEffects.SuggestLights("les égouts de la ville"));
+        Assert.Equal("feu", MapEffects.SuggestLights("les docks la nuit"));
+        Assert.Null(MapEffects.SuggestLights("un centre commercial moderne"));
+        Assert.Null(MapEffects.SuggestLights("un passeport perdu")); // mot entier : « port » ne compte pas ici
+        Assert.Equal(StopEvent.Gate, MapEffects.SuggestEvent("le commissariat et ses cellules", rnd));
+        Assert.Equal(StopEvent.FlameThrowers, MapEffects.SuggestEvent("une usine désaffectée", rnd));
+        var r = new StoryRequest { Levels = 2, Seed = 1 };
+        var (_, ideas) = StoryGenerator.ParseDesign("{\"levels\":[{\"name\":\"A\",\"scene\":\"temple\",\"families\":[\"galsia\"],\"ambience\":\"neige\",\"flames\":\"Torche\",\"events\":[\"grille\",\"rocher\",\"porte\",\"lance-flammes\"]}," +
+            "{\"name\":\"B\",\"scene\":\"les égouts\",\"families\":[\"galsia\"]}]}", r);
+        Assert.Null(ideas[0].Ambience);                        // la neige n'existe pas dans le jeu
+        Assert.Equal("torche", ideas[0].Lights);
+        Assert.Equal(new[] { StopEvent.Gate, StopEvent.DoorBreak }, ideas[0].Events); // 2 au plus, inconnus ignorés
+        Assert.Equal("torche", ideas[1].Lights);               // non précisé par l'IA : choisi d'après le lieu
+    }
+
+    [Fact]
+    public void Events_never_land_on_the_first_or_the_boss_stop()
+    {
+        var s = Spec(null, StopEvent.None, StopEvent.None, StopEvent.None, StopEvent.None);
+        for (int seed = 0; seed < 30; seed++)
+        {
+            MapEffects.AssignEvents(s, new[] { StopEvent.Gate, StopEvent.FlameThrowers, StopEvent.DoorBreak }, new Random(seed));
+            Assert.Equal(StopEvent.None, s.Stops[0].Event);
+            Assert.Equal(StopEvent.None, s.Stops[^1].Event);
+            Assert.Equal(2, s.Stops.Count(st => st.Event != StopEvent.None));
+        }
+    }
+
+    [Fact]
+    public void Ready_made_background_flames_replace_automatic_supports()
+    {
+        var s = Spec(null, StopEvent.None, StopEvent.None);
+        s.AutoLights = "torche";
+        var map = new MapChoice("decor:x", "X", "temple", 21000) { Lights = new[] { new MapLight { Kind = "torche", XPx = 458, YPx = 800 } } };
+        ExistingMaps.FitTo(s, map);
+        Assert.Null(s.AutoLights);
+        var l = Assert.Single(MapSupports.Effective(s));
+        Assert.False(l.Support);
+        var bg = StandardBackgrounds.Parse("[{\"id\":\"t\",\"label\":\"T\",\"scene\":\"s\",\"width\":1,\"size\":1,\"sha256\":\"" + new string('a', 64) + "\",\"lights\":[{\"kind\":\"feu\",\"xPx\":5,\"yPx\":6}]}]");
+        Assert.Equal(6, Assert.Single(bg[0].Lights).YPx);
+    }
+
     [SampleFact]
     public void Every_ambience_and_flame_comes_from_the_game_and_is_declared()
     {
@@ -47,10 +118,11 @@ public class MapEffectsTests
             var deps = NewMapBuilder.DepsOf(bf, NewMapBuilder.DecorPath("essai_fx"), "DecorData").Select(d => d.Name).ToList();
             Assert.Contains(amb.Anim, deps);
             Assert.Contains("animatedsprites/sor4/decor/sprtorch01", deps);
-            // La torche est posée au pixel demandé (100 px = 1 unité), défilement identique au fond.
+            // La torche est posée au pixel demandé (100 px = 1 unité), à l'échelle de son support dessiné (11.3 = flottants).
             var torch = fx.Last().GetMessage(11)!;
             Assert.Equal((long)Math.Round((NewMapBuilder.Left + 9) * 100), (long)torch.GetMessage(2)!.Get(1)!.Varint);
-            Assert.Equal(1UL, torch.GetMessage(3)!.Get(1)!.Varint);
+            Assert.Equal(WireType.Fixed32, torch.GetMessage(3)!.Get(1)!.Wire);
+            Assert.InRange(torch.GetMessage(3)!.Get(1)!.Float, 0.1f, 0.5f); // torche du jeu à 0,2, agrandie de 20 %
         }
         foreach (var k in MapEffects.LightKinds) Assert.NotEmpty(MapEffects.FindInDecors(bf, k.Anim).Objects);
     }

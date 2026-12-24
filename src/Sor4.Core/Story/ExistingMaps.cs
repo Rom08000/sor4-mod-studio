@@ -5,7 +5,11 @@ using Sor4.Core.Levels;
 namespace Sor4.Core.Story;
 
 /// <summary>Une carte déjà créée (niveau enregistré ou décor prêt à l'emploi) qu'une histoire peut reprendre.</summary>
-public sealed record MapChoice(string Key, string Label, string Scene, int Width, int FloorBottomPx = 30, int FloorTopPx = 420);
+public sealed record MapChoice(string Key, string Label, string Scene, int Width, int FloorBottomPx = 30, int FloorTopPx = 420)
+{
+    /// <summary>Flammes déjà dessinées dans l'image (décors prêts à l'emploi).</summary>
+    public IReadOnlyList<MapLight> Lights { get; init; } = Array.Empty<MapLight>();
+}
 
 /// <summary>Reprendre des cartes existantes : choix de la carte de chaque niveau et ajustement des étapes à sa largeur.</summary>
 public static class ExistingMaps
@@ -66,6 +70,8 @@ public static class ExistingMaps
         spec.Prompt = map.Scene;
         spec.WidthPx = map.Width; spec.HeightPx = MapImage.StandardHeight;
         spec.FloorBottomPx = map.FloorBottomPx; spec.FloorTopPx = map.FloorTopPx;
+        // Décor aux flammes déjà dessinées : on anime celles-là au lieu d'ajouter des supports.
+        if (map.Lights.Count > 0) { spec.Lights = map.Lights.Select(l => l.Clone()).ToList(); spec.AutoLights = null; }
         int max = MaxStops(map.Width);
         while (spec.Stops.Count > max && spec.Stops.Count > 2) spec.Stops.RemoveAt(spec.Stops.Count / 2);
         NewMapBuilder.Spread(spec);

@@ -99,10 +99,12 @@ public sealed class NewMapSpec
     public string? Ambience { get; set; }
     /// <summary>Flammes posées sur l'image (torches, bougies, feux).</summary>
     public List<MapLight> Lights { get; set; } = new();
+    /// <summary>Flammes posées automatiquement sur toute la carte, avec leur support dessiné (« torche », « bougie », « feu »).</summary>
+    public string? AutoLights { get; set; }
 
     public NewMapSpec Clone() => new()
     {
-        Seed = Seed, Prompt = Prompt, FinalBoss = FinalBoss, Ambience = Ambience, Lights = Lights.Select(l => l.Clone()).ToList(),
+        Seed = Seed, Prompt = Prompt, FinalBoss = FinalBoss, Ambience = Ambience, Lights = Lights.Select(l => l.Clone()).ToList(), AutoLights = AutoLights,
         Source = Source, WidthPx = WidthPx, HeightPx = HeightPx, FloorBottomPx = FloorBottomPx, FloorTopPx = FloorTopPx,
         Stops = Stops.Select(s => s.Clone()).ToList(),
     };

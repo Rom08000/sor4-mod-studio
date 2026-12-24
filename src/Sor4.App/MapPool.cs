@@ -23,7 +23,7 @@ public static class MapPool
             list.Add(new MapChoice(LevelKey + lv.Id, lv.Name, s.Prompt ?? lv.Name, s.WidthPx, s.FloorBottomPx, s.FloorTopPx));
         }
         foreach (var b in LevelsPage.Standard())
-            list.Add(new MapChoice(StandardKey + b.Id, b.Label, b.Scene, b.Width));
+            list.Add(new MapChoice(StandardKey + b.Id, b.Label, b.Scene, b.Width) { Lights = b.Lights });
         return list;
     }
 

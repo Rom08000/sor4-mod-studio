@@ -684,6 +684,9 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                         spec.Prompt = b.Scene;
                         spec.WidthPx = img.Width; spec.HeightPx = img.Height;
                         spec.FloorBottomPx = 30; spec.FloorTopPx = 420;   // même ligne du sol que les cartes IA
+                        // Flammes déjà dessinées dans ce décor : le jeu les anime, sans supports en plus.
+                        spec.Lights = b.Lights.Select(l => l.Clone()).ToList();
+                        if (b.Lights.Count > 0) spec.AutoLights = null;
                         if (NewMapBuilder.WidthFor(spec.Stops.Count) > img.Width)
                             MainWindow.ShowWarning($"Ce décor accueille au plus {ExistingMaps.MaxStops(img.Width)} étapes ; retirez des étapes avant d'enregistrer.");
                         DrawEditor();
@@ -769,10 +772,11 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                 Canvas.SetTop(mark, (NewMapBuilder.Top(_crateSpec) - c.Y) * NewMapBuilder.PxPerUnit * k - 16);
                 _crateLayer.Children.Add(mark);
             }
-        foreach (var l in _crateSpec.Lights)
+        foreach (var l in MapSupports.Effective(_crateSpec))
         {
             var kind = MapEffects.LightKinds.FirstOrDefault(x => x.Key == l.Kind) ?? MapEffects.LightKinds[0];
-            var mark = new TextBlock { Text = kind.Label[..kind.Label.IndexOf(' ')], FontSize = 15, ToolTip = kind.Label };
+            var mark = new TextBlock { Text = kind.Label[..kind.Label.IndexOf(' ')], FontSize = 15, Opacity = l.Auto ? 0.75 : 1,
+                ToolTip = kind.Label + (l.Auto ? " (posée automatiquement)" : l.Support ? " (support dessiné par le logiciel)" : "") };
             Canvas.SetLeft(mark, l.XPx * k - 8);
             Canvas.SetTop(mark, (_crateSpec.HeightPx - l.YPx) * k - 18);
             _crateLayer.Children.Add(mark);
@@ -828,6 +832,15 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             _pickedImage = made;
             spec.Source = NewMapSpec.SourceAi; spec.WidthPx = made.Width; spec.HeightPx = made.Height;
             spec.FloorBottomPx = 30; spec.FloorTopPx = 420;
+            // Animations assorties à la description, si rien n'est encore choisi (modifiables ensuite).
+            var rnd = new Random();
+            if (spec.Ambience == null && spec.AutoLights == null && spec.Lights.Count == 0)
+            {
+                spec.Ambience = MapEffects.SuggestAmbience(spec.Prompt, rnd);
+                spec.AutoLights = MapEffects.SuggestLights(spec.Prompt);
+            }
+            if (spec.Stops.All(st => st.Event == StopEvent.None) && spec.Stops.Count >= 3)
+                MapEffects.AssignEvents(spec, new[] { MapEffects.SuggestEvent(spec.Prompt, rnd) }, rnd);
             DrawEditor();
         });
         AutomationProperties.SetName(draw, "Créer l'image");
@@ -930,6 +943,8 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         lightKind.Items.Add(new ComboBoxItem { Content = "— Pas de flamme", Tag = "" });
         foreach (var lk in MapEffects.LightKinds) lightKind.Items.Add(new ComboBoxItem { Content = lk.Label, Tag = lk.Key });
         lightKind.SelectedIndex = 0;
+        var drawSupport = new CheckBox { Content = "🖌️ Dessiner aussi le support", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0),
+            ToolTip = "Le logiciel dessine l'applique, le chandelier ou le tonneau sous la flamme (pour une image qui n'en a pas à cet endroit)." };
         canvas.Cursor = System.Windows.Input.Cursors.Arrow;
         lightKind.SelectionChanged += (_, _) => canvas.Cursor = (lightKind.SelectedItem as ComboBoxItem)?.Tag is string { Length: > 0 }
             ? System.Windows.Input.Cursors.Cross : System.Windows.Input.Cursors.Arrow;
@@ -942,7 +957,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             else if ((lightKind.SelectedItem as ComboBoxItem)?.Tag is string { Length: > 0 } key)
             {
                 if (spec.Lights.Count >= 40) { MainWindow.ShowWarning("Au plus 40 flammes par carte."); return; }
-                spec.Lights.Add(new MapLight { Kind = key, XPx = x, YPx = y });
+                spec.Lights.Add(new MapLight { Kind = key, XPx = x, YPx = y, Support = drawSupport.IsChecked == true });
             }
             else return;
             DrawPreview();
@@ -976,9 +991,19 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         amb.SelectionChanged += (_, _) => { if ((amb.SelectedItem as ComboBoxItem)?.Tag is string a) spec.Ambience = a.Length == 0 ? null : a; };
         card.Children.Add(Ui.Text("🎞️ Animations", 13, FontWeights.SemiBold));
         card.Children.Add(Ui.Row(new TextBlock { Text = "Ambiance :", VerticalAlignment = VerticalAlignment.Center }, amb));
-        card.Children.Add(Ui.Row(new TextBlock { Text = "Flammes :", VerticalAlignment = VerticalAlignment.Center }, lightKind,
-            Ui.Button("🧹 Retirer les flammes", (_, _) => { spec.Lights.Clear(); DrawPreview(); })));
-        card.Children.Add(Ui.Muted("Ce sont les animations du jeu (pluie du niveau 3, feuilles et pétales du niveau 6, poussière, torche du bar de Diva, bougies, feu de tonneau). Pour une flamme : choisissez-la puis cliquez sur l'aperçu, à l'endroit d'un support dessiné (applique, chandelier, tonneau) ; un clic sur une flamme la retire."));
+        var auto = new ComboBox { Width = 260 };
+        AutomationProperties.SetName(auto, "Flammes automatiques");
+        auto.Items.Add(new ComboBoxItem { Content = "— Pas de flammes automatiques", Tag = "" });
+        foreach (var lk in MapEffects.LightKinds) auto.Items.Add(new ComboBoxItem { Content = lk.Label + " le long de la carte", Tag = lk.Key });
+        auto.SelectedItem = auto.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (string)x.Tag == (spec.AutoLights ?? "")) ?? auto.Items[0];
+        auto.SelectionChanged += (_, _) => { if ((auto.SelectedItem as ComboBoxItem)?.Tag is string a) { spec.AutoLights = a.Length == 0 ? null : a; DrawPreview(); } };
+        card.Children.Add(Ui.Row(new TextBlock { Text = "Automatiques :", VerticalAlignment = VerticalAlignment.Center }, auto));
+        card.Children.Add(Ui.Row(new TextBlock { Text = "À la main :", VerticalAlignment = VerticalAlignment.Center }, lightKind, drawSupport,
+            Ui.Button("🧹 Retirer", (_, _) => { spec.Lights.Clear(); spec.AutoLights = null; auto.SelectedIndex = 0; DrawPreview(); })));
+        card.Children.Add(Ui.Muted("Ce sont les animations du jeu (pluie du niveau 3, feuilles et pétales du niveau 6, poussière, torche du bar de Diva, bougies, feu de tonneau). " +
+            "Automatiques : le logiciel dessine les appliques, chandeliers ou tonneaux le long du mur du fond et y allume les flammes. " +
+            "À la main : choisissez une flamme puis cliquez sur l'aperçu (cochez « Dessiner aussi le support » si l'image n'en a pas à cet endroit) ; un clic sur une flamme la retire. " +
+            "Les décors prêts à l'emploi qui ont des torches ou des foyers dessinés les allument tout seuls."));
         return card;
     }
 

@@ -6,6 +6,9 @@ namespace Sor4.Core.Levels;
 /// <summary>Un décor prêt à l'emploi : image créée par l'IA, publiée à part sur GitHub et téléchargée à la demande.</summary>
 public sealed record StandardBackground(string Id, string Label, string Scene, int Width, long Size, string Sha256)
 {
+    /// <summary>Flammes déjà dessinées dans l'image (torches, foyers), repérées une fois pour toutes : le jeu les anime.</summary>
+    public List<MapLight> Lights { get; init; } = new();
+
     public string FileName => Id + ".jpg";
     public string Url => $"https://github.com/{StandardBackgrounds.Repo}/releases/download/{StandardBackgrounds.Tag}/{FileName}";
 }

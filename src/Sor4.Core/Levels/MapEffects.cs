@@ -23,7 +23,11 @@ public sealed class MapLight
     /// <summary>Position du pied de la flamme, en pixels depuis le bord gauche et depuis le bas de l'image.</summary>
     public int XPx { get; set; }
     public int YPx { get; set; }
-    public MapLight Clone() => new() { Kind = Kind, XPx = XPx, YPx = YPx };
+    /// <summary>Vrai si le logiciel dessine aussi le support (applique, chandelier, tonneau) dans l'image.</summary>
+    public bool Support { get; set; }
+    /// <summary>Vrai pour une flamme du placement automatique (recalculée, jamais enregistrée).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Auto { get; set; }
+    public MapLight Clone() => new() { Kind = Kind, XPx = XPx, YPx = YPx, Support = Support, Auto = Auto };
 }
 
 /// <summary>
@@ -67,6 +71,55 @@ public static class MapEffects
     public const string FlameThrower = "objects/survival/hazard_flame_thrower";
     private const string GateLevel = "levels/main_campaign/lvl_stage2_1", DoorLevel = "levels/main_campaign/lvl_stage1_1",
         DoorObjectLevel = "levels/main_campaign/lvl_stage2_2", FlameLevel = "levels/survival/lvl_biome_3_a";
+
+    // ---------- Choix automatique (sans IA, ou pour compléter l'IA) ----------
+
+    /// <summary>Mot entier présent dans la description (« abandonn* » : début de mot).</summary>
+    private static bool Has(string scene, params string[] words) => words.Any(w => System.Text.RegularExpressions.Regex.IsMatch(scene,
+        @"(?<![\p{L}])" + System.Text.RegularExpressions.Regex.Escape(w.TrimEnd('*')) + (w.EndsWith('*') ? "" : @"s?(?![\p{L}])"),
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant));
+
+    /// <summary>Ambiance qui va avec le lieu décrit (null : aucune).</summary>
+    public static string? SuggestAmbience(string scene, Random rnd)
+    {
+        if (Has(scene, "pluie", "pluvieu*", "orage", "rain", "storm")) return "pluie";
+        if (Has(scene, "jardin", "temple", "japon*", "cerisier", "garden", "cherry", "sakura", "pagode")) return "petales";
+        if (Has(scene, "parc", "forêt*", "automne", "feuille*", "park", "forest", "autumn", "cimetière", "cemetery")) return "feuilles";
+        if (Has(scene, "usine", "entrepôt", "chantier", "casse", "désert", "factory", "warehouse", "construction", "junkyard", "mine", "grenier", "abandonn*"))
+            return "poussiere";
+        return rnd.NextDouble() < 0.2 ? "poussiere" : null;
+    }
+
+    /// <summary>Flammes qui vont avec le lieu (null : aucune). Des lieux modernes et éclairés n'en ont pas.</summary>
+    public static string? SuggestLights(string scene)
+    {
+        if (Has(scene, "égout", "sewer", "catacombe", "cave", "grotte", "château", "castle", "donjon", "dungeon", "crypte", "mine", "antique", "temple", "souterrain")) return "torche";
+        if (Has(scene, "église", "church", "manoir", "mansion", "opéra", "opera", "bibliothèque", "library", "restaurant chinois", "salle de bal", "ballroom")) return "bougie";
+        if (Has(scene, "docks", "dock", "le port", "du port", "harbour", "harbor", "quai", "ruelle", "alley", "casse", "junkyard", "chantier", "construction", "sous un pont", "under a bridge", "bidonville", "slum", "hangar")) return "feu";
+        return null;
+    }
+
+    /// <summary>Événement qui va avec le lieu, pour une ou deux étapes du niveau.</summary>
+    public static StopEvent SuggestEvent(string scene, Random rnd)
+    {
+        if (Has(scene, "prison", "cellule", "cell", "commissariat", "police", "pénitenc*")) return StopEvent.Gate;
+        if (Has(scene, "usine", "factory", "forge", "fonderie", "arène", "arena", "raffinerie", "chaufferie", "boiler")) return StopEvent.FlameThrowers;
+        if (Has(scene, "rue", "street", "ruelle", "alley", "bar", "métro", "subway", "immeuble", "hôtel", "hotel", "club", "commissariat")) return StopEvent.DoorBreak;
+        return (StopEvent)rnd.Next(1, 4);
+    }
+
+    /// <summary>Étapes qui reçoivent un événement : une ou deux, jamais la première ni celle de l'adversaire de fin.</summary>
+    public static void AssignEvents(NewMapSpec spec, IReadOnlyList<StopEvent> wanted, Random rnd)
+    {
+        foreach (var st in spec.Stops) st.Event = StopEvent.None;
+        var candidates = Enumerable.Range(1, Math.Max(0, spec.Stops.Count - 2)).OrderBy(_ => rnd.Next()).ToList();
+        for (int i = 0; i < wanted.Count && i < candidates.Count; i++)
+            if (wanted[i] != StopEvent.None) spec.Stops[candidates[i]].Event = wanted[i];
+    }
+
+    /// <summary>Noms utilisés avec l'IA de conception.</summary>
+    public static readonly (string Name, StopEvent Value)[] EventNames =
+        { ("grille", StopEvent.Gate), ("porte", StopEvent.DoorBreak), ("lance-flammes", StopEvent.FlameThrowers) };
 
     // ---------- Décor : ambiances et flammes ----------
 
@@ -138,17 +191,22 @@ public static class MapEffects
         (unchecked((long)(v?.Get(1)?.Varint ?? 0)), unchecked((long)(v?.Get(2)?.Varint ?? 0)), unchecked((long)(v?.Get(3)?.Varint ?? 0)));
 
     /// <summary>Pose une copie de l'objet : sprite (pixels) ou émetteur de particules (unités).</summary>
-    private static ProtoMessage PlaceAt(ProtoMessage proto, double xUnits, double yUnits, bool keepZ = true)
+    private static ProtoMessage PlaceAt(ProtoMessage proto, double xUnits, double yUnits, bool keepZ = true, string? flame = null)
     {
         var o = Leaf(proto, keepLights: true);
         if (o.GetMessage(11) is { } sp)
         {
             var (_, _, z) = Int3(sp.GetMessage(2));
             Replace(sp, 2, PxVec((long)Math.Round(xUnits * 100), (long)Math.Round(yUnits * 100), keepZ ? z : 0));
-            // Même défilement que l'image de fond (sinon la flamme glisse par rapport à son support).
-            var scroll = new ProtoMessage();
-            scroll.Fields.Add(ProtoField.CreateVarint(1, 1)); scroll.Fields.Add(ProtoField.CreateVarint(2, 1));
-            Replace(sp, 3, scroll);
+            // Échelle (11.3, deux flottants) : celle du jeu, ajustée à la taille du support dessiné.
+            if (flame != null && sp.GetMessage(3) is { } old && old.Get(1)?.Wire == WireType.Fixed32)
+            {
+                float sx = old.Get(1)!.Float, sy = old.Get(2)?.Wire == WireType.Fixed32 ? old.Get(2)!.Float : sx;
+                float k = MapSupports.FlameFactor(flame, sx);
+                var sc = new ProtoMessage();
+                sc.Fields.Add(ProtoField.CreateFloat(1, sx * k)); sc.Fields.Add(ProtoField.CreateFloat(2, sy * k));
+                Replace(sp, 3, sc);
+            }
             Replace(o, 11, sp);
             // Lumière d'une torche : posée au même endroit.
             foreach (var lf in o.GetAll(5).ToList())
@@ -206,12 +264,13 @@ public static class MapEffects
                 for (double x = left + 4; x < right; x += amb.StepUnits) objects.Add(PlaceAt(proto, x, y));
             }
         }
-        foreach (var light in s.Lights)
+        foreach (var light in MapSupports.Effective(s))
         {
             var kind = LightKinds.FirstOrDefault(k => k.Key == light.Kind) ?? LightKinds[0];
             var (_, protos) = FindInDecors(bf, kind.Anim);
             if (!anims.Contains(kind.Anim)) anims.Add(kind.Anim);
-            objects.Add(PlaceAt(protos[0], left + light.XPx / NewMapBuilder.PxPerUnit, bottom + light.YPx / NewMapBuilder.PxPerUnit, keepZ: false));
+            objects.Add(PlaceAt(protos[0], left + light.XPx / NewMapBuilder.PxPerUnit, bottom + light.YPx / NewMapBuilder.PxPerUnit, keepZ: false,
+                flame: kind.Key));
         }
         int n = 0;
         foreach (var o in objects)

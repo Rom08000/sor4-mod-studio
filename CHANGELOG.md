@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.51] - 2026-12-24
+
+### Ajouté
+- 🪄 **Animations choisies automatiquement** : une histoire générée (avec ou sans 🧠 IA), 🎲 Aléatoire et ✨ Image créée par l'IA choisissent l'ambiance, les flammes et 0 à 2 événements d'étape d'après le décor (pluie pour une ruelle pluvieuse, torches pour des égouts, grille pour un commissariat, lance-flammes pour une usine…). L'IA de conception les propose elle-même ; le logiciel écarte ce qui n'existe pas dans le jeu.
+- 🖌️ **Supports de flammes dessinés par le logiciel** : appliques murales, chandeliers en laiton à trois bougies et braseros en tonneau, peints dans l'image de la carte au pixel où le jeu allume sa flamme (contour à l'encre, éclairage par la gauche, ombre, lueur chaude). Nouveau choix « Flammes automatiques » le long de la carte, et case « Dessiner aussi le support » pour une flamme posée à la main.
+- 🏝️ **Flammes des décors prêts à l'emploi** : les 15 torches du temple de l'île et les 12 foyers de l'usine, repérés dans l'image, s'allument tout seuls.
+
+### Corrigé
+- 🎞️ Les animations ajoutées en 0.1.50 remplaçaient leur échelle d'origine (deux nombres à virgule) par des entiers : la pluie, les feuilles ou une flamme auraient pu s'afficher à une taille fausse. L'échelle du jeu est maintenant conservée, et seulement ajustée pour les flammes.
+
 ## [0.1.50] - 2026-12-24
 
 ### Ajouté
