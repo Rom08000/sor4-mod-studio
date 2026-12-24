@@ -246,9 +246,17 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **🔗 Étapes de relais** : si la carte est longue, le logiciel ajoute tout seul des étapes entre les vôtres (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'environ un écran sans combattre. Un message violet l'annonce au-dessus des étapes.
    - **Butin** : « vie et argent » et « de tout » sont tirés au sort comme dans le jeu (surtout pommes et argent, poulets plus rares), jamais deux fois le même objet de suite.
    - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
-4. **💾 Enregistrer** garde le niveau dans le logiciel (et l'histoire « 🛠️ Mes niveaux », à choisir dans la page Histoires, qui regroupe vos 24 derniers niveaux). **▶ Enregistrer et jouer** met **ce seul niveau** dans le jeu, en quelques secondes, puis propose de lancer le jeu. Dans le jeu : **Histoire**, puis le **chapitre 1 (« Les rues »)**, de préférence sur un emplacement de sauvegarde vide. Pour enchaîner plusieurs niveaux, faites une histoire (page Histoires). Dans la liste, chaque niveau porte son **N° de chapitre dans le jeu** (« Chapitre 3 » = le chapitre 3 affiché par le jeu quand vous jouez « 🛠️ Mes niveaux » ; **glissez un niveau** plus haut ou plus bas pour changer son chapitre, les autres se renumérotent tout seuls, et si « 🛠️ Mes niveaux » est l'histoire jouée, le jeu est remis à jour aussitôt ; au-delà de 24 niveaux, les plus anciens sont marqués « Hors histoire ») et la mention **🎮 dans le jeu : chapitre N** quand il est dans l'histoire jouée. Pour **supprimer plusieurs niveaux d'un coup**, cochez la case à gauche de chacun (ou **☑️ Tout cocher**), puis **🗑️ Supprimer les niveaux cochés** : ils sont retirés des histoires et leurs dossiers vont dans `_corbeille`.
+4. **💾 Enregistrer** garde le niveau dans le logiciel. Un nouveau niveau prend aussi la première place libre de la colonne **🎮 Histoire perso** (s'il en reste). **▶ Enregistrer et jouer** met **ce seul niveau** dans le jeu, en quelques secondes, puis propose de lancer le jeu. Dans le jeu : **HISTOIRE PERSO** (ou **NIVEAUX PERSO**, chapitre 1). Pour **supprimer plusieurs niveaux d'un coup**, cochez la case à gauche de chacun (ou **☑️ Tout cocher**), puis **🗑️ Supprimer les niveaux cochés** : ils sont retirés des histoires et leurs dossiers vont dans `_corbeille`.
 
-Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés dans le dossier des niveaux.
+### 11.0 🎮 La colonne « Histoire perso » (12 chapitres)
+À côté de la liste **🗺️ Mes niveaux**, la colonne **🎮 Histoire perso** compte **12 places**, une par chapitre :
+- **glissez un niveau** de la liste sur une place : il devient ce chapitre (l'ancien occupant revient dans la liste) ; lâché sur une place libre, il se met à la suite ;
+- **glissez un chapitre** sur un autre pour les **échanger** ; lâchez-le sur la liste, ou cliquez sur **✖**, pour le **retirer** ;
+- on ne peut pas choisir plus de 12 niveaux ;
+- **avec moins de 12 niveaux, la fin est complétée par les chapitres d'origine du jeu** : avec 3 niveaux, les chapitres 4 à 12 sont ceux du jeu (chaque place libre indique lequel) ;
+- **🎮 Mettre dans le jeu** prépare cette histoire (« 🛠️ Mes niveaux ») et propose de lancer le jeu. Si elle est déjà dans le jeu, chaque changement de la colonne y est reporté aussitôt.
+
+Dans la liste, un niveau placé dans la colonne porte **🎮 Chapitre N** ; les autres gardent leur N° de rangement (glissez-les plus haut ou plus bas pour ranger la liste, sans effet sur les chapitres).
 
 ### 11.1 📁 Le dossier des niveaux
 Chaque niveau créé a son **sous-dossier**, au nom du niveau, dans le dossier des niveaux (par défaut `Documents\SOR4 Mod Studio\Niveaux`) :
@@ -268,27 +276,28 @@ Les niveaux créés avec la version 0.1.22 (copies de cartes du jeu) restent jou
 À l'essai (🧪) : les cartes neuves n'ont pas encore été jouées en jeu. Les fichiers produits ont été vérifiés (étapes, ennemis, image découpée et relue), pas encore leur rendu ni le comportement de la caméra.
 
 ## 12. Les histoires 📖
-Le menu du jeu ne peut pas recevoir de nouvelle entrée : c'est le contenu du **mode Histoire** qui change. Vous gardez l'histoire d'origine et vous choisissez, avant de jouer, laquelle le jeu utilisera.
+Lancé par **▶ JOUER**, le jeu gagne **deux entrées dans son menu principal**, sous **CHOIX DU NIVEAU** :
+- **HISTOIRE PERSO** joue votre histoire depuis le chapitre 1 ;
+- **NIVEAUX PERSO** affiche ses chapitres, sous leurs vrais noms (nom de vos niveaux), et lance celui de votre choix.
 
-La page **📖 Histoires** a trois onglets : **🎬 Histoire jouée** (celle que le jeu utilisera), **📚 Mes histoires** (créer et modifier) et **✨ Créer automatiquement**.
+**HISTOIRE** et **CHOIX DU NIVEAU** restent ceux du jeu d'origine, sans aucun changement. Les deux entrées sont ajoutées en mémoire au démarrage (SOR4.exe n'est pas modifié) ; pour cela le jeu démarre **hors ligne** : l'entrée « Rejoindre en ligne » laisse sa place, et les parties en ligne ne sont pas possibles pendant cette session (lancer le jeu depuis Steam les retrouve). Si la version du jeu n'est pas celle prévue, rien n'est modifié et un message l'indique.
+
+⚠️ Lancé depuis Steam (et non par ▶ JOUER), le jeu n'a pas les deux entrées perso : l'entrée qui porte le nom « HISTOIRE PERSO » est alors le « Rejoindre en ligne » d'origine. Pour retrouver exactement le menu d'origine, utilisez **↩️ Revenir au jeu d'origine**.
+
+La page **📖 Histoires** a trois onglets : **🎬 Histoire perso** (celle que « HISTOIRE PERSO » jouera), **📚 Mes histoires** (créer et modifier) et **✨ Créer automatiquement**.
 
 ![Mes histoires](images/capture-histoires.png)
 
 ### 12.1 Composer une histoire à la main
-1. Ouvrez **📚 Mes histoires**, puis :
-   - **➕ Seconde histoire (origine + chapitres en plus)** : l'histoire d'origine est reprise, avec un 13e chapitre à remplir. Vous pouvez aussi changer les niveaux des 12 chapitres ;
-   - ou **➕ Histoire entièrement nouvelle** : un seul chapitre pour commencer.
-2. Pour chaque chapitre, choisissez ses niveaux dans l'ordre où ils seront joués : niveaux de l'histoire (« 2-1 Le commissariat »), niveaux bonus rétro, Boss Rush et arènes de Survie (🧪 essai). **➕ Ajouter un niveau**, **↑** pour monter un niveau, **🗑️** pour le retirer, **↩️ Comme à l'origine** pour retrouver le chapitre du jeu.
+1. Ouvrez **📚 Mes histoires**, puis **➕ Nouvelle histoire** (un seul chapitre pour commencer).
+2. Pour chaque chapitre, choisissez ses niveaux dans l'ordre où ils seront joués : vos niveaux, niveaux de l'histoire (« 2-1 Le commissariat »), niveaux bonus rétro, Boss Rush et arènes de Survie (🧪 essai). **➕ Ajouter un niveau**, **↑** pour monter un niveau, **🗑️** pour le retirer.
    - **Chaque chapitre doit se terminer par un niveau marqué 🏁** : une fin de chapitre du jeu (1-3, 2-3, 3-2…), le Boss Rush ou une carte neuve. Le jeu ne sait clore un chapitre que sur ce genre de niveau ; sans cela il plante à la sortie. Le logiciel refuse d'enregistrer une histoire qui ne respecte pas cette règle. Une carte neuve termine toujours son chapitre : placez-la en dernier.
-   - **Jouez sur un emplacement de sauvegarde vide** pour commencer au chapitre 1 : un emplacement déjà avancé reprend à son chapitre (« Niveau 12 » lance le 12e chapitre).
-   - Le jeu compte toujours 12 chapitres. Une histoire plus courte est répétée jusqu'au 12e : avec 2 chapitres, le chapitre 3 rejoue le 1er, le 4e le 2e, etc. La fin du jeu (générique) ne vient qu'après le chapitre 12.
+   - Le jeu compte toujours 12 chapitres : **une histoire plus courte est complétée par les chapitres d'origine du jeu** (avec 2 chapitres, les chapitres 3 à 12 sont ceux du jeu). La fin du jeu (générique) vient après le chapitre 12.
 3. Donnez un nom, puis **💾 Enregistrer et utiliser**.
-4. Dans le jeu : **Histoire**, puis choisissez le chapitre. Le chapitre 1 joue les niveaux que vous avez mis dans le chapitre 1, et ainsi de suite.
+4. **▶ JOUER**, puis dans le jeu : **HISTOIRE PERSO**, ou **NIVEAUX PERSO** pour choisir le chapitre.
 
-Pour changer d'histoire avant de jouer : Accueil, liste **📖 Histoire jouée**, puis **JOUER**. « 📕 Histoire d'origine » remet l'histoire du jeu.
-
-### 12.2 Choisir l'histoire jouée
-Accueil ou onglet **🎬 Histoire jouée** : choisissez l'histoire, puis **JOUER**.
+### 12.2 Choisir l'histoire perso
+Accueil (liste **📖 Histoire perso**) ou onglet **🎬 Histoire perso** : choisissez l'histoire, puis **▶ JOUER**. Pour retrouver le jeu sans rien de changé : **↩️ Revenir au jeu d'origine** (Accueil), ou lancez le jeu depuis Steam.
 
 Limites : les chapitres après le 12e sont un essai (l'écran des chapitres du jeu n'en prévoit peut-être que 12). Les arènes de Survie et le Boss Rush dans une histoire sont aussi à l'essai. Les cartes neuves se créent dans 🛠️ Niveaux (voir plus bas).
 
@@ -301,7 +310,7 @@ Page **📖 Histoires**, onglet **✨ Créer automatiquement** (l'🧙 Assistant
 1. Un **nom**, le **nombre de niveaux** (2 à 12 ; un niveau = un chapitre, avec son boss), la **difficulté** (🙂 facile à 💀 mania) et le **volume** (⚡ court : 4 à 6 étapes par niveau, ⚔️ normal : 5 à 7, 🏋️ long : 6 à 8).
 2. Options : **🕹️ ennemis rétro** (SOR1 à 3) dans la 2e moitié ; **🧠 laisser l'IA imaginer les niveaux** ; **✨ faire créer les images des cartes par l'IA** ; **🗂️ reprendre des cartes déjà créées** (vos niveaux avec image et les décors prêts à l'emploi) : rapide, aucune image à créer, chaque niveau prend la carte la plus proche du décor imaginé. Sans IA, le logiciel fait tout seul, avec des cartes dessinées.
 3. **🪄 Générer l'histoire**. Les niveaux sont créés de zéro et vont crescendo, comme dans le jeu : Galsia et Donovan d'abord, puis police, Diamond, Raven, Gold, karatékas, Big Ben, Élite ; des variantes plus fortes au fil des niveaux ; des groupes plus gros et des deux côtés ; un mini-boss au milieu des niveaux avancés ; à la fin de chaque niveau un **adversaire de fin** différent, de plus en plus redoutable (d'abord des ennemis coriaces comme Goro, Heart ou Queen, puis les boss : Diva, Nora, Kalaas, Mariah, les doubles des héros… jusqu'à Mr. Y et Ms. Y) — il arrive en dernier, sa barre de vie s'affiche en bas et **sa mort termine le niveau**, sans portail ; tonneaux, poubelles et caisses à chaque étape.
-4. Choisissez l'histoire dans **🎬 Histoire jouée**, puis jouez sur un **emplacement de sauvegarde vide**. Chaque niveau reste modifiable dans **Niveaux**.
+4. Choisissez l'histoire dans **🎬 Histoire perso**, **▶ JOUER**, puis **HISTOIRE PERSO** dans le menu du jeu. Chaque niveau reste modifiable dans **Niveaux**.
 
 Avec une IA d'images, comptez environ 5 images par carte. Avec l'IA locale (Unsloth Studio), chaque image **prolonge la précédente** : la rue est continue, sans cassure entre deux images, et le bas des façades tombe toujours à la même hauteur, juste au-dessus du sol où l'on se bat, dans tous les niveaux. Avec OpenAI, les images sont dessinées séparément puis fondues entre elles. Avec FLUX.2 klein dans Unsloth Studio, la première image prend 3 à 4 minutes (préparation du modèle), les suivantes 15 à 30 secondes selon la carte graphique.
 

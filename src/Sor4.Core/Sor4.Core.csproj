@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Characters\parts.json" LogicalName="Sor4.Core.Characters.parts.json" />
+    <EmbeddedResource Include="Game\menu-patch.json" LogicalName="Sor4.Core.Game.menu-patch.json" />
     <InternalsVisibleTo Include="Sor4.Core.Tests" />
   </ItemGroup>
 

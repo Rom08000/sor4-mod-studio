@@ -22,16 +22,49 @@ public class StoryCampaignTests
     }
 
     [SampleFact]
-    public void A_short_story_is_repeated_up_to_the_12_chapters_the_game_expects()
+    public void A_short_story_goes_to_campaign_2_and_is_completed_with_the_original_chapters()
     {
         var bf = Samples.Vanilla();
+        var origin = StoryCampaign.ReadChapters(bf);
+        Assert.Empty(StoryCampaign.ReadCustomChapters(bf));
         StoryCampaign.Write(bf, new[] { new[] { L13 }, new[] { L21, "levels/main_campaign/lvl_stage2_3" } });
-        var ch = StoryCampaign.ReadChapters(Bigfile.ParseRaw(bf.ToRaw()));
+        var re = Bigfile.ParseRaw(bf.ToRaw());
+        Assert.Equal(origin, StoryCampaign.ReadChapters(re));          // histoire d'origine intacte
+        var ch = StoryCampaign.ReadCustomChapters(re);
         Assert.Equal(12, ch.Count);
         Assert.Equal(new[] { L13 }, ch[0]);
         Assert.Equal(new[] { L21, "levels/main_campaign/lvl_stage2_3" }, ch[1]);
-        Assert.Equal(new[] { L13 }, ch[10]);
-        Assert.Equal(new[] { L21, "levels/main_campaign/lvl_stage2_3" }, ch[11]);
+        for (int i = 2; i < 12; i++) Assert.Equal(origin[i], ch[i]);  // la fin = chapitres d'origine de même rang
+        var meta = ProtoMessage.Parse(re.OfType(StoryCampaign.MetaType).First().Payload);
+        Assert.Equal(3, meta.GetAll(14).Count());
+        // Réécrire la même histoire ne change rien ; une autre remplace la campagne n° 2 sans en ajouter.
+        Assert.False(StoryCampaign.Write(re, ch));
+        Assert.True(StoryCampaign.Write(re, new[] { new[] { L21, "levels/main_campaign/lvl_stage2_3" } }));
+        Assert.Equal(3, ProtoMessage.Parse(re.OfType(StoryCampaign.MetaType).First().Payload).GetAll(14).Count());
+    }
+
+    [SampleFact]
+    public void The_main_menu_gets_custom_labels_chapter_titles_and_layout()
+    {
+        var bf = Samples.Vanilla();
+        var lv = new Sor4.Core.Levels.CustomLevel { Id = "abc", Name = "Carte neuve" };
+        var chapters = new List<IReadOnlyList<string>> { new[] { lv.StagePath(0) }, new[] { L21, "levels/main_campaign/lvl_stage2_3" } };
+        var changed = StoryMenu.Apply(bf, chapters, new Dictionary<string, string> { [lv.StagePath(0)] = lv.Name });
+        Assert.Contains(StoryMenu.LocType, changed);
+        Assert.Contains(StoryMenu.GuiType, changed);
+        var re = Bigfile.ParseRaw(bf.ToRaw());
+        var langs = ProtoMessage.Parse(re.OfType(StoryMenu.LocType).First().Payload).GetAll(1).Select(f => f.AsMessage()!)
+            .ToDictionary(l => l.Get(1)!.String, l => l.GetAll(2).Select(f => f.AsMessage()!).GroupBy(x => x.Get(1)!.String).ToDictionary(g => g.Key, g => g.First().Get(2)!.String));
+        Assert.Equal("HISTOIRE PERSO", langs["fr"]["JOIN"]);
+        Assert.Equal("NIVEAUX PERSO", langs["fr"]["QUIT_ONLINE_SESSION"]);
+        Assert.Equal("CUSTOM STORY", langs["en"]["JOIN"]);
+        Assert.Equal("CARTE NEUVE", langs["fr"]["DBG_STAGE1"]);
+        Assert.Equal("CARTE NEUVE", langs["en"]["CHALLENGE_NAME_2_0"]);
+        Assert.Equal(langs["fr"]["STAGE_2"], langs["fr"]["DBG_STAGE2"]);  // niveau d'origine : nom du chapitre d'origine
+        Assert.Equal(langs["en"]["STAGE_2"], langs["en"]["CHALLENGE_NAME_2_1"]);
+        Assert.Equal(1351, re.Find(StoryMenu.GuiType, StoryMenu.MainMenu)!.Payload.Length);
+        // Deuxième passage : plus rien à changer.
+        Assert.Empty(StoryMenu.Apply(re, chapters, new Dictionary<string, string> { [lv.StagePath(0)] = lv.Name }));
     }
 
     [SampleFact]
@@ -62,7 +95,7 @@ public class StoryCampaignTests
     }
 
     [SampleFact]
-    public void Writes_a_second_story_and_keeps_everything_else()
+    public void Writes_the_custom_story_and_keeps_everything_else()
     {
         var bf = Bigfile.ParseRaw(Samples.VanillaRaw());
         var before = bf.Entries.Select(e => e.Payload).ToArray();
@@ -71,28 +104,28 @@ public class StoryCampaignTests
         story.Chapters[0] = new() { L21, Bonus, L13 };
         story.Chapters.Add(new() { L11, L13 });                 // 13e chapitre
         var report = TweakEngine.Apply(bf, new TweakSettings { Story = story });
-        Assert.Equal(new[] { StoryCampaign.MetaType }, report.ChangedByTweak["histoire"]);
+        Assert.Contains(StoryCampaign.MetaType, report.ChangedByTweak["histoire"]);
 
         var reread = Bigfile.ParseRaw(bf.ToRaw());
-        var ch = StoryCampaign.ReadChapters(reread);
+        Assert.Equal(origin, StoryCampaign.ReadChapters(reread));
+        var ch = StoryCampaign.ReadCustomChapters(reread);
         Assert.Equal(13, ch.Count);
         Assert.Equal(new[] { L21, Bonus, L13 }, ch[0]);
         Assert.Equal(origin[1], ch[1]);
         Assert.Equal(new[] { L11, L13 }, ch[12]);
-        // Seuils de score repris : chapitre 1 garde les siens, le 13e reprend ceux du 12e.
+        // Seuils de score repris : chapitre 1 garde ceux du chapitre d'origine 1, le 13e reprend ceux du 12e.
         var meta = ProtoMessage.Parse(reread.OfType(StoryCampaign.MetaType).First().Payload);
-        var chapters = meta.GetAll(14).First().AsMessage()!.GetAll(1).Select(f => f.AsMessage()!).ToList();
+        var camps = meta.GetAll(14).Select(f => f.AsMessage()!).ToList();
+        var chapters = camps[StoryCampaign.CustomCampaign].GetAll(1).Select(f => f.AsMessage()!).ToList();
         Assert.Equal(46800UL, chapters[0].Get(5)!.Varint);
         Assert.Equal(chapters[11].Get(5)!.Varint, chapters[12].Get(5)!.Varint);
-        // Rien d'autre ne change.
+        // Les deux campagnes du jeu sont intactes à l'octet près.
+        var vanillaCamps = ProtoMessage.Parse(before[Array.FindIndex(bf.Entries.ToArray(), e => e.TypeName == StoryCampaign.MetaType)]).GetAll(14).ToList();
+        for (int i = 0; i < 2; i++) Assert.True(vanillaCamps[i].Bytes.AsSpan().SequenceEqual(meta.GetAll(14).ElementAt(i).Bytes));
+        // Rien d'autre ne change (hors textes et mise en page du menu).
         for (int i = 0; i < before.Length; i++)
-            if (reread.Entries[i].TypeName != StoryCampaign.MetaType) Assert.True(before[i].AsSpan().SequenceEqual(reread.Entries[i].Payload));
-
-        // Revenir à l'histoire d'origine redonne le fichier d'origine à l'octet près pour cette entrée.
-        var bf2 = Bigfile.ParseRaw(bf.ToRaw());
-        StoryCampaign.Write(bf2, origin.Select(c => (IReadOnlyList<string>)c).ToList());
-        var metaIdx = Array.FindIndex(bf.Entries.ToArray(), e => e.TypeName == StoryCampaign.MetaType);
-        Assert.True(before[metaIdx].AsSpan().SequenceEqual(bf2.Entries[metaIdx].Payload));
+            if (reread.Entries[i].TypeName is not (StoryCampaign.MetaType or StoryMenu.LocType or StoryMenu.GuiType))
+                Assert.True(before[i].AsSpan().SequenceEqual(reread.Entries[i].Payload));
     }
 
     [SampleFact]

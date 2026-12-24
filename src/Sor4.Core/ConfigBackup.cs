@@ -18,6 +18,8 @@ public sealed class ConfigExport
     public List<Story.CustomStory> Stories { get; set; } = new();
     public List<Survival.CustomSurvival> Survivals { get; set; } = new();
     public List<CustomLevel> Levels { get; set; } = new();
+    /// <summary>Colonne « Histoire perso » de la page Niveaux (identifiants des niveaux, dans l'ordre).</summary>
+    public List<string>? MyStoryIds { get; set; }
     /// <summary>Réglages de l'IA, sans les clés (elles restent chiffrées sur le PC d'origine).</summary>
     public Ai.AiSettings Ai { get; set; } = new();
 }
@@ -40,7 +42,7 @@ public static class ConfigBackup
     {
         AppVersion = appVersion, Date = DateTime.Now,
         Settings = s.Settings, Players = s.Players, SurvivalResume = s.SurvivalResume,
-        Stories = s.Stories, Survivals = s.Survivals, Levels = s.Levels, Ai = s.Ai,
+        Stories = s.Stories, Survivals = s.Survivals, Levels = s.Levels, MyStoryIds = s.MyStoryIds, Ai = s.Ai,
     };
 
     /// <summary>Écrit le fichier. Avec <paramref name="withImages"/>, l'image de chaque niveau est incluse (plusieurs Mo chacune).</summary>
@@ -92,6 +94,7 @@ public static class ConfigBackup
         state.Players = c.Players ?? new();
         state.SurvivalResume = c.SurvivalResume ?? new();
         if (c.Ai != null) state.Ai = c.Ai;
+        if (c.MyStoryIds != null) state.MyStoryIds = c.MyStoryIds.ToList();
         state.Stories = Merge(state.Stories, c.Stories, x => x.Name);
         state.Survivals = Merge(state.Survivals, c.Survivals, x => x.Name);
 

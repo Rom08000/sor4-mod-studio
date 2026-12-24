@@ -9,12 +9,11 @@ using Sor4.Core.Story;
 namespace Sor4.App.Pages;
 
 /// <summary>
-/// Histoires : choisir l'histoire jouée par le mode Histoire du jeu, et créer ses propres histoires
+/// Histoires : choisir l'histoire jouée par « HISTOIRE PERSO » (menu principal du jeu), et créer ses propres histoires
 /// en enchaînant des niveaux existants (chapitres remplacés ou ajoutés après le 12e).
 /// </summary>
 public sealed class StoriesPage : UserControl, IRefreshable
 {
-    public const string OriginLabel = "📕 Histoire d'origine";
     private readonly StackPanel _root = new();
     private List<List<string>> _origin = new();
     private List<StoryLevel> _levels = new();
@@ -27,7 +26,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
 
     public void Refresh() => _ = BuildAsync();
 
-    /// <summary>Écrit l'histoire choisie dans le jeu (null = histoire d'origine), avec les autres réglages inchangés.</summary>
+    /// <summary>Écrit l'histoire perso dans le jeu (null = aucune), avec les autres réglages inchangés. L'histoire d'origine ne change jamais.</summary>
     public static async Task<bool> UseStoryAsync(CustomStory? story)
     {
         var studio = Services.Studio!;
@@ -36,9 +35,9 @@ public sealed class StoriesPage : UserControl, IRefreshable
         // Les niveaux créés utilisés par cette histoire sont écrits avec elle.
         var used = story?.Chapters.SelectMany(c => c).ToHashSet() ?? new HashSet<string>();
         s.Levels = studio.State.Levels.Where(l => l.StagePaths().Any(used.Contains)).Select(l => l.Clone()).ToList();
-        bool ok = await MainWindow.Instance.RunBusy(story == null ? "Retour à l'histoire d'origine…" : $"Mise en place de « {story.Name} »…",
+        bool ok = await MainWindow.Instance.RunBusy(story == null ? "Retrait de l'histoire perso…" : $"Mise en place de « {story.Name} »…",
             _ => Task.Run(() => studio.ApplySettings(s)), "📖");
-        if (ok) MainWindow.Instance.SetStatus(story == null ? "Histoire d'origine remise ✅" : $"Histoire « {story.Name} » prête ✅ : jouez en mode Histoire.");
+        if (ok) MainWindow.Instance.SetStatus(story == null ? "Histoire perso retirée ✅" : $"Histoire « {story.Name} » prête ✅ : dans le jeu, « HISTOIRE PERSO » (lancez-le avec ▶ JOUER).");
         return ok;
     }
 
@@ -46,10 +45,11 @@ public sealed class StoriesPage : UserControl, IRefreshable
     {
         var studio = Services.Studio!;
         var box = new ComboBox { Name = name, Width = width };
-        box.Items.Add(new ComboBoxItem { Content = OriginLabel, Tag = null });
         foreach (var st in studio.State.Stories) box.Items.Add(new ComboBoxItem { Content = "📗 " + st.Name, Tag = st.Name });
+        if (box.Items.Count == 0) box.Items.Add(new ComboBoxItem { Content = "📭 Aucune histoire pour l'instant", Tag = null, IsEnabled = false });
         string? active = studio.State.Settings.Story?.Name;
-        box.SelectedItem = box.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == active) ?? box.Items[0];
+        box.SelectedItem = box.Items.Cast<ComboBoxItem>().FirstOrDefault(i => i.Tag is string t && t == active);
+        if (box.SelectedItem == null && studio.State.Stories.Count == 0) box.SelectedIndex = 0;
         return box;
     }
 
@@ -72,16 +72,17 @@ public sealed class StoriesPage : UserControl, IRefreshable
         }
         _root.Children.RemoveAt(1);
 
-        // 1) Histoire jouée
+        // 1) Histoire perso jouée
         var picker = StoryPicker("Histoire");
         var current = studio.State.Settings.Story;
         _root.Children.Add(Ui.Card(Ui.Stack(
-            Ui.Sub("🎬 Histoire jouée"),
-            Ui.Muted("Choisissez l'histoire que le jeu jouera, puis lancez le jeu. Dans le jeu : mode Histoire, puis choisissez le chapitre. " +
-                     "Le menu du jeu reste le même : c'est le contenu des chapitres qui change. Vous revenez à l'histoire d'origine quand vous voulez."),
-            Ui.Text("💡 Pour jouer votre histoire depuis le début, prenez un emplacement de sauvegarde vide (nouvelle partie). " +
-                    "Un emplacement déjà avancé reprend à son chapitre : par exemple « Niveau 12 » lance le 12e chapitre.", 13, FontWeights.SemiBold, Ui.Res("Violet")),
-            Ui.Text(current == null ? "En ce moment : 📕 histoire d'origine" : $"En ce moment : 📗 {current.Name} ({current.Chapters.Count} chapitres)", 16, FontWeights.SemiBold, Ui.Res("Violet")),
+            Ui.Sub("🎬 Histoire perso"),
+            Ui.Muted("Choisissez votre histoire, puis lancez le jeu avec ▶ JOUER (Accueil). Le menu principal du jeu gagne deux entrées sous « CHOIX DU NIVEAU » : " +
+                     "« HISTOIRE PERSO » joue votre histoire depuis le début, « NIVEAUX PERSO » permet de choisir un de ses chapitres. " +
+                     "« HISTOIRE » et « CHOIX DU NIVEAU » restent ceux du jeu d'origine. Une histoire de moins de 12 chapitres est complétée par les chapitres d'origine du jeu."),
+            Ui.Text("💡 Les deux entrées n'apparaissent que si le jeu est lancé par SOR4 Mod Studio (▶ JOUER) : elles sont ajoutées au démarrage, sans modifier SOR4.exe. " +
+                    "Le jeu démarre alors hors ligne (pas de parties en ligne pendant cette session).", 13, FontWeights.SemiBold, Ui.Res("Violet")),
+            Ui.Text(current == null ? "En ce moment : aucune histoire perso dans le jeu" : $"En ce moment : 📗 {current.Name} ({current.Chapters.Count} chapitre(s))", 16, FontWeights.SemiBold, Ui.Res("Violet")),
             Ui.Row(picker, Ui.Button("✅ Utiliser cette histoire", async (_, _) =>
             {
                 if (await UseStoryAsync(Selected(picker))) Refresh();
@@ -101,16 +102,11 @@ public sealed class StoriesPage : UserControl, IRefreshable
         }
         _root.Children.Add(Ui.Card(Ui.Stack(
             Ui.Sub("📚 Mes histoires"),
-            Ui.Muted("Une histoire enchaîne des niveaux du jeu dans l'ordre de votre choix : niveaux de l'histoire, niveaux bonus rétro, Boss Rush, arènes de Survie (essai). " +
-                     "« Seconde histoire » : partez de l'histoire d'origine et ajoutez vos chapitres après le 12e, ou créez une histoire entièrement nouvelle."),
+            Ui.Muted("Une histoire enchaîne des niveaux dans l'ordre de votre choix : vos niveaux, niveaux de l'histoire, niveaux bonus rétro, Boss Rush, arènes de Survie (essai). " +
+                     "Elle se joue dans le jeu avec « HISTOIRE PERSO » ; avec moins de 12 chapitres, la fin est complétée par les chapitres d'origine."),
             list,
             Ui.Row(
-                Ui.Button("➕ Seconde histoire (origine + chapitres en plus)", (_, _) => StartEdit(new CustomStory
-                {
-                    Name = NewName("Seconde histoire"),
-                    Chapters = _origin.Select(c => c.ToList()).Append(new List<string> { (_levels.FirstOrDefault(l => l.EndsChapter) ?? _levels[0]).Path }).ToList(),
-                }, null)),
-                Ui.Button("➕ Histoire entièrement nouvelle", (_, _) => StartEdit(new CustomStory
+                Ui.Button("➕ Nouvelle histoire", (_, _) => StartEdit(new CustomStory
                 {
                     Name = NewName("Nouvelle histoire"),
                     Chapters = new() { new() { (_levels.FirstOrDefault(l => l.EndsChapter) ?? _levels[0]).Path } },
@@ -123,7 +119,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
         var cards = _root.Children.Cast<UIElement>().Skip(_root.Children.Count - 3).ToList();
         foreach (var c in cards) _root.Children.Remove(c);
         if (_wish != null) Ui.SelectTab("histoires", 2);
-        _root.Children.Add(Ui.Tabs("histoires", ("🎬 Histoire jouée", cards[0]), ("📚 Mes histoires", cards[1]), ("✨ Créer automatiquement", cards[2])));
+        _root.Children.Add(Ui.Tabs("histoires", ("🎬 Histoire perso", cards[0]), ("📚 Mes histoires", cards[1]), ("✨ Créer automatiquement", cards[2])));
         _wish = null;
 
         _editor = new StackPanel();
@@ -262,7 +258,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
             studio.State.Stories.Add(story);
             studio.SaveState();
             MainWindow.ShowInfo($"🎉 « {n} » est prête : {made.Count} niveaux neufs ({string.Join(", ", made.Select(l => l.Name))}).\n\n" +
-                                "Choisissez-la dans « 🎬 Histoire jouée », puis prenez un emplacement de sauvegarde vide. Chaque niveau reste modifiable dans la page Niveaux.");
+                                "Choisissez-la dans « 🎬 Histoire perso », lancez le jeu avec ▶ JOUER, puis « HISTOIRE PERSO » dans le menu du jeu. Chaque niveau reste modifiable dans la page Niveaux.");
             Refresh();
         }, big: true);
         AutomationProperties.SetName(go, "Générer l'histoire");

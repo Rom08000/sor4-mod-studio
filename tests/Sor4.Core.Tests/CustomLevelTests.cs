@@ -58,7 +58,7 @@ public class CustomLevelTests
         Assert.DoesNotContain(last, c => c.Contains("/diva/"));
         Assert.Contains("characters/sor4_enemies/shiva/chrsor4shivasurvival", last);
         // L'histoire joue les 3 étapes.
-        Assert.Equal(lv.StagePaths(), StoryCampaign.ReadChapters(re)[0]);
+        Assert.Equal(lv.StagePaths(), StoryCampaign.ReadCustomChapters(re)[0]);
     }
 
     [SampleFact]

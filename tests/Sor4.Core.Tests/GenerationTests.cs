@@ -246,6 +246,6 @@ public class GenerationTests
         var written = LevelBuilder.Write(bf, levels);
         Assert.NotEmpty(written);
         foreach (var l in levels) Assert.NotNull(bf.Find("LevelData", l.StagePath(0)));
-        Assert.True(StoryCampaign.Write(bf, StoryCampaign.PadToGameChapters(StoryGenerator.Chapters(levels), 12)));
+        Assert.True(StoryCampaign.Write(bf, StoryGenerator.Chapters(levels)));
     }
 }

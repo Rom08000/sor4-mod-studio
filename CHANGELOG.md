@@ -5,6 +5,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.49] - 2026-12-24
+
+### Ajouté
+- 🎮 **Deux entrées dans le menu principal du jeu**, sous « CHOIX DU NIVEAU » : **HISTOIRE PERSO** (votre histoire depuis le chapitre 1) et **NIVEAUX PERSO** (choix d'un de ses chapitres, affichés sous leurs vrais noms). « HISTOIRE » et « CHOIX DU NIVEAU » restent ceux du jeu d'origine. Les entrées sont ajoutées en mémoire au lancement par ▶ JOUER (SOR4.exe n'est pas modifié) ; le jeu démarre alors hors ligne, à la place de « Rejoindre en ligne ». Version du jeu inconnue : rien n'est modifié.
+- 🧩 **Colonne « 🎮 Histoire perso »** dans la page Niveaux : glissez jusqu'à 12 niveaux, un par chapitre ; échange par glisser-déposer, retrait par ✖ ou en relâchant sur la liste. Les places libres gardent le chapitre d'origine du jeu de même rang. Bouton « 🎮 Mettre dans le jeu ».
+
+### Modifié
+- 📕 **« Histoire d'origine » retirée** des listes d'histoires (Accueil et page Histoires) : l'histoire d'origine du jeu n'est plus jamais remplacée, elle reste dans « HISTOIRE ».
+- 📖 Une histoire de moins de 12 chapitres est **complétée par les chapitres d'origine** du jeu (elle était répétée jusqu'au 12e).
+- ➕ « Seconde histoire (origine + chapitres en plus) » remplacée par « ➕ Nouvelle histoire ».
+
 ## [0.1.48] - 2026-12-24
 
 ### Ajouté

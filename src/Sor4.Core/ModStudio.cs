@@ -64,6 +64,8 @@ public sealed class StudioState
     public Sor4.Core.Survival.SurvivalResumeSettings SurvivalResume { get; set; } = new();
     /// <summary>Histoires personnalisées enregistrées (celle qui est jouée est dans Settings.Story).</summary>
     public List<Sor4.Core.Story.CustomStory> Stories { get; set; } = new();
+    /// <summary>Niveaux placés dans la colonne « Histoire perso » de la page Niveaux, dans l'ordre (au plus 12 ; null = pas encore choisi).</summary>
+    public List<string>? MyStoryIds { get; set; }
     /// <summary>Niveaux créés (page Niveaux).</summary>
     public List<Sor4.Core.Levels.CustomLevel> Levels { get; set; } = new();
     /// <summary>Survies personnalisées enregistrées (celle qui est jouée est dans Settings.Survival).</summary>
@@ -93,7 +95,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 22; // 21 = fin de niveau à la mort de l'adversaire de fin, sans portail (0.1.41) ; 22 = avec adversaire de fin, la dernière étape va au bout de la carte (0.1.44) ; 20 = cartes neuves : étapes de relais, butin tiré au hasard ; Survie personnalisée (0.1.35)
+    public const int TweakEngineRevision = 23; // 23 = histoire perso en campagne n° 2, menu principal à 4 entrées (0.1.49) ; 21 = fin de niveau à la mort de l'adversaire de fin, sans portail (0.1.41) ; 22 = avec adversaire de fin, la dernière étape va au bout de la carte (0.1.44) ; 20 = cartes neuves : étapes de relais, butin tiré au hasard ; Survie personnalisée (0.1.35)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>

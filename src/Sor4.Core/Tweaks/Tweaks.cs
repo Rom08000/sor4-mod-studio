@@ -45,7 +45,7 @@ public sealed class TweakSettings
     /// <summary>Multiplicateur de la vie des ennemis (0,25 à 3).</summary>
     public double EnemyHealthMultiplier { get; set; } = 1.0;
 
-    /// <summary>Histoire jouée dans le mode Histoire (null = histoire d'origine).</summary>
+    /// <summary>Histoire perso, jouée par « HISTOIRE PERSO » et « NIVEAUX PERSO » du menu principal (null = aucune ; l'histoire d'origine ne change jamais).</summary>
     public Sor4.Core.Story.CustomStory? Story { get; set; }
 
     /// <summary>Niveaux créés à écrire dans le jeu (ceux de l'histoire jouée).</summary>
@@ -564,7 +564,7 @@ public static class TweakEngine
         if (Math.Abs(s.EnemyDamageMultiplier - 1.0) > 1e-9 || Math.Abs(s.EnemyHealthMultiplier - 1.0) > 1e-9)
             list.Add(new EnemyTweak(s.EnemyDamageMultiplier, s.EnemyHealthMultiplier));
         if (s.Levels.Count > 0) list.Add(new Sor4.Core.Levels.LevelsTweak(s.Levels)); // avant l'histoire, qui s'y réfère
-        if (s.Story != null) list.Add(new Sor4.Core.Story.StoryTweak(s.Story.Chapters));
+        if (s.Story != null) list.Add(new Sor4.Core.Story.StoryTweak(s.Story.Chapters, s.Levels));
         if (s.Survival != null) list.Add(new Sor4.Core.Survival.SurvivalTweak(s.Survival));
         // Nombre d'ennemis : demande de modifier les vagues des niveaux (à venir). (emplacement des niveaux de difficulté non confirmé).
         return list;

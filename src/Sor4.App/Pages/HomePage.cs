@@ -60,7 +60,7 @@ public sealed class HomePage : UserControl, IRefreshable
             : "🤖 Mod « Rage Bots » absent (facultatif, pour jouer avec des bots)."));
         _root.Children.Add(Ui.Card(info, Ui.Res("Orange")));
 
-        // Histoire jouée par le mode Histoire, choisie avant de lancer le jeu.
+        // Histoire perso (entrée « HISTOIRE PERSO » du menu du jeu), choisie avant de lancer le jeu.
         var story = StoriesPage.StoryPicker("HistoireAccueil", 320);
         bool ready = true;
         story.SelectionChanged += async (_, _) =>
@@ -69,11 +69,12 @@ public sealed class HomePage : UserControl, IRefreshable
             var chosen = StoriesPage.Selected(story);
             if (chosen?.Name == studio.State.Settings.Story?.Name) return;
             ready = false;
+            if (chosen == null) { ready = true; return; }
             if (await StoriesPage.UseStoryAsync(chosen)) Refresh();
-            else story.SelectedItem = story.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == studio.State.Settings.Story?.Name) ?? story.Items[0];
+            else story.SelectedItem = story.Items.Cast<ComboBoxItem>().FirstOrDefault(i => i.Tag is string t && t == studio.State.Settings.Story?.Name);
             ready = true;
         };
-        var storyLabel = Ui.Text("📖 Histoire jouée :  ", 15, FontWeights.SemiBold);
+        var storyLabel = Ui.Text("📖 Histoire perso :  ", 15, FontWeights.SemiBold);
         storyLabel.VerticalAlignment = VerticalAlignment.Center;
         var storyRow = Ui.Row(storyLabel, story,
             Ui.Button("✏️ Créer ou modifier une histoire", (_, _) => MainWindow.Instance.Navigate("histoires")));
@@ -130,8 +131,14 @@ public sealed class HomePage : UserControl, IRefreshable
     {
         try
         {
-            string how = GameLauncher.Play(Services.Game);
-            MainWindow.Instance.SetStatus(how == "Steam" ? "Lancement via Steam… Bonne baston ! 🥊" : "Lancement de SOR4.exe… Bonne baston ! 🥊");
+            bool custom = Services.Studio?.State.Settings.Story != null;
+            string how = GameLauncher.Play(Services.Game, custom, (ok, msg) =>
+            {
+                Services.Log("Menu perso : " + msg);
+                Application.Current?.Dispatcher.BeginInvoke(() => MainWindow.Instance?.SetStatus(ok ? "🎮 " + msg + " Dans le jeu : « HISTOIRE PERSO » ou « NIVEAUX PERSO »." : "⚠️ " + msg));
+            });
+            MainWindow.Instance.SetStatus(how == "Steam" ? "Lancement via Steam… Bonne baston ! 🥊"
+                : custom ? "Lancement de SOR4.exe avec le menu perso… ⏳" : "Lancement de SOR4.exe… Bonne baston ! 🥊");
         }
         catch (Exception ex)
         {

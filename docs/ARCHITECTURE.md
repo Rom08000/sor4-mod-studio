@@ -138,3 +138,7 @@ SOR4ModStudio.sln
 
 ## Combinaison de mods (phase suivante)
 Chaque mod sera converti en **liste de modifications** par rapport au jeu d'origine : entrée par entrée, puis champ par champ grâce à `ProtoTree`. Ces listes seront ensuite fusionnées en signalant les conflits.
+
+## Menu principal : « HISTOIRE PERSO » et « NIVEAUX PERSO » (0.1.49)
+- **Données** (`StoryCampaign.Write`, `StoryMenu.Apply`) : l'histoire perso est écrite dans la **campagne n° 2** de `MetaGameConfigData` (champ 14, 3e occurrence) ; les campagnes 0 (histoire d'origine) et 1 (boss) restent identiques à l'octet. Moins de 12 chapitres : complétée par les chapitres d'origine de même rang (`PadWithOrigin`). Les libellés `JOIN` / `QUIT_ONLINE_SESSION` deviennent « HISTOIRE PERSO » / « NIVEAUX PERSO », les titres des chapitres vont dans `DBG_STAGE{n}` et `CHALLENGE_NAME_2_{i}`, et le bloc `gui_main_menu_screen` est resserré (5 valeurs, seulement si le fichier est celui attendu).
+- **Lancement** (`MenuPatch.LaunchPatched`) : SOR4.exe est lancé avec `-noonline` (les entrées en ligne sont alors inutilisées), puis le code ajouté (`Game/menu-patch.json`, 744 octets, intégré à l'exe) est écrit en mémoire près du module, et 8 endroits du code du jeu y renvoient (construction du menu, actions des deux entrées, flux de la campagne, titres `STAGE_` → `DBG_STAGE` pour la campagne 2). Chaque endroit est vérifié octet par octet avant écriture : sur une autre version du jeu, rien n'est écrit. Aucun fichier du jeu n'est modifié par ce patch.

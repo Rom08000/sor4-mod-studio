@@ -130,8 +130,7 @@ public sealed class PlayersPage : UserControl, IRefreshable
         MainWindow.Instance.SetStatus("Joueurs prêts ✅");
         if (play)
         {
-            try { GameLauncher.Play(studio.Game); MainWindow.Instance.SetStatus("Lancement du jeu… Bonne baston ! 🥊"); }
-            catch (Exception ex) { MainWindow.ShowWarning(ex.Message); }
+            HomePage.Play();
         }
     }
 

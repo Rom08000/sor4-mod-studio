@@ -7,9 +7,18 @@ public static class GameLauncher
 {
     public const string SteamUri = "steam://rungameid/" + GameInstall.AppId;
 
-    /// <summary>Renvoie une description de la méthode utilisée, ou lève une exception si rien n'a marché.</summary>
-    public static string Play(GameInstall? game)
+    /// <summary>
+    /// Renvoie une description de la méthode utilisée, ou lève une exception si rien n'a marché.
+    /// Avec <paramref name="customMenu"/> (une histoire perso est en place), SOR4.exe est lancé directement, avec
+    /// « HISTOIRE PERSO » et « NIVEAUX PERSO » ajoutés au menu principal (en mémoire, voir <see cref="MenuPatch"/>).
+    /// </summary>
+    public static string Play(GameInstall? game, bool customMenu = false, Action<bool, string>? menuDone = null)
     {
+        if (customMenu && game != null && File.Exists(game.ExePath) && OperatingSystem.IsWindows())
+        {
+            MenuPatch.LaunchPatched(game, menuDone ?? ((_, _) => { }));
+            return "SOR4.exe (menu perso)";
+        }
         try
         {
             using var p = Process.Start(new ProcessStartInfo(SteamUri) { UseShellExecute = true });

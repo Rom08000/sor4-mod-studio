@@ -29,6 +29,10 @@ public static class StoryCampaign
     public const string LevelType = "LevelData";
     public const int FieldCampaigns = 14, FieldChapter = 1, FieldLevel = 1;
     public const int MaxChapters = 24, MaxLevelsPerChapter = 8;
+    /// <summary>Campagne jouée par « HISTOIRE PERSO » / « NIVEAUX PERSO » (0 = histoire d'origine, 1 = campagne des boss).</summary>
+    public const int CustomCampaign = 2;
+    /// <summary>Chapitres choisis dans « Mes niveaux » (colonne « Histoire perso ») : autant que l'histoire d'origine.</summary>
+    public const int MyLevelsSlots = 12;
 
     /// <summary>Noms des 12 chapitres de l'histoire d'origine.</summary>
     public static readonly string[] ChapterNames =
@@ -46,13 +50,12 @@ public static class StoryCampaign
     private static BigfileEntry MetaEntry(Bigfile bf) =>
         bf.OfType(MetaType).FirstOrDefault() ?? throw new InvalidDataException("MetaGameConfigData introuvable.");
 
-    /// <summary>Chapitres tels qu'ils sont dans ce bigfile.</summary>
-    public static List<List<string>> ReadChapters(Bigfile bf)
-    {
-        var story = StoryBlock(ProtoMessage.Parse(MetaEntry(bf).Payload));
-        return story.GetAll(FieldChapter).Select(c => c.AsMessage()!.GetAll(FieldLevel)
-            .Select(l => l.AsMessage()!.Get(1)!.String).ToList()).ToList();
-    }
+    /// <summary>Chapitres de l'histoire d'origine dans ce bigfile.</summary>
+    public static List<List<string>> ReadChapters(Bigfile bf) => ChaptersOf(StoryBlock(ProtoMessage.Parse(MetaEntry(bf).Payload)));
+
+    /// <summary>Chapitres de l'histoire perso (campagne n° 2) ; vide si elle n'est pas en place.</summary>
+    public static List<List<string>> ReadCustomChapters(Bigfile bf) =>
+        ProtoMessage.Parse(MetaEntry(bf).Payload).GetAll(FieldCampaigns).ElementAtOrDefault(CustomCampaign)?.AsMessage() is { } c ? ChaptersOf(c) : new();
 
     /// <summary>Niveaux que l'on peut placer dans une histoire, avec un nom lisible.</summary>
     public static List<StoryLevel> AvailableLevels(Bigfile bf, IEnumerable<Sor4.Core.Levels.CustomLevel>? mine = null)
@@ -162,24 +165,28 @@ public static class StoryCampaign
         return false;
     }
 
-    /// <summary>Écrit les chapitres dans le bigfile. Un chapitre ajouté reprend les seuils de score du dernier chapitre d'origine.</summary>
+    /// <summary>
+    /// Écrit l'histoire perso dans la campagne n° 2 (jouée par « HISTOIRE PERSO » et « NIVEAUX PERSO » du menu principal) ;
+    /// l'histoire d'origine (campagne n° 0) et la campagne des boss (n° 1) ne changent pas.
+    /// Chaque chapitre reprend les seuils de score du chapitre d'origine de même rang (le 12e au-delà).
+    /// </summary>
     public static bool Write(Bigfile bf, IReadOnlyList<IReadOnlyList<string>> chapters)
     {
         var errors = Validate(bf, chapters);
         if (errors.Count > 0) throw new InvalidDataException(string.Join("\n", errors));
         var entry = MetaEntry(bf);
         var meta = ProtoMessage.Parse(entry.Payload);
-        var story = StoryBlock(meta);
-        var old = story.GetAll(FieldChapter).ToList();
-        chapters = PadToGameChapters(chapters, ChapterNames.Length); // 12, même si le fichier en contient déjà plus
-        if (old.Select(f => f.AsMessage()!.GetAll(FieldLevel).Select(l => l.AsMessage()!.Get(1)!.String))
-               .Select(x => x.ToList()).SequenceEqual(chapters.Select(c => c.ToList()), new ListComparer()))
+        var camps = meta.GetAll(FieldCampaigns).ToList();
+        if (camps.Count < CustomCampaign) throw new InvalidDataException("Campagnes du jeu incomplètes dans MetaGameConfigData.");
+        var originFields = camps[0].AsMessage()!.GetAll(FieldChapter).ToList();
+        var origin = originFields.Select(c => (IReadOnlyList<string>)c.AsMessage()!.GetAll(FieldLevel).Select(l => l.AsMessage()!.Get(1)!.String).ToList()).ToList();
+        chapters = PadWithOrigin(chapters, origin);
+        if (camps.Count > CustomCampaign && ChaptersOf(camps[CustomCampaign].AsMessage()!).SequenceEqual(chapters.Select(c => c.ToList()), new ListComparer()))
             return false;
-        int insertAt = story.Fields.IndexOf(old[0]);
-        foreach (var f in old) story.Remove(f);
+        var campaign = new ProtoMessage();
         for (int c = 0; c < chapters.Count; c++)
         {
-            var template = old[Math.Min(c, old.Count - 1)].AsMessage()!;
+            var template = originFields[Math.Min(c, originFields.Count - 1)].AsMessage()!;
             var ch = new ProtoMessage();
             foreach (var path in chapters[c])
             {
@@ -189,22 +196,28 @@ public static class StoryCampaign
             }
             foreach (var f in template.Fields.Where(f => f.Number != FieldLevel))
                 ch.Fields.Add(f.Wire == WireType.Varint ? ProtoField.CreateVarint(f.Number, f.Varint) : ProtoField.CreateBytes(f.Number, f.Bytes));
-            story.Fields.Insert(insertAt + c, ProtoField.CreateMessage(FieldChapter, ch));
+            campaign.Fields.Add(ProtoField.CreateMessage(FieldChapter, ch));
         }
+        var field = ProtoField.CreateMessage(FieldCampaigns, campaign);
+        if (camps.Count > CustomCampaign) meta.Fields[meta.Fields.IndexOf(camps[CustomCampaign])] = field;
+        else meta.Fields.Insert(meta.Fields.IndexOf(camps[^1]) + 1, field);
         entry.Payload = meta.ToBytes();
         return true;
     }
 
+    private static List<List<string>> ChaptersOf(ProtoMessage campaign) =>
+        campaign.GetAll(FieldChapter).Select(c => c.AsMessage()!.GetAll(FieldLevel).Select(l => l.AsMessage()!.Get(1)!.String).ToList()).ToList();
+
     /// <summary>
-    /// Le jeu compte toujours au moins les 12 chapitres d'origine (écran des chapitres, « Stage 12 clear »,
-    /// seuils de score) : une liste plus courte le fait planter en fin de chapitre (IndexOutOfRange dans on_next).
-    /// Une histoire plus courte est donc répétée jusqu'au 12e chapitre : chapitre 1 = 1er chapitre de l'histoire,
-    /// et après son dernier chapitre on revient à son début.
+    /// Le jeu compte toujours au moins 12 chapitres (écran des chapitres, « Stage 12 clear », seuils de score) :
+    /// une liste plus courte le fait planter en fin de chapitre. Une histoire plus courte est donc complétée
+    /// par les chapitres d'origine du jeu de même rang : 3 chapitres perso, puis les chapitres d'origine 4 à 12.
     /// </summary>
-    public static IReadOnlyList<IReadOnlyList<string>> PadToGameChapters(IReadOnlyList<IReadOnlyList<string>> chapters, int gameChapters)
+    public static IReadOnlyList<IReadOnlyList<string>> PadWithOrigin(IReadOnlyList<IReadOnlyList<string>> chapters, IReadOnlyList<IReadOnlyList<string>> origin)
     {
-        if (chapters.Count == 0 || chapters.Count >= gameChapters) return chapters;
-        return Enumerable.Range(0, gameChapters).Select(i => chapters[i % chapters.Count]).ToList();
+        int target = Math.Max(origin.Count, ChapterNames.Length);
+        if (chapters.Count >= target) return chapters;
+        return chapters.Concat(Enumerable.Range(chapters.Count, target - chapters.Count).Select(i => origin[Math.Min(i, origin.Count - 1)])).ToList();
     }
 
     private sealed class ListComparer : IEqualityComparer<List<string>>
@@ -214,14 +227,27 @@ public static class StoryCampaign
     }
 }
 
-/// <summary>Réglage « Histoire » : remplace la liste des chapitres du mode Histoire.</summary>
+/// <summary>
+/// Réglage « Histoire perso » : écrit l'histoire dans la campagne n° 2 et prépare le menu principal du jeu
+/// (libellés « HISTOIRE PERSO » / « NIVEAUX PERSO », vrais noms des chapitres, mise en page à 4 entrées).
+/// </summary>
 public sealed class StoryTweak : ITweak
 {
     private readonly IReadOnlyList<IReadOnlyList<string>> _chapters;
-    public StoryTweak(IReadOnlyList<IReadOnlyList<string>> chapters) => _chapters = chapters;
+    private readonly IReadOnlyList<Sor4.Core.Levels.CustomLevel> _levels;
+    public StoryTweak(IReadOnlyList<IReadOnlyList<string>> chapters, IReadOnlyList<Sor4.Core.Levels.CustomLevel>? levels = null)
+    {
+        _chapters = chapters; _levels = levels ?? Array.Empty<Sor4.Core.Levels.CustomLevel>();
+    }
     public string Id => "histoire";
-    public string DisplayName => "Histoire personnalisée";
+    public string DisplayName => "Histoire perso";
 
-    public IReadOnlyList<string> Apply(Bigfile bigfile) =>
-        StoryCampaign.Write(bigfile, _chapters) ? new[] { StoryCampaign.MetaType } : Array.Empty<string>();
+    public IReadOnlyList<string> Apply(Bigfile bigfile)
+    {
+        var changed = new List<string>();
+        if (StoryCampaign.Write(bigfile, _chapters)) changed.Add(StoryCampaign.MetaType);
+        var names = _levels.SelectMany(l => l.StagePaths().Select(p => (p, l.Name))).GroupBy(x => x.p).ToDictionary(g => g.Key, g => g.First().Name);
+        changed.AddRange(StoryMenu.Apply(bigfile, StoryCampaign.ReadCustomChapters(bigfile), names));
+        return changed;
+    }
 }

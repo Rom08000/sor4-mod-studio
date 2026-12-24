@@ -15,7 +15,8 @@ namespace Sor4.App.Pages;
 /// <summary>
 /// Niveaux : créer ses propres niveaux sur une carte entièrement neuve (image dessinée par le logiciel ou la sienne),
 /// avec, pour chaque étape, les ennemis (type et nombre), leur rythme d'arrivée et leur côté.
-/// Les niveaux se jouent ensuite par l'histoire « Mes niveaux » (ou toute autre histoire).
+/// Les niveaux se jouent ensuite par l'histoire « Mes niveaux » : on glisse ses niveaux dans la colonne « Histoire perso »
+/// (12 chapitres ; les emplacements libres gardent le chapitre d'origine du jeu), jouée par « HISTOIRE PERSO » dans le jeu.
 /// </summary>
 public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
 {
@@ -75,13 +76,32 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             Ui.Row(Ui.Button("➕ Créer un niveau", (_, _) => StartEdit(NewLevel(), true))),
             Ui.Row(Ui.Button("📥 Importer des cartes", async (_, _) => await ImportManyAsync()))), Ui.Res("Orange"));
         _editor = new StackPanel();
+        _slots = Ui.Stack();
+        var slotsCard = Ui.Card(Ui.Stack(
+            Ui.Sub("🎮 Histoire perso"),
+            Ui.Muted("Glissez ici jusqu'à 12 niveaux : un par chapitre, dans l'ordre. Les places libres gardent le chapitre d'origine du jeu."),
+            _slots,
+            Ui.Row(Ui.Button("🎮 Mettre dans le jeu", async (_, _) => await PutMyStoryInGameAsync()))), Ui.Res("Violet"));
+        slotsCard.Margin = new Thickness(10, 0, 0, 0);
         var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         _editor.Margin = new Thickness(12, 0, 0, 0);
-        Grid.SetColumn(_editor, 1);
+        Grid.SetColumn(slotsCard, 1);
+        Grid.SetColumn(_editor, 2);
         grid.Children.Add(listCard);
+        grid.Children.Add(slotsCard);
         grid.Children.Add(_editor);
+        // Lâcher un chapitre sur la liste des niveaux : il sort de l'histoire perso.
+        listCard.AllowDrop = true;
+        listCard.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(SlotDragFormat) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
+        listCard.Drop += async (_, e) =>
+        {
+            if (e.Data.GetData(SlotDragFormat) is not string id) return;
+            e.Handled = true;
+            await ChangeSlotsAsync(slots => MyStorySlots.Remove(slots, id), $"« {LevelName(id)} » retiré de l'histoire perso.");
+        };
         if (Assistant.TakeLevel() is { } wish)
         {
             var lv = NewLevel();
@@ -92,7 +112,8 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         }
 
         _root.Children.Add(Ui.Muted("Un niveau se joue sur une carte entièrement neuve : son image, son sol et ses étapes. À chaque étape, la caméra s'arrête et les ennemis " +
-                                    "de votre choix arrivent ; quand ils sont tous battus, « GO » et on avance. « ▶ Enregistrer et jouer » le met dans le jeu : mode Histoire, chapitre 1. « 📥 Importer des cartes » crée d'un coup un niveau par image."));
+                                    "de votre choix arrivent ; quand ils sont tous battus, « GO » et on avance. Glissez vos niveaux dans la colonne « 🎮 Histoire perso » (12 chapitres) : dans le jeu, « HISTOIRE PERSO » les enchaîne et « NIVEAUX PERSO » permet d'en choisir un. " +
+                                    "« ▶ Enregistrer et jouer » essaie un seul niveau (chapitre 1 de « HISTOIRE PERSO »). « 📥 Importer des cartes » crée d'un coup un niveau par image."));
         _root.Children.Add(Ui.Tabs("niveaux",
             ("🗺️ Mes niveaux", grid),
             ("📁 Dossier des niveaux", FolderCard(studio, folderInfo))));
@@ -105,7 +126,8 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
     private static UIElement[] CopyInfo(StackPanel info) =>
         info.Children.OfType<TextBlock>().Select(t => (UIElement)Ui.Text(t.Text, 12.5, t.FontWeight, t.Foreground)).ToArray();
 
-    private StackPanel? _list;
+    private StackPanel? _list, _slots;
+    private const string SlotDragFormat = "Sor4.MyStorySlot";
 
     private static void ResizeStops(NewMapSpec spec, int count)
     {
@@ -126,10 +148,9 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             _list.Children.Add(Ui.Muted("Aucun niveau pour l'instant. Cliquez sur « ➕ Créer un niveau » !"));
         string group = "lv" + _list.GetHashCode();
         var active = studio.State.Settings.Story;
-        var mine = studio.State.Stories.FirstOrDefault(s => s.Name == MyStoryName);
-        bool capped = studio.State.Levels.Count > StoryCampaign.MaxChapters;
-        // N° = chapitre réel du jeu quand on joue « 🛠️ Mes niveaux » (le jeu suit l'ordre de la liste).
-        var mineNo = mine != null ? LevelOrder.ChapterNumbers(studio.State.Levels, mine.Chapters) : new();
+        var slots = MyStorySlots.Normalize(studio.State.MyStoryIds, studio.State.Levels);
+        // N° = chapitre de l'histoire perso (colonne « 🎮 Histoire perso »).
+        var mineNo = slots.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i + 1);
         var activeNo = active != null ? LevelOrder.ChapterNumbers(studio.State.Levels, active.Chapters) : new();
         for (int n = 0; n < studio.State.Levels.Count; n++)
         {
@@ -137,13 +158,11 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             string sub = lv.Map != null ? $"{lv.Map.Stops.Count} étape(s) · {lv.Map.Stops.Sum(s => s.Total)} ennemis" : "ancien format";
             if (lv.Map != null && _missing.Contains(lv.Id)) sub += " · 📁❓";
             bool inMine = mineNo.TryGetValue(lv.Id, out int chapter);
-            if (capped && mine != null && !inMine)
-                sub += $" · hors de « 🛠️ Mes niveaux » ({StoryCampaign.MaxChapters} au plus)";
             if (active != null && activeNo.TryGetValue(lv.Id, out int playing) && (active.Name != MyStoryName))
                 sub += $" · 🎮 dans le jeu : chapitre {playing}" + (active.Name == TestStoryName ? "" : $" de « {active.Name} »");
             else if (active?.Name == MyStoryName && inMine)
                 sub += " · 🎮 dans le jeu";
-            string no = inMine ? $"Chapitre {chapter}" : mine == null ? $"N° {n + 1}" : "Hors histoire";
+            string no = inMine ? $"🎮 Chapitre {chapter}" : $"N° {n + 1}";
             var row = new RadioButton
             {
                 Style = Ui.Style("Ligne"), GroupName = group,
@@ -153,7 +172,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             AutomationProperties.SetName(row, $"{no} {lv.Name}");
             var level = lv;
             int index = n;
-            row.ToolTip = "Cliquez pour ouvrir ce niveau. Glissez-le plus haut ou plus bas pour changer son chapitre dans « 🛠️ Mes niveaux » (même N° que dans le jeu).";
+            row.ToolTip = "Cliquez pour ouvrir ce niveau. Glissez-le dans la colonne « 🎮 Histoire perso » pour en faire un chapitre, ou plus haut / plus bas pour ranger la liste.";
             // Glisser-déposer : on attrape une ligne et on la lâche sur une autre ; les N° se recalculent.
             row.AllowDrop = true;
             row.PreviewMouseLeftButtonDown += (_, e) => _dragStart = e.GetPosition(_list);
@@ -170,28 +189,25 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             row.PreviewMouseLeftButtonUp += (_, _) => _dragStart = null;
             row.DragOver += (_, e) =>
             {
+                if (e.Data.GetDataPresent(SlotDragFormat)) return;   // chapitre lâché sur la liste : géré par la carte
                 e.Effects = e.Data.GetDataPresent(LevelDragFormat) ? DragDropEffects.Move : DragDropEffects.None;
                 if (e.Effects != DragDropEffects.None)
                     row.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Color.FromRgb(0x9B, 0x59, 0xF6), BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
                 e.Handled = true;
             };
             row.DragLeave += (_, _) => row.Effect = null;
-            row.Drop += async (_, e) =>
+            row.Drop += (_, e) =>
             {
                 row.Effect = null;
+                if (e.Data.GetDataPresent(SlotDragFormat)) return;
                 e.Handled = true;
                 if (e.Data.GetData(LevelDragFormat) is not string id) return;
                 var levels = studio.State.Levels;
                 int from = levels.FindIndex(l => l.Id == id);
                 if (!LevelOrder.Move(levels, from, index)) return;
-                var moved = levels[index];
-                var mineNow = SyncMyStory(studio);
                 studio.SaveState();
-                // « Mes niveaux » est dans le jeu : on le remet à jour pour que les chapitres du jeu suivent le nouvel ordre.
-                if (studio.State.Settings.Story?.Name == MyStoryName) await StoriesPage.UseStoryAsync(mineNow);
                 FillList();
-                int ch = LevelOrder.ChapterNumbers(levels, mineNow.Chapters).TryGetValue(moved.Id, out var c) ? c : 0;
-                MainWindow.Instance.SetStatus(ch > 0 ? $"↕️ « {moved.Name} » est maintenant le chapitre {ch} de « 🛠️ Mes niveaux »." : $"↕️ « {moved.Name} » déplacé (hors de « 🛠️ Mes niveaux »).");
+                MainWindow.Instance.SetStatus($"↕️ « {levels[index].Name} » rangé en N° {index + 1} de la liste (les chapitres de l'histoire perso ne changent pas).");
             };
             row.Checked += (_, _) =>
             {
@@ -230,6 +246,132 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             _list.Children.Add(Ui.Row(_bulkAll, _bulkDelete));
             UpdateBulkBar();
         }
+        FillSlots();
+    }
+
+    private static string LevelName(string id) => Services.Studio!.State.Levels.FirstOrDefault(l => l.Id == id)?.Name ?? "?";
+
+    /// <summary>Colonne « 🎮 Histoire perso » : 12 emplacements ; on y glisse des niveaux, on les échange, on les retire.</summary>
+    private void FillSlots()
+    {
+        if (_slots == null) return;
+        _slots.Children.Clear();
+        var studio = Services.Studio!;
+        var slots = MyStorySlots.Normalize(studio.State.MyStoryIds, studio.State.Levels);
+        bool inGame = studio.State.Settings.Story?.Name == MyStoryName;
+        _slots.Children.Add(Ui.Text(inGame ? "✅ C'est l'histoire perso du jeu." : $"{slots.Count} / {MyStorySlots.Count} niveaux choisis",
+            12, FontWeights.SemiBold, Ui.Res(inGame ? "J3" : "Texte2")));
+        string[] colors = { "J1", "J2", "J3", "J4" };
+        for (int i = 0; i < MyStorySlots.Count; i++)
+        {
+            int slot = i;
+            string? id = i < slots.Count ? slots[i] : null;
+            var lv = id != null ? studio.State.Levels.FirstOrDefault(l => l.Id == id) : null;
+            string origin = StoryCampaign.ChapterName(i);
+            var badge = new Border
+            {
+                Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Margin = new Thickness(0, 0, 8, 0),
+                Background = lv != null ? Ui.Res(colors[i % 4]) : Ui.Res("Texte2"), Opacity = lv != null ? 1 : 0.45,
+                Child = new TextBlock { Text = (i + 1).ToString(), FontWeight = FontWeights.Bold, Foreground = Brushes.Black, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            };
+            var label = lv != null
+                ? Ui.Stack(Ui.Text("🗺️ " + lv.Name, 12.5, FontWeights.SemiBold), Ui.Text("glisser pour déplacer · ✖ pour retirer", 10.5, FontWeights.Normal, Ui.Res("Texte2")))
+                : Ui.Stack(Ui.Text("➕ Déposez un niveau", 12, FontWeights.Normal, Ui.Res("Texte2")), Ui.Text("sinon : 📕 " + origin + " (jeu d'origine)", 10.5, FontWeights.Normal, Ui.Res("Texte2")));
+            var line = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(badge, Dock.Left);
+            line.Children.Add(badge);
+            if (lv != null)
+            {
+                var remove = new Button { Content = "✖", Style = Ui.Style("Bouton"), Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Retirer de l'histoire perso" };
+                AutomationProperties.SetName(remove, $"Retirer le chapitre {i + 1} {lv.Name}");
+                remove.Click += async (_, _) => await ChangeSlotsAsync(s => MyStorySlots.Remove(s, id!), $"« {lv.Name} » retiré de l'histoire perso.");
+                DockPanel.SetDock(remove, Dock.Right);
+                line.Children.Add(remove);
+            }
+            line.Children.Add(label);
+            var cell = new Border
+            {
+                Child = line, Padding = new Thickness(6, 4, 6, 4), Margin = new Thickness(0, 3, 0, 0), CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1.5), BorderBrush = lv != null ? Ui.Res(colors[i % 4]) : Ui.Res("Texte2"),
+                Background = Brushes.Transparent, AllowDrop = true, Cursor = lv != null ? System.Windows.Input.Cursors.SizeAll : null,
+            };
+            if (lv == null) cell.BorderBrush = new SolidColorBrush(Color.FromArgb(0x60, 0x9B, 0x9B, 0xB0));
+            AutomationProperties.SetName(cell, lv != null ? $"Chapitre {i + 1} : {lv.Name}" : $"Chapitre {i + 1} libre : {origin} d'origine");
+            Point? start = null;
+            if (lv != null)
+            {
+                cell.PreviewMouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not DependencyObject d || FindButton(d) == null) start = e.GetPosition(_slots); };
+                cell.PreviewMouseLeftButtonUp += (_, _) => start = null;
+                cell.PreviewMouseMove += (_, e) =>
+                {
+                    if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed || start == null) return;
+                    var d = e.GetPosition(_slots) - start.Value;
+                    if (Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance && Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance) return;
+                    start = null;
+                    cell.Opacity = 0.5;
+                    DragDrop.DoDragDrop(cell, new DataObject(SlotDragFormat, id!), DragDropEffects.Move);
+                    cell.Opacity = 1;
+                };
+            }
+            cell.DragOver += (_, e) =>
+            {
+                bool ok = e.Data.GetDataPresent(LevelDragFormat) || e.Data.GetDataPresent(SlotDragFormat);
+                e.Effects = ok ? DragDropEffects.Move : DragDropEffects.None;
+                if (ok) cell.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Color.FromRgb(0x9B, 0x59, 0xF6), BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
+                e.Handled = true;
+            };
+            cell.DragLeave += (_, _) => cell.Effect = null;
+            cell.Drop += async (_, e) =>
+            {
+                cell.Effect = null;
+                e.Handled = true;
+                string? dropped = e.Data.GetData(SlotDragFormat) as string ?? e.Data.GetData(LevelDragFormat) as string;
+                if (dropped == null) return;
+                var cur = MyStorySlots.Normalize(studio.State.MyStoryIds, studio.State.Levels);
+                if (!cur.Contains(dropped) && slot >= cur.Count && cur.Count >= MyStorySlots.Count) return;
+                await ChangeSlotsAsync(s => MyStorySlots.Place(s, dropped, slot), null, dropped);
+            };
+            _slots.Children.Add(cell);
+        }
+    }
+
+    private static Button? FindButton(DependencyObject d)
+    {
+        for (var x = d; x != null; x = VisualTreeHelper.GetParent(x) ?? LogicalTreeHelper.GetParent(x)) if (x is Button b) return b;
+        return null;
+    }
+
+    /// <summary>Modifie la colonne « Histoire perso », enregistre, et met à jour le jeu si c'est son histoire perso.</summary>
+    private async Task ChangeSlotsAsync(Func<List<string>, bool> change, string? status, string? movedId = null)
+    {
+        var studio = Services.Studio!;
+        var slots = MyStorySlots.Normalize(studio.State.MyStoryIds, studio.State.Levels);
+        if (!change(slots)) return;
+        studio.State.MyStoryIds = slots;
+        var mine = SyncMyStory(studio);
+        studio.SaveState();
+        FillList();
+        if (movedId != null)
+        {
+            int ch = slots.IndexOf(movedId) + 1;
+            status = ch > 0 ? $"🎮 « {LevelName(movedId)} » est maintenant le chapitre {ch} de l'histoire perso." : status;
+        }
+        if (status != null) MainWindow.Instance.SetStatus(status);
+        if (studio.State.Settings.Story?.Name == MyStoryName && mine.Chapters.Count > 0) { await StoriesPage.UseStoryAsync(mine); FillSlots(); }
+    }
+
+    /// <summary>Met « Mes niveaux » (colonne « Histoire perso ») dans le jeu, complétée par les chapitres d'origine.</summary>
+    private async Task PutMyStoryInGameAsync()
+    {
+        var studio = Services.Studio!;
+        var mine = SyncMyStory(studio);
+        studio.SaveState();
+        if (mine.Chapters.Count == 0) { MainWindow.ShowInfo("Glissez d'abord au moins un niveau dans la colonne « 🎮 Histoire perso »."); return; }
+        if (!await StoriesPage.UseStoryAsync(mine)) return;
+        Refresh();
+        if (MainWindow.Confirm($"Histoire perso prête ✅ : {mine.Chapters.Count} chapitre(s) à vous" + (mine.Chapters.Count < 12 ? $", puis les chapitres d'origine {mine.Chapters.Count + 1} à 12" : "") +
+                               ".\n\nDans le jeu : « HISTOIRE PERSO » pour tout enchaîner, « NIVEAUX PERSO » pour choisir un chapitre.\n\nLancer le jeu maintenant ?"))
+            HomePage.Play();
     }
 
     /// <summary>Niveaux cochés dans la liste (par identifiant), gardés quand la liste est redessinée.</summary>
@@ -426,13 +568,14 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         if (made.Count < 2) { if (made.Count == 0) MainWindow.ShowWarning(report); else MainWindow.ShowInfo(report); return; }
         int chapters = Math.Min(made.Count, StoryCampaign.MaxChapters);
         if (!MainWindow.Confirm(report + $"\n\nEn faire une histoire ({chapters} chapitres, dans l'ordre des fichiers) ?" +
-                                (chapters > 12 ? "\n🧪 Au-delà de 12 chapitres, c'est à l'essai : l'écran du jeu n'en montre peut-être que 12." : ""))) return;
+                                (chapters > 12 ? "\n🧪 Au-delà de 12 chapitres, c'est à l'essai : l'écran du jeu n'en montre peut-être que 12." : "") +
+                                (chapters < 12 ? $"\nLes chapitres {chapters + 1} à 12 seront ceux du jeu d'origine." : ""))) return;
         string storyName = "📥 " + LevelLibrary.SafeName(System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(files[0])) ?? "Import");
         string baseStory = storyName;
         for (int i = 2; studio.State.Stories.Any(s => s.Name == storyName); i++) storyName = $"{baseStory} {i}";
         studio.State.Stories.Add(new CustomStory { Name = storyName, Chapters = StoryGenerator.Chapters(made.Take(chapters)) });
         studio.SaveState();
-        MainWindow.ShowInfo($"🎉 Histoire « {storyName} » créée. Choisissez-la dans la page Histoires (« 🎬 Histoire jouée »).");
+        MainWindow.ShowInfo($"🎉 Histoire « {storyName} » créée. Choisissez-la dans la page Histoires (« 🎬 Histoire perso »).");
     }
 
     private string NewName()
@@ -1034,6 +1177,11 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         int idx = studio.State.Levels.FindIndex(l => l.Id == lv.Id);
         if (idx >= 0) studio.State.Levels[idx] = lv.Clone();
         else studio.State.Levels.Add(lv.Clone());
+        if (idx < 0)
+        {
+            var slots = MyStorySlots.Normalize(studio.State.MyStoryIds, studio.State.Levels.Where(l => l.Id != lv.Id).ToList());
+            if (MyStorySlots.AddIfRoom(slots, lv.Id)) studio.State.MyStoryIds = slots;
+        }
         SyncMyStory(studio);
         studio.SaveState();
         _edit = null;
@@ -1046,9 +1194,9 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             if (active != null && active.Chapters.Any(c => c.Any(p => lv.StagePaths().Contains(p))))
             {
                 if (active.Name == TestStoryName) await StoriesPage.UseStoryAsync(TestStory(lv));
-                // « Mes niveaux » complète (jusqu'à 24 cartes) est longue à réécrire : pas à chaque enregistrement.
+                // « Mes niveaux » (jusqu'à 12 cartes) est longue à réécrire : pas à chaque enregistrement.
                 else if (active.Name == MyStoryName)
-                    MainWindow.Instance.SetStatus($"Niveau « {lv.Name} » enregistré 💾 — pour l'essayer dans le jeu : ▶ Enregistrer et jouer.");
+                    MainWindow.Instance.SetStatus($"Niveau « {lv.Name} » enregistré 💾 — pour le mettre dans le jeu : « 🎮 Mettre dans le jeu » (colonne Histoire perso).");
                 else await StoriesPage.UseStoryAsync(studio.State.Stories.FirstOrDefault(s => s.Name == active.Name));
             }
             Refresh();
@@ -1056,29 +1204,18 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
     }
 
     /// <summary>
-    /// L'histoire « Mes niveaux » : un chapitre par niveau créé, mise à jour à chaque enregistrement.
-    /// Le jeu accepte au plus <see cref="StoryCampaign.MaxChapters"/> chapitres : au-delà, elle garde les niveaux les
-    /// plus récents, et toujours celui qu'on veut jouer (<paramref name="focusId"/>).
+    /// L'histoire « Mes niveaux » : un chapitre par niveau placé dans la colonne « 🎮 Histoire perso » (12 au plus),
+    /// complétée dans le jeu par les chapitres d'origine. Mise à jour à chaque changement.
     /// </summary>
-    private static CustomStory SyncMyStory(Sor4.Core.ModStudio studio, string? focusId = null)
+    private static CustomStory SyncMyStory(Sor4.Core.ModStudio studio)
     {
+        var slots = MyStorySlots.Normalize(studio.State.MyStoryIds, studio.State.Levels);
+        studio.State.MyStoryIds = slots;
         var story = studio.State.Stories.FirstOrDefault(s => s.Name == MyStoryName);
         if (story == null) { story = new CustomStory { Name = MyStoryName }; studio.State.Stories.Add(story); }
-        story.Chapters = MyStoryLevels(studio, focusId).Select(l => l.StagePaths().ToList()).ToList();
+        story.Chapters = MyStorySlots.Chapters(slots, studio.State.Levels);
         if (story.Chapters.Count == 0) studio.State.Stories.Remove(story);
         return story;
-    }
-
-    /// <summary>Niveaux mis dans « Mes niveaux », dans leur ordre de création (au plus 24, voir <see cref="SyncMyStory"/>).</summary>
-    private static List<CustomLevel> MyStoryLevels(Sor4.Core.ModStudio studio, string? focusId)
-    {
-        var all = studio.State.Levels;
-        int max = StoryCampaign.MaxChapters;
-        if (all.Count <= max) return all.ToList();
-        var keep = all.Skip(all.Count - max).ToList();
-        var focus = all.FirstOrDefault(l => l.Id == focusId);
-        if (focus != null && !keep.Contains(focus)) { keep.RemoveAt(0); keep.Add(focus); }
-        return all.Where(keep.Contains).ToList();
     }
 
     /// <summary>Met ce seul niveau dans le jeu, en chapitre 1 : quelques secondes, toujours au même endroit.</summary>
@@ -1092,8 +1229,8 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         const int chapter = 1;
         if (await StoriesPage.UseStoryAsync(TestStory(lv)))
         {
-            MainWindow.Instance.SetStatus($"Prêt ✅ : dans le jeu, mode Histoire, chapitre {chapter}.");
-            if (MainWindow.Confirm($"Niveau « {lv.Name} » prêt ✅\n\nDans le jeu : Histoire, puis le chapitre 1 (« {StoryCampaign.ChapterName(0)} »), de préférence sur un emplacement de sauvegarde vide.\n\nLancer le jeu maintenant ?"))
+            MainWindow.Instance.SetStatus($"Prêt ✅ : dans le jeu, « HISTOIRE PERSO » (ou « NIVEAUX PERSO », chapitre {chapter}).");
+            if (MainWindow.Confirm($"Niveau « {lv.Name} » prêt ✅\n\nDans le jeu : « HISTOIRE PERSO » (chapitre 1), ou « NIVEAUX PERSO » puis le chapitre 1.\n\nLancer le jeu maintenant ?"))
                 HomePage.Play();
         }
         Refresh();
