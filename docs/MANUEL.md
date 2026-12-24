@@ -76,6 +76,8 @@ Page **🧙 Assistant** : répondez à quelques questions, la page de création 
    - **✅ Créer le niveau** télécharge le décor (ou fait dessiner l'IA), remplit chaque étape d'ennemis de plus en plus durs, ajoute les animations, **enregistre** le niveau et l'ajoute à « 🎮 Histoire perso » s'il reste une place. Il s'ouvre ensuite dans 🛠️ Niveaux, où tout reste modifiable ;
    - **✏️ Préparer sans enregistrer** fait la même chose sans enregistrer : vérifiez, puis « 💾 Enregistrer ».
 
+   Ce qui ne s'applique pas à la carte choisie est **grisé**, avec la raison : flammes d'un décor 🔥 (il a déjà les siennes), étapes au-delà de ce que tient le décor, événements quand il n'y a pas d'étape du milieu libre (jamais à la première ni à la dernière étape).
+
    Si la carte n'a pas pu être préparée (téléchargement ou IA en échec), le niveau s'ouvre avec la carte dessinée par le logiciel, sans être enregistré, et un message le dit.
 
 ## 4. L'Accueil 🏠

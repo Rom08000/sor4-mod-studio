@@ -1096,7 +1096,11 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         foreach (var lk in MapEffects.LightKinds) auto.Items.Add(new ComboBoxItem { Content = lk.Label + " le long de la carte", Tag = lk.Key });
         auto.SelectedItem = auto.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (string)x.Tag == (spec.AutoLights ?? "")) ?? auto.Items[0];
         auto.SelectionChanged += (_, _) => { if ((auto.SelectedItem as ComboBoxItem)?.Tag is string a) { spec.AutoLights = a.Length == 0 ? null : a; DrawPreview(); } };
+        var drawnDecor = spec.Source == NewMapSpec.SourceImage && spec.Lights.Any(l => !l.Support)
+            ? Standard().FirstOrDefault(b => b.Lights.Count > 0 && b.Scene == spec.Prompt) : null;
+        if (drawnDecor != null) { auto.IsEnabled = false; auto.SelectedIndex = 0; spec.AutoLights = null; }
         card.Children.Add(Ui.Row(new TextBlock { Text = "Automatiques :", VerticalAlignment = VerticalAlignment.Center }, auto));
+        if (drawnDecor != null) card.Children.Add(Ui.Muted($"🔥 « {drawnDecor.Label} » a déjà ses flammes dessinées : le jeu les allume, pas de flammes automatiques en plus."));
         card.Children.Add(Ui.Row(new TextBlock { Text = "À la main :", VerticalAlignment = VerticalAlignment.Center }, lightKind, drawSupport,
             Ui.Button("🧹 Retirer", (_, _) => { spec.Lights.Clear(); spec.AutoLights = null; auto.SelectedIndex = 0; DrawPreview(); })));
         card.Children.Add(Ui.Muted("Ce sont les animations du jeu (pluie du niveau 3, feuilles et pétales du niveau 6, poussière, torche du bar de Diva, bougies, feu de tonneau). " +

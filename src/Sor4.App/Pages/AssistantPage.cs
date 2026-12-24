@@ -11,7 +11,12 @@ namespace Sor4.App.Pages;
 /// </summary>
 public sealed class AssistantPage : UserControl, IRefreshable, IShotStep
 {
-    public Task ShotAsync(string action) { _kind = action; Build(); return Task.CompletedTask; }
+    public Task ShotAsync(string action)
+    {
+        // « niveau-<décor> » : l'assistant de niveau avec ce décor déjà choisi (captures, essais).
+        if (action.StartsWith("niveau-")) { _decor = action["niveau-".Length..]; _map = Assistant.MapDecor; action = "niveau"; }
+        _kind = action; Build(); return Task.CompletedTask;
+    }
 
     private readonly StackPanel _root = new();
     private string _kind = "";
@@ -115,8 +120,11 @@ public sealed class AssistantPage : UserControl, IRefreshable, IShotStep
         var name = new TextBox { Width = 360, Text = "Mon niveau" };
         AutomationProperties.SetName(name, "Nom du niveau");
         var (stops, stopsText) = Count("Nombre d'étapes", 2, Sor4.Core.Levels.NewMapBuilder.MaxStops, 5, n => $"🚩 {n} étapes (à chaque étape, la caméra s'arrête et une vague arrive)");
+        // Règles : ce qui ne s'applique pas à la carte choisie est grisé (remplie plus bas, une fois tout créé).
+        Action applyRules = () => { };
+        var stopsLimit = Ui.Muted("");
         all.Children.Add(Ui.Card(Ui.Stack(Section("② Le nom et la longueur"),
-            Ui.Text("📝 Nom", 12.5, FontWeights.SemiBold), name, stopsText, stops), Ui.Res("Orange")));
+            Ui.Text("📝 Nom", 12.5, FontWeights.SemiBold), name, stopsText, stops, stopsLimit), Ui.Res("Orange")));
 
         // ③ La carte
         var decors = LevelsPage.Standard();
@@ -159,9 +167,8 @@ public sealed class AssistantPage : UserControl, IRefreshable, IShotStep
                     mapDetail.Children.Add(wrap);
                     if (decors.FirstOrDefault(x => x.Id == _decor) is { } chosen)
                     {
-                        int max = Sor4.Core.Story.ExistingMaps.MaxStops(chosen.Width);
                         maxInfo.Text = $"✅ Choisi : {chosen.Label}" + (chosen.Lights.Count > 0 ? $" ({chosen.Lights.Count} flammes dessinées)" : "") +
-                                       ((int)stops.Value > max ? $" · ⚠️ ce décor tient {max} étapes : les autres seront retirées" : "");
+                                       $" · jusqu'à {Sor4.Core.Story.ExistingMaps.MaxStops(chosen.Width)} étapes";
                     }
                     break;
                 case Assistant.MapAi:
@@ -185,6 +192,7 @@ public sealed class AssistantPage : UserControl, IRefreshable, IShotStep
                     break;
             }
             mapDetail.Children.Add(maxInfo);
+            applyRules();
         }
 
         UIElement MapChoice(string key, string emoji, string title, string text, bool enabled = true)
@@ -205,7 +213,7 @@ public sealed class AssistantPage : UserControl, IRefreshable, IShotStep
         mapChoices.Children.Add(MapChoice(Assistant.MapAi, "✨", "Dessinée par l'IA", canDraw ? "Un décor neuf, d'après le lieu choisi." : "Réglez d'abord l'IA des images (🚀 Configuration initiale, étape 4).", canDraw));
         mapChoices.Children.Add(MapChoice(Assistant.MapImage, "📁", "Mon image", "Une image en largeur sur votre PC."));
         mapChoices.Children.Add(MapChoice(Assistant.MapDrawn, "🎨", "Dessinée par le logiciel", "Une ville au coucher du soleil, sans IA."));
-        stops.ValueChanged += (_, _) => { if (_map == Assistant.MapDecor) DrawMapDetail(); };
+        stops.ValueChanged += (_, _) => applyRules();
         DrawMapDetail();
         mapBox.Children.Add(Section("③ La carte", "L'image qui défile pendant le niveau."));
         mapBox.Children.Add(mapChoices);
@@ -238,6 +246,9 @@ public sealed class AssistantPage : UserControl, IRefreshable, IShotStep
         var lightItems = new List<(string, object)> { ("🪄 D'après le lieu", LevelRecipe.Auto), ("— Aucune", "") };
         lightItems.AddRange(Sor4.Core.Levels.MapEffects.LightKinds.Select(k => (k.Label + ", supports dessinés", (object)k.Key)));
         var lights = Tagged("Flammes", 360, lightItems, LevelRecipe.Auto);
+        var lightsNote = Ui.Muted("");
+        var evNote = Ui.Muted("");
+        int maxEvents = 2;
         var evAuto = new RadioButton { Content = "🪄 Au hasard, d'après le lieu (0 à 2 par niveau)", GroupName = "ev", IsChecked = true };
         var evNone = new RadioButton { Content = "— Aucun", GroupName = "ev" };
         var evPick = new RadioButton { Content = "🎯 Ceux-ci (2 au plus) :", GroupName = "ev" };
@@ -246,13 +257,45 @@ public sealed class AssistantPage : UserControl, IRefreshable, IShotStep
         evPick.Checked += (_, _) => evBoxes.ForEach(c => c.IsEnabled = true);
         evPick.Unchecked += (_, _) => evBoxes.ForEach(c => c.IsEnabled = false);
         foreach (var c in evBoxes)
-            c.Checked += (_, _) => { if (evBoxes.Count(x => x.IsChecked == true) > 2) c.IsChecked = false; };
+            c.Checked += (_, _) => { if (evBoxes.Count(x => x.IsChecked == true) > maxEvents) c.IsChecked = false; };
         var ev = Ui.Stack(evAuto, evNone, evPick);
         foreach (var c in evBoxes) ev.Children.Add(c);
         all.Children.Add(Ui.Card(Ui.Stack(Section("⑤ Les animations et les événements", "Les animations du jeu : rien n'est à dessiner. Les flammes s'allument sur des supports que le logiciel dessine dans la carte (ou sur ceux d'un décor 🔥)."),
             Ui.Text("🎞️ Ambiance", 12.5, FontWeights.SemiBold), amb,
-            Ui.Text("🔥 Flammes", 12.5, FontWeights.SemiBold), lights,
-            Ui.Text("🧪 Événements d'étape (à l'essai) : jamais à la première étape ni à celle de l'adversaire de fin", 12.5, FontWeights.SemiBold), ev), Ui.Res("Violet")));
+            Ui.Text("🔥 Flammes", 12.5, FontWeights.SemiBold), lights, lightsNote,
+            Ui.Text("🧪 Événements d'étape (à l'essai) : jamais à la première étape ni à la dernière", 12.5, FontWeights.SemiBold), ev, evNote), Ui.Res("Violet")));
+
+        bool ruling = false;
+        applyRules = () =>
+        {
+            if (ruling) return;
+            ruling = true;
+            try
+            {
+                var decor = _map == Assistant.MapDecor ? decors.FirstOrDefault(x => x.Id == _decor) : null;
+                // Longueur : pas plus d'étapes que le décor n'en tient.
+                int max = Sor4.Core.Levels.NewMapBuilder.MaxStops;
+                if (decor != null) max = Math.Clamp(Sor4.Core.Story.ExistingMaps.MaxStops(decor.Width), 2, max);
+                stops.Maximum = max;
+                if (stops.Value > max) stops.Value = max;
+                stopsLimit.Text = decor != null && max < Sor4.Core.Levels.NewMapBuilder.MaxStops ? $"ℹ️ « {decor.Label} » tient au plus {max} étapes." : "";
+                // Flammes : un décor 🔥 a déjà les siennes.
+                bool drawn = decor is { Lights.Count: > 0 };
+                lights.IsEnabled = !drawn;
+                if (drawn) lights.SelectedIndex = 0;
+                lightsNote.Text = drawn ? $"🔥 Ce décor a déjà ses {decor!.Lights.Count} flammes dessinées : le jeu les allume, il n'y a rien à choisir." : "";
+                // Événements : seulement sur les étapes du milieu.
+                int slots = Math.Max(0, (int)stops.Value - 2);
+                maxEvents = Math.Min(2, slots);
+                ev.IsEnabled = slots > 0;
+                if (slots == 0) evNone.IsChecked = true;
+                foreach (var c in evBoxes.Where(c => c.IsChecked == true).Skip(maxEvents).ToList()) c.IsChecked = false;
+                evPick.Content = $"🎯 Ceux-ci ({maxEvents} au plus) :";
+                evNote.Text = slots == 0 ? "ℹ️ Avec 2 étapes, aucune étape du milieu n'est libre pour un événement." : slots == 1 ? "ℹ️ Une seule étape du milieu : 1 événement au plus." : "";
+            }
+            finally { ruling = false; }
+        };
+        applyRules();
 
         // ⑥ Création
         LevelRecipe Recipe() => new()

@@ -5,6 +5,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.53] - 2026-12-24
+
+### Modifié
+- 🧙 **Assistant de niveau : ce qui ne s'applique pas est grisé**, avec une phrase qui dit pourquoi :
+  - 🔥 décor aux flammes déjà dessinées (Temple de l'île, Usine) : le choix des flammes est grisé, le jeu allume celles du décor ;
+  - 🚩 décor choisi : le nombre d'étapes ne peut plus dépasser ce que le décor tient ;
+  - 🧪 événements : grisés avec 2 étapes (aucune étape du milieu libre), limités à 1 avec 3 étapes.
+- 🛠️ Éditeur de niveau : « Flammes automatiques » grisé sur un décor aux flammes dessinées.
+
 ## [0.1.52] - 2026-12-24
 
 ### Modifié
