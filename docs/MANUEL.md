@@ -26,7 +26,7 @@ SOR4 Mod Studio range ses fichiers (sauvegardes, mods, journal) dans `%LOCALAPPD
 Pour vérifier sans fermer l'appli, cliquez sur **🔄 Vérifier les mises à jour**, sous le numéro de version, en haut à gauche. Si une nouvelle version existe, l'appli propose aussitôt de l'installer ; sinon, la barre du bas indique « Vous avez la dernière version » (ou qu'il n'y a pas de connexion).
 
 ## 2. Configuration initiale 🚀
-Page **🚀 Configuration initiale** : les réglages à faire une seule fois, dans l'ordre. Chaque étape affiche son état (✅ fait, ➖ facultatif) et un petit tutoriel.
+Page **🚀 Configuration initiale** : les réglages à faire une seule fois, dans l'ordre. Chaque étape affiche son état (✅ fait, ⚠️ à faire, ➖ facultatif) et un petit tutoriel.
 
 ![La configuration initiale](images/capture-configuration.png)
 
@@ -231,7 +231,8 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
 2. **🖼️ La carte** : une seule grande image qui défile de gauche à droite.
    - **🎨 Carte dessinée par le logiciel** : une ville au coucher du soleil, qui s'allonge toute seule quand on ajoute des étapes.
    - **📁 Mon image** : un PNG ou un JPG en largeur (un long décor). Le logiciel la met à 1 400 pixels de haut ; une image trop courte est répétée.
-   - **✨ Image créée par l'IA** : décrivez le lieu en quelques mots (en anglais de préférence, sans personnage), puis **✨ Créer l'image**. Le style des décors de SOR4 et le sol en bas sont ajoutés tout seuls ; plusieurs images sont mises bout à bout. Il faut avoir réglé une IA d'images (🚀 Configuration initiale, étape 4). Ajustez ensuite la bande verte du sol si besoin. La section repliable **📝 Demande envoyée à l'IA** montre le style ajouté à votre description (voir 12.3).
+   - **✨ Image créée par l'IA** : décrivez le lieu en quelques mots (en anglais de préférence, sans personnage), puis **✨ Créer l'image**. Le style des décors de SOR4 et le sol en bas sont ajoutés tout seuls ; plusieurs images sont mises bout à bout. Il faut avoir réglé une IA d'images (🚀 Configuration initiale, étape 4). Ajustez ensuite la bande verte du sol si besoin. La section repliable **📝 Style demandé à l'IA des images** montre le style ajouté à votre description (voir 12.3). Les images sont demandées vues de face, avec un **sol continu** d'une image à l'autre (même matière, même couleur, joints alignés).
+   - **🏙️ Décor prêt à l'emploi** : 38 décors déjà créés par l'IA (rues, métro, casino, plage, usine…), en vignettes. Cliquez sur l'un d'eux : l'image complète (environ 5 Mo) est téléchargée la première fois depuis la page GitHub du logiciel, vérifiée, puis gardée sur le PC.
    - « Assembler des décors du jeu » viendra dans une prochaine version.
    - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol. Dans le jeu, la sortie est marquée par le **portail du mode Survie** 🌀, juste après la zone de combat de la dernière étape : il suffit de marcher dessus pour finir le niveau. **Si la dernière étape contient un boss**, il n'y a ni sortie ni portail : comme dans le jeu, sa barre de vie s'affiche en bas et **sa mort termine le niveau** (« Stage clear »).
 3. **⚔️ Étapes et ennemis** : à chaque étape, la caméra s'arrête et les ennemis arrivent ; quand tous sont battus, « GO » s'affiche et on avance.
@@ -245,7 +246,7 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **🔗 Étapes de relais** : si la carte est longue, le logiciel ajoute tout seul des étapes entre les vôtres (mêmes ennemis, un peu moins nombreux), pour ne jamais marcher plus d'environ un écran sans combattre. Un message violet l'annonce au-dessus des étapes.
    - **Butin** : « vie et argent » et « de tout » sont tirés au sort comme dans le jeu (surtout pommes et argent, poulets plus rares), jamais deux fois le même objet de suite.
    - Icônes de l'étape : dupliquer, retirer. **➕ Ajouter une étape** (12 au plus). Le total d'ennemis s'affiche en violet ; la difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine.
-4. **💾 Enregistrer** garde le niveau dans le logiciel (et l'histoire « 🛠️ Mes niveaux », à choisir dans la page Histoires, qui regroupe vos 24 derniers niveaux). **▶ Enregistrer et jouer** met **ce seul niveau** dans le jeu, en quelques secondes, puis propose de lancer le jeu. Dans le jeu : **Histoire**, puis le **chapitre 1 (« Les rues »)**, de préférence sur un emplacement de sauvegarde vide. Pour enchaîner plusieurs niveaux, faites une histoire (page Histoires). Dans la liste, chaque niveau porte son **N°** (ordre de création, c'est aussi son chapitre dans « 🛠️ Mes niveaux ») et la mention **🎮 dans le jeu : chapitre 1** pour celui qui est à l'essai.
+4. **💾 Enregistrer** garde le niveau dans le logiciel (et l'histoire « 🛠️ Mes niveaux », à choisir dans la page Histoires, qui regroupe vos 24 derniers niveaux). **▶ Enregistrer et jouer** met **ce seul niveau** dans le jeu, en quelques secondes, puis propose de lancer le jeu. Dans le jeu : **Histoire**, puis le **chapitre 1 (« Les rues »)**, de préférence sur un emplacement de sauvegarde vide. Pour enchaîner plusieurs niveaux, faites une histoire (page Histoires). Dans la liste, chaque niveau porte son **N° de chapitre dans le jeu** (« Chapitre 3 » = le chapitre 3 affiché par le jeu quand vous jouez « 🛠️ Mes niveaux » ; **glissez un niveau** plus haut ou plus bas pour changer son chapitre, les autres se renumérotent tout seuls, et si « 🛠️ Mes niveaux » est l'histoire jouée, le jeu est remis à jour aussitôt ; au-delà de 24 niveaux, les plus anciens sont marqués « Hors histoire ») et la mention **🎮 dans le jeu : chapitre N** quand il est dans l'histoire jouée. Pour **supprimer plusieurs niveaux d'un coup**, cochez la case à gauche de chacun (ou **☑️ Tout cocher**), puis **🗑️ Supprimer les niveaux cochés** : ils sont retirés des histoires et leurs dossiers vont dans `_corbeille`.
 
 Pour revenir au jeu normal : Accueil, **📖 Histoire jouée** = « 📕 Histoire d'origine ». Vos niveaux restent enregistrés dans le dossier des niveaux.
 
@@ -257,7 +258,7 @@ Chaque niveau créé a son **sous-dossier**, au nom du niveau, dans le dossier d
 Dans la page Niveaux, onglet **📁 Dossier des niveaux** :
 - **📂 Ouvrir le dossier** l'ouvre dans l'Explorateur.
 - **➕ Nouveau sous-dossier** : tapez un nom (ce sera le nom du niveau), le sous-dossier est créé et ouvert. Déposez-y une ou plusieurs images de décor (PNG ou JPEG) : elles seront remises à 1 400 px de haut et mises bout à bout, dans l'ordre de leur nom (`1.png`, `2.png`…).
-- **🔄 Actualiser** relit le dossier : un sous-dossier qui ne contient que des images devient un **nouveau niveau** (5 étapes de base, à régler avec ✏️ Modifier) ; un sous-dossier copié devient un niveau à part ; un sous-dossier encore vide est signalé « ⏳ ». La page se relit aussi toute seule à chaque ouverture.
+- **🔄 Actualiser** relit le dossier : un sous-dossier qui ne contient que des images devient un **nouveau niveau** (5 étapes de base, à régler en cliquant sur le niveau dans la liste) ; un sous-dossier copié devient un niveau à part ; un sous-dossier encore vide est signalé « ⏳ ». La page se relit aussi toute seule à chaque ouverture.
 - Un niveau supprimé n'est pas effacé : son sous-dossier part dans `_corbeille` (les dossiers qui commencent par « _ » sont ignorés).
 
 Les nouveaux niveaux, y compris ceux d'une histoire générée 🪄, vont dans ce dossier. **Réglages ➜ onglet 📁 Dossiers et sauvegardes ➜ Changer…** en choisit un autre : vos niveaux y sont copiés (l'ancien dossier reste intact), et les sous-dossiers déjà présents deviennent des niveaux. Les niveaux créés avant la version 0.1.36 sont rangés automatiquement dans le dossier à la première ouverture de la page Niveaux.
@@ -298,7 +299,7 @@ Page **📖 Histoires**, onglet **✨ Créer automatiquement** (l'🧙 Assistant
 
 ### 12.3 Les réglages
 1. Un **nom**, le **nombre de niveaux** (2 à 12 ; un niveau = un chapitre, avec son boss), la **difficulté** (🙂 facile à 💀 mania) et le **volume** (⚡ court : 4 à 6 étapes par niveau, ⚔️ normal : 5 à 7, 🏋️ long : 6 à 8).
-2. Options : **🕹️ ennemis rétro** (SOR1 à 3) dans la 2e moitié ; **🧠 laisser l'IA imaginer les niveaux** ; **✨ faire créer les images des cartes par l'IA**. Sans IA, le logiciel fait tout seul, avec des cartes dessinées.
+2. Options : **🕹️ ennemis rétro** (SOR1 à 3) dans la 2e moitié ; **🧠 laisser l'IA imaginer les niveaux** ; **✨ faire créer les images des cartes par l'IA** ; **🗂️ reprendre des cartes déjà créées** (vos niveaux avec image et les décors prêts à l'emploi) : rapide, aucune image à créer, chaque niveau prend la carte la plus proche du décor imaginé. Sans IA, le logiciel fait tout seul, avec des cartes dessinées.
 3. **🪄 Générer l'histoire**. Les niveaux sont créés de zéro et vont crescendo, comme dans le jeu : Galsia et Donovan d'abord, puis police, Diamond, Raven, Gold, karatékas, Big Ben, Élite ; des variantes plus fortes au fil des niveaux ; des groupes plus gros et des deux côtés ; un mini-boss au milieu des niveaux avancés ; à la fin de chaque niveau un **adversaire de fin** différent, de plus en plus redoutable (d'abord des ennemis coriaces comme Goro, Heart ou Queen, puis les boss : Diva, Nora, Kalaas, Mariah, les doubles des héros… jusqu'à Mr. Y et Ms. Y) — il arrive en dernier, sa barre de vie s'affiche en bas et **sa mort termine le niveau**, sans portail ; tonneaux, poubelles et caisses à chaque étape.
 4. Choisissez l'histoire dans **🎬 Histoire jouée**, puis jouez sur un **emplacement de sauvegarde vide**. Chaque niveau reste modifiable dans **Niveaux**.
 
@@ -327,7 +328,7 @@ Le menu du jeu ne peut pas recevoir de nouveau mode : une survie personnalisée 
 Pour revenir à la Survie normale : **🎬 Survie jouée** = « 🏟️ Survie d'origine », puis **✅ Utiliser cette survie**. La reprise en Survie (Réglages) marche aussi avec une survie personnalisée.
 
 ## 14. Les réglages 🎛️
-Ouvrez **🎛️ Réglages**. La page a quatre onglets : **🎮 Jeu** (armes, vie, ennemis, nourriture, profils), **🏟️ Survie** (reprise en Survie), **🤖 Intelligence artificielle** et **📁 Dossiers et sauvegardes** (dossier des niveaux, vos parties).
+Ouvrez **🎛️ Réglages**. La page a quatre onglets : **🎮 Jeu** (armes, vie, ennemis, nourriture, profils), **🏟️ Survie** (reprise en Survie), **🤖 Intelligence artificielle** et **📁 Dossiers et sauvegardes** (dossier des niveaux, export de la configuration, vos parties).
 
 ![Réglages, onglet Jeu](images/capture-reglages.png)
 
@@ -374,6 +375,13 @@ Les réglages **ne se cumulent pas** : appliquer deux fois « 150 % » donne tou
 - **Copier ma sauvegarde** garde une copie datée de votre progression (`Save.bin`), avec un nom de votre choix.
 - **Revenir à cette copie** remet la progression de cette copie. Votre sauvegarde actuelle est d'abord copiée elle aussi : rien n'est perdu.
 - Le jeu doit être fermé.
+
+### 14.8 bis Exporter ou restaurer la configuration 🧳 (onglet 📁 Dossiers et sauvegardes)
+- **📤 Exporter la configuration…** crée un seul fichier `.sor4config.zip` avec vos réglages du jeu, vos joueurs, la reprise en Survie, vos histoires, vos survies, vos niveaux et les réglages de l'IA. Laissez **🖼️ Inclure les images des niveaux** coché pour emporter aussi les cartes (quelques Mo par niveau).
+- **📥 Restaurer une configuration…** remet ce fichier, sur ce PC ou sur un autre. Les réglages sont remplacés ; les niveaux, histoires et survies du fichier sont ajoutés (ceux qui existent déjà sont mis à jour, les vôtres sont gardés).
+- Avant de restaurer, le logiciel copie votre configuration actuelle dans le dossier `configurations` : vous pouvez la restaurer pour revenir en arrière.
+- Ne sont **pas** dans le fichier : les clés de l'IA (à saisir à nouveau sur un autre PC), les mods installés et le dossier du jeu.
+- Après une restauration, cliquez sur **💾 Appliquer** (onglet 🎮 Jeu) pour écrire les réglages dans le jeu.
 
 ### 14.9 L'intelligence artificielle 🤖
 Facultatif. Le plus simple est de passer par **🚀 Configuration initiale** (étapes 3 et 4). Tous les détails sont dans **🎛️ Réglages**, onglet **🤖 Intelligence artificielle** :

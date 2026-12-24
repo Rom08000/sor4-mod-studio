@@ -7,7 +7,7 @@ using Sor4.Core.Tweaks;
 
 namespace Sor4.App.Pages;
 
-public sealed class SettingsPage : UserControl, IRefreshable
+public sealed partial class SettingsPage : UserControl, IRefreshable
 {
     private readonly StackPanel _root = new();
     private readonly Dictionary<string, CheckBox> _weapons = new();
@@ -153,7 +153,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         UpdSr();
         var resumeCard = (Ui.Card(Ui.Stack(
             Ui.Sub("🔁 Reprise en Survie"),
-            Ui.Muted("Quand vous mourez en Survie, votre personnage revient sur place, au même niveau et avec les bonus déjà choisis, tant qu'il reste des reprises. Le jeu n'affiche pas ce compteur en Survie : la barre d'état de l'appli indique chaque reprise. Laissez l'appli ouverte pendant la partie. Aucun fichier du jeu n'est modifié ; s'applique tout de suite, sans « Appliquer »."),
+            Ui.Muted("Quand vous mourez en Survie, votre personnage revient sur place, au même niveau et avec les bonus déjà choisis, tant qu'il reste des reprises. Le jeu n'affiche pas ce compteur en Survie : la barre d'état du logiciel indique chaque reprise. Laissez le logiciel ouvert pendant la partie. Aucun fichier du jeu n'est modifié ; s'applique tout de suite, sans « Appliquer »."),
             srOn, livesLabel, lives, starsLabel, stars), Ui.Res("Violet")));
 
 
@@ -191,7 +191,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
             ("🎮 Jeu", Ui.Stack(Ui.Muted("Ces réglages sont écrits dans le jeu avec « 💾 Appliquer » (en bas)."), profilesCard, weaponsCard, healthCard, enemiesCard, objCard, applyRow)),
             ("🏟️ Survie", Ui.Stack(resumeCard)),
             ("🤖 Intelligence artificielle", Ui.Stack(BuildAiCard(studio))),
-            ("📁 Dossiers et sauvegardes", Ui.Stack(BuildLevelsFolderCard(studio), BuildSavesCard()))));
+            ("📁 Dossiers et sauvegardes", Ui.Stack(BuildLevelsFolderCard(studio), BuildConfigCard(studio), BuildSavesCard()))));
     }
 
     /// <summary>Dossier des niveaux : un sous-dossier par niveau, avec ses images.</summary>
@@ -410,7 +410,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         if (ok)
         {
             MainWindow.Instance.SetStatus("Réglages appliqués et vérifiés ✅");
-            MainWindow.ShowInfo("Réglages appliqués ✅\n\nLancez le jeu avec « Jouer » dans l'Accueil. Pour annuler : « Revenir au jeu d'origine ».");
+            MainWindow.ShowInfo("Réglages appliqués ✅\n\nLancez le jeu avec « ▶ JOUER » dans l'Accueil. Pour annuler : « ↩️ Revenir au jeu d'origine ».");
         }
     }
 }

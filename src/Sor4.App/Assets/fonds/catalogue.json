@@ -1,0 +1,306 @@
+[
+ {
+  "id": "rue-crepuscule",
+  "label": "Rue du centre au crépuscule",
+  "scene": "une rue commerçante du centre-ville au crépuscule, vitrines éclairées, graffitis, voitures garées",
+  "width": 21000,
+  "size": 4709481,
+  "sha256": "1f206bbdfd581581c82531675fe81be3223925079057fc9939bf61086cc51e71"
+ },
+ {
+  "id": "ruelle-pluie",
+  "label": "Ruelle sous la pluie",
+  "scene": "le mur de briques d'une ruelle la nuit sous la pluie : portes, poubelles alignées contre le mur, escaliers de secours, néons qui se reflètent dans les flaques",
+  "width": 21000,
+  "size": 4898782,
+  "sha256": "9336563f60fbde8b1398e4d4b654391766fba209960437c284e903c155c9ef84"
+ },
+ {
+  "id": "commissariat",
+  "label": "Commissariat",
+  "scene": "le mur d'un commissariat délabré : casiers, bureaux, avis de recherche affichés",
+  "width": 21000,
+  "size": 5103563,
+  "sha256": "cd750a614e17da79bace9937915200e6f3bc1dd64e419fb480683caf2d33d1ad"
+ },
+ {
+  "id": "cellules",
+  "label": "Cellules de garde à vue",
+  "scene": "un bloc de cellules de prison, barreaux, néons blafards, bancs métalliques",
+  "width": 21000,
+  "size": 4818198,
+  "sha256": "036124c9834add39c9f08984d94975dbb85720126e328c6a06fb051f02d03c41"
+ },
+ {
+  "id": "cale-cargo",
+  "label": "Cale du cargo",
+  "scene": "la cale sombre d'un cargo, caisses en bois, chaînes, lampes qui se balancent",
+  "width": 21000,
+  "size": 4599705,
+  "sha256": "4708ac325d1bc9a62b264b2b9e2d3789dbf6a271a94ae24ddbb20a8d1a1fc46b"
+ },
+ {
+  "id": "jetee",
+  "label": "Vieille jetée",
+  "scene": "une vieille jetée en bois la nuit, lampadaires, mouettes, bateaux de pêche amarrés",
+  "width": 21000,
+  "size": 4797902,
+  "sha256": "0c9005851aa7a831e3c80a6d50ce6968168db6da504bbda46749b6abc2b959cc"
+ },
+ {
+  "id": "egouts",
+  "label": "Égouts",
+  "scene": "des égouts voûtés en briques, canal d'eau verdâtre, tuyaux rouillés, lumière glauque",
+  "width": 21000,
+  "size": 4623566,
+  "sha256": "64c97c5fb66e3a1af693b7754d09d9454652ba118b12fb27abe2459e89a1912e"
+ },
+ {
+  "id": "chinatown",
+  "label": "Quartier chinois",
+  "scene": "une rue du quartier chinois la nuit, lanternes rouges, enseignes lumineuses, étals de nourriture",
+  "width": 21000,
+  "size": 4469167,
+  "sha256": "6a77bbd7792a6d0b8b10e1c384ad936207156a683efaf2efc3a3ee825fefd432"
+ },
+ {
+  "id": "restaurant-chinois",
+  "label": "Restaurant chinois",
+  "scene": "la salle d'un grand restaurant chinois, tables rondes, dragons dorés, lanternes",
+  "width": 21000,
+  "size": 4863791,
+  "sha256": "8f34ce54a4c1a3e69cc35b513fcebea2c53044e28c004720f9833acc5858e5b9"
+ },
+ {
+  "id": "metro-quai",
+  "label": "Quai de métro",
+  "scene": "le mur carrelé d'un quai de métro : affiches publicitaires, bancs, plans du réseau, rame à l'arrêt",
+  "width": 21000,
+  "size": 5583735,
+  "sha256": "9f3cb9795ca43025568042f52e47c947effc3e6a9adaec28a100d5e5de806ed3"
+ },
+ {
+  "id": "metro-aerien",
+  "label": "Métro aérien",
+  "scene": "le toit d'une rame de métro aérien filant au-dessus de la ville au coucher du soleil",
+  "width": 21000,
+  "size": 4234151,
+  "sha256": "0a1208e74c28f71bbd1465a5c15ca8c9ac234851de8169913b75e36ca34d60fa"
+ },
+ {
+  "id": "galerie-art",
+  "label": "Galerie d'art",
+  "scene": "une galerie d'art contemporain, murs blancs, tableaux, sculptures, éclairage de musée",
+  "width": 21000,
+  "size": 5058843,
+  "sha256": "eee691be95ee9a3c1dc807e1bdd583456b8d64e4fdb9d60e915666234c177e14"
+ },
+ {
+  "id": "musee-antique",
+  "label": "Musée d'antiquités",
+  "scene": "une salle de musée d'antiquités, statues grecques, vitrines, colonnes de marbre",
+  "width": 21000,
+  "size": 5599291,
+  "sha256": "330b0a83c522d501e14a19373135b81623bbdf38968cedac3747ca3c2734a9dd"
+ },
+ {
+  "id": "tour-bureaux",
+  "label": "Bureaux de la tour",
+  "scene": "un plateau de bureaux modernes la nuit dans une tour, baies vitrées sur la ville, ordinateurs",
+  "width": 21000,
+  "size": 4304638,
+  "sha256": "e0213ba4885c615b48e211a045b1a6eb97b8ade5772f267d2385bd0a06194706"
+ },
+ {
+  "id": "hall-luxe",
+  "label": "Hall de luxe",
+  "scene": "le hall d'une tour de luxe, marbre, lustres, statues dorées, ascenseurs",
+  "width": 21000,
+  "size": 5668568,
+  "sha256": "f64c066f45c1b692835cd11110c7dde43a1a9d1ddf660a8d36bdad8b1910a8b7"
+ },
+ {
+  "id": "loges-concert",
+  "label": "Coulisses du concert",
+  "scene": "les coulisses d'une salle de concert, flight-cases, câbles, projecteurs, loges",
+  "width": 21000,
+  "size": 5143871,
+  "sha256": "43b679eb7eaca63f20bd667ac8c3e2b80e3d44b11d36e712ba3b23e46a57fba2"
+ },
+ {
+  "id": "scene-concert",
+  "label": "Scène de concert",
+  "scene": "une grande scène de concert rock, enceintes géantes, lasers, foule en silhouette au fond",
+  "width": 21000,
+  "size": 5734797,
+  "sha256": "0bc5982af1ca55a54c9395252e3534ffac08628ce76e976f0a92ace12774f445"
+ },
+ {
+  "id": "avion-cabine",
+  "label": "Cabine d'avion",
+  "scene": "la cabine d'un avion de ligne, rangées de sièges, hublots, chariot de service",
+  "width": 21000,
+  "size": 5304546,
+  "sha256": "e86de02e521a02b7e3909e8c57de3d2f28ca2e9db3c60075f11affddb48923fb"
+ },
+ {
+  "id": "piste-aeroport",
+  "label": "Piste d'aéroport",
+  "scene": "une piste d'aéroport la nuit, avions, balises lumineuses, hangars",
+  "width": 21000,
+  "size": 4870632,
+  "sha256": "8b918dca6f8182f94dfdadf8c87aa81ab07066cb0a18687dfb43b9fc724e4ac4"
+ },
+ {
+  "id": "ile-temple",
+  "label": "Temple de l'île",
+  "scene": "un temple ancien sur une île tropicale, statues, torches, jungle",
+  "width": 21000,
+  "size": 5879758,
+  "sha256": "b5c062903f0c89d94ad4b10f198634dab42ae32bd60cb177b7940c206a9e1359"
+ },
+ {
+  "id": "plage",
+  "label": "Plage et promenade",
+  "scene": "une promenade de bord de mer en plein jour, palmiers, cabanes de plage, océan",
+  "width": 21000,
+  "size": 5698990,
+  "sha256": "e7d3dc6a4419a8d18e1fc8d270086bc1c915cd9783d2074af7c6e1ff587afd85"
+ },
+ {
+  "id": "fete-foraine",
+  "label": "Fête foraine",
+  "scene": "une fête foraine la nuit, grande roue, stands de jeux, guirlandes lumineuses",
+  "width": 21000,
+  "size": 5528298,
+  "sha256": "556f74688607a8059cdbcf06bfe94a0962725186842ec54af6762067351fb564"
+ },
+ {
+  "id": "discotheque",
+  "label": "Discothèque",
+  "scene": "une discothèque néon, piste de danse lumineuse, bornes d'arcade, bar",
+  "width": 21000,
+  "size": 4596506,
+  "sha256": "ebbb740a0528b0b45159257c63bc9a1cf9d21ff7a92708726d5688cb75af551f"
+ },
+ {
+  "id": "salle-arcade",
+  "label": "Salle d'arcade",
+  "scene": "une salle d'arcade rétro, rangées de bornes, moquette colorée, néons",
+  "width": 21000,
+  "size": 5401173,
+  "sha256": "3ba52b1d1cd9eeee62ce933e2962791c0a7a53de342e80773eae13619e521388"
+ },
+ {
+  "id": "bowling",
+  "label": "Bowling",
+  "scene": "un bowling des années 80, pistes, quilles, néons, comptoir à chaussures",
+  "width": 21000,
+  "size": 6128781,
+  "sha256": "33c831166bb25f9ef05afd68372fdda51213c125aa4ce3af10efba93d47773c3"
+ },
+ {
+  "id": "casino",
+  "label": "Casino",
+  "scene": "la salle d'un casino, tables de jeu, machines à sous, tapis rouge, lustres",
+  "width": 21000,
+  "size": 5070465,
+  "sha256": "0dda922d3ff11681adc8ad7e8e2099b9d7bd6485b1c6d1b65662a461b7bc77a2"
+ },
+ {
+  "id": "hotel-hall",
+  "label": "Hall d'hôtel",
+  "scene": "le hall d'un grand hôtel ancien, réception en bois, fauteuils de velours, palmiers en pot",
+  "width": 21000,
+  "size": 6136435,
+  "sha256": "ac638f82cd73c55b2f2339a95e7850d083fa4d4f0ef87832dfb1bc3dd1386719"
+ },
+ {
+  "id": "cuisine-resto",
+  "label": "Cuisines d'un restaurant",
+  "scene": "les cuisines d'un restaurant, fourneaux en inox, casseroles suspendues, vapeur",
+  "width": 21000,
+  "size": 5706339,
+  "sha256": "f3704e5114d216b268fac7b1b9dbc45269833588862ec9b29bbd7cf2e360b032"
+ },
+ {
+  "id": "centre-commercial",
+  "label": "Centre commercial",
+  "scene": "une galerie marchande fermée la nuit, vitrines, escalators, fontaine",
+  "width": 21000,
+  "size": 4979112,
+  "sha256": "a0460586b833d6395ac5e3e25acace445e4f21cae5548114e423f4d6e7391975"
+ },
+ {
+  "id": "parking",
+  "label": "Parking souterrain",
+  "scene": "un parking souterrain en béton, piliers numérotés, voitures, néons qui grésillent",
+  "width": 21000,
+  "size": 4820067,
+  "sha256": "ab0cdf3cbe54cbe7267513fc5c19f0bd64c8dd61abf13cebee2d8d4279414282"
+ },
+ {
+  "id": "usine",
+  "label": "Usine",
+  "scene": "une usine métallurgique, fours rougeoyants, passerelles, chaînes et crochets",
+  "width": 21000,
+  "size": 4906170,
+  "sha256": "2b42d56c6ca480faac3427e247de20bbdd4ca47ee822efc2dbf34b5bae15462d"
+ },
+ {
+  "id": "chantier",
+  "label": "Chantier",
+  "scene": "un chantier de gratte-ciel, poutres métalliques, grues, bâches, projecteurs",
+  "width": 21000,
+  "size": 5635168,
+  "sha256": "0a3ab03fda748de7f29541499dd30dec74697a1f2b8ddebf552f56cc9d400bc8"
+ },
+ {
+  "id": "casse-auto",
+  "label": "Casse automobile",
+  "scene": "une casse automobile au soleil couchant, piles de carcasses, pneus, grillage",
+  "width": 21000,
+  "size": 4786011,
+  "sha256": "e569864dadc2b9f765e379f0742343ea7fcbf418ef46ea6eb3677589f1b9d3a7"
+ },
+ {
+  "id": "entrepot",
+  "label": "Entrepôt",
+  "scene": "un grand entrepôt, rayonnages, palettes, chariots élévateurs, rideaux métalliques",
+  "width": 21000,
+  "size": 5546189,
+  "sha256": "832eb5362feca0d93618d27265e9845ed83aa5d17f28783089f9d6253fc2aee8"
+ },
+ {
+  "id": "port-conteneurs",
+  "label": "Port à conteneurs",
+  "scene": "un port à conteneurs la nuit, portiques, conteneurs colorés, quais",
+  "width": 21000,
+  "size": 4478849,
+  "sha256": "70fdf8196b99b07dd0e49accf583c04420c6df71cf734dc3fa7a7beba63013be"
+ },
+ {
+  "id": "marche-poisson",
+  "label": "Marché aux poissons",
+  "scene": "un marché aux poissons au petit matin, étals de glace, caisses, néons",
+  "width": 21000,
+  "size": 5282019,
+  "sha256": "719f195e6d65351badf1b9a2057b989a46b50c84e577b1a218c3a913762ad4a6"
+ },
+ {
+  "id": "gare",
+  "label": "Gare",
+  "scene": "le hall d'une vieille gare : rangée de guichets, grande horloge, verrière, bancs",
+  "width": 21000,
+  "size": 5463987,
+  "sha256": "597afff5185af12af0a5181cddcd55e001043eaff9a8c00a5ee4ea8c9393fba8"
+ },
+ {
+  "id": "toits",
+  "label": "Toits de la ville",
+  "scene": "les toits d'immeubles la nuit, châteaux d'eau, antennes, enseignes, ville illuminée au fond",
+  "width": 21000,
+  "size": 4478664,
+  "sha256": "5cb37d4c1aa0780b7b7a12043cee6a51d1befe70d846b95db2fe8ff8c5fa7d72"
+ }
+]

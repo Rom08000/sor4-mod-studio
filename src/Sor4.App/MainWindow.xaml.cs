@@ -237,9 +237,18 @@ public partial class MainWindow : Window
             ShowWarning("Déposez une archive de mod (.zip, .7z ou .rar).");
             return;
         }
+        if (Services.Studio == null) { ShowWarning("Choisissez d'abord le dossier du jeu dans l'Accueil, puis déposez à nouveau le mod."); return; }
         Navigate("mods");
-        if (_pages.TryGetValue("mods", out var p) && p is ModsPage mods)
-            foreach (var a in archives) await mods.ImportArchiveAsync(a, null);
+        try
+        {
+            if (_pages.TryGetValue("mods", out var p) && p is ModsPage mods)
+                foreach (var a in archives) await mods.ImportArchiveAsync(a, null);
+        }
+        catch (Exception ex)
+        {
+            Services.Log("Glisser-déposer : " + ex);
+            ShowWarning("Import impossible 😕\n\n" + ex.Message);
+        }
     }
 }
 

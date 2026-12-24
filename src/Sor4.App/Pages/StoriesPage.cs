@@ -155,6 +155,16 @@ public sealed class StoriesPage : UserControl, IRefreshable
         var retro = new CheckBox { Content = "🕹️ Ajouter des ennemis rétro (SOR1 à 3) dans la 2e moitié", Margin = new Thickness(0, 2, 0, 4) };
         var useDesign = new CheckBox { Content = "🧠 Laisser l'IA imaginer les niveaux (noms, décors, familles d'ennemis, boss)", IsEnabled = client.CanDesign, IsChecked = client.CanDesign, Margin = new Thickness(0, 2, 0, 4) };
         var useDraw = new CheckBox { Content = "✨ Faire créer les images des cartes par l'IA (sinon : carte dessinée par le logiciel)", IsEnabled = client.CanDraw, IsChecked = client.CanDraw, Margin = new Thickness(0, 2, 0, 4) };
+        var pool = MapPool.Build(studio);
+        var reuse = new CheckBox
+        {
+            Content = $"🗂️ Reprendre des cartes déjà créées ({pool.Count} : vos niveaux avec image et les décors prêts à l'emploi) au lieu d'en créer de nouvelles",
+            IsEnabled = pool.Count > 0, Margin = new Thickness(0, 2, 0, 4),
+            ToolTip = "Rapide : aucune image à créer. Chaque niveau prend la carte la plus proche du décor imaginé, toutes différentes tant qu'il y en a assez.",
+        };
+        AutomationProperties.SetName(reuse, "Reprendre des cartes déjà créées");
+        reuse.Checked += (_, _) => { useDraw.IsChecked = false; useDraw.IsEnabled = false; };
+        reuse.Unchecked += (_, _) => useDraw.IsEnabled = client.CanDraw;
         AutomationProperties.SetName(useDesign, "IA de conception"); AutomationProperties.SetName(useDraw, "IA des images");
         // Réponses de l'assistant : elles pré-remplissent le formulaire (rien ne part sans clic).
         if ((_wish ??= Assistant.TakeStory()) is { } w)
@@ -202,12 +212,12 @@ public sealed class StoriesPage : UserControl, IRefreshable
             if (n.Length == 0) { MainWindow.ShowWarning("Donnez un nom à l'histoire."); return; }
             if (studio.State.Stories.Any(s => s.Name == n)) { MainWindow.ShowWarning($"Une histoire s'appelle déjà « {n} »."); return; }
             var req = new StoryRequest { Name = n, Levels = (int)count.Value, Difficulty = diff.SelectedIndex, Volume = vol.SelectedIndex, Retro = retro.IsChecked == true };
-            bool design = useDesign.IsChecked == true, draw = useDraw.IsChecked == true;
+            bool design = useDesign.IsChecked == true, draw = useDraw.IsChecked == true, reusing = reuse.IsChecked == true;
             if (await AiStatus.CheckLocalAsync(draw, design) is { } problem) { MainWindow.ShowWarning(problem); return; }
             if (draw && !MainWindow.Confirm($"L'IA va créer environ {req.Levels * 5} images ({req.Levels} cartes). Avec une IA locale, comptez souvent une minute par image ; avec OpenAI, c'est payant. On y va ?")) return;
             List<CustomLevel>? made = null;
             string? title = null;
-            var images = new Dictionary<string, Sor4.Core.Textures.RgbaImage>();
+
             bool ok = await MainWindow.Instance.RunBusy("🪄 Création de l'histoire…", async p =>
             {
                 var (_, enemies) = await Task.Run(studio.ReadLevelCatalog);
@@ -222,21 +232,29 @@ public sealed class StoriesPage : UserControl, IRefreshable
                 }
                 var taken = studio.State.Levels.Select(l => l.Name).ToHashSet();
                 made = StoryGenerator.Generate(req, enemies, ideas, taken);
+                var lib = studio.LevelLibrary;
+                var maps = reusing ? ExistingMaps.Assign(made.Select(l => l.Map!.Prompt ?? l.Name).ToList(), pool, new Random()) : null;
                 for (int i = 0; i < made.Count; i++)
                 {
                     var lv = made[i]; var spec = lv.Map!;
                     MainWindow.Instance.SetBusyText($"🖼️ Carte {i + 1} sur {made.Count} : {lv.Name}…");
                     p.Report(i / (double)made.Count);
-                    if (draw && !string.IsNullOrWhiteSpace(spec.Prompt))
+                    Sor4.Core.Textures.RgbaImage img;
+                    if (maps != null)
                     {
-                        var img = await AiMaps.DrawAsync(spec.Prompt!, spec.WidthPx, null, $"carte {i + 1}/{made.Count}");
-                        spec.Source = NewMapSpec.SourceAi; spec.WidthPx = img.Width; spec.HeightPx = img.Height;
-                        images[lv.Id] = img;
+                        MainWindow.Instance.SetBusyText($"🗂️ Carte {i + 1} sur {made.Count} : {lv.Name} ➜ « {maps[i].Label} »…");
+                        img = await MapPool.LoadAsync(studio, maps[i]);
+                        ExistingMaps.FitTo(spec, maps[i] with { Width = img.Width });
                     }
-                    else images[lv.Id] = await Task.Run(() => MapImage.Generate(spec.WidthPx, spec.HeightPx, spec.FloorBottomPx, spec.FloorTopPx, seed: spec.Seed));
+                    else if (draw && !string.IsNullOrWhiteSpace(spec.Prompt))
+                    {
+                        img = await AiMaps.DrawAsync(spec.Prompt!, spec.WidthPx, null, $"carte {i + 1}/{made.Count}");
+                        spec.Source = NewMapSpec.SourceAi; spec.WidthPx = img.Width; spec.HeightPx = img.Height;
+                    }
+                    else img = await Task.Run(() => MapImage.Generate(spec.WidthPx, spec.HeightPx, spec.FloorBottomPx, spec.FloorTopPx, seed: spec.Seed));
+                    // Rangée tout de suite : 12 cartes de 21 000 pixels gardées en mémoire dépasseraient 1 Go.
+                    await Task.Run(() => lib.Save(lv, img));
                 }
-                var lib = studio.LevelLibrary;
-                await Task.Run(() => { foreach (var lv in made) lib.Save(lv, images[lv.Id]); });
             }, "🪄");
             if (!ok || made == null) return;
             studio.State.Levels.AddRange(made.Select(l => l.Clone()));
@@ -269,7 +287,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
             countLabel, count,
             Ui.Text("🎚️ Difficulté", 13, FontWeights.SemiBold), diff,
             Ui.Text("📏 Volume (longueur des niveaux)", 13, FontWeights.SemiBold), vol,
-            retro, WithHint(useDesign, false), WithHint(useDraw, true), storyPrompt, imageStyle,
+            retro, WithHint(useDesign, false), WithHint(useDraw, true), reuse, storyPrompt, imageStyle,
             aiLine,
             go), Ui.Res("J3"));
     }

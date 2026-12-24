@@ -163,7 +163,7 @@ public sealed class ModsPage : UserControl, IRefreshable, IShotStep
         if (!studio.IsActive(m.Id)) return;
         if (m.IsTextureMod && studio.LastTextureReport is { } tr && (tr.Conflicts.Count > 0 || tr.Warnings.Count > 0))
             ShowInstallWarnings(tr);
-        MainWindow.Instance.SetStatus("Mod activé : " + m.Name + ". Cliquez sur « Jouer » dans l'Accueil !");
+        MainWindow.Instance.SetStatus("Mod activé : " + m.Name + ". Cliquez sur « ▶ JOUER » dans l'Accueil !");
     }
 
     private static void ShowInstallWarnings(TextureInstallReport tr)

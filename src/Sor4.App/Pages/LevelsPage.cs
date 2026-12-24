@@ -72,7 +72,8 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         var listCard = Ui.Card(Ui.Stack(
             Ui.Sub("🗺️ Mes niveaux"),
             _list,
-            Ui.Row(Ui.Button("➕ Créer un niveau", (_, _) => StartEdit(NewLevel(), true)))), Ui.Res("Orange"));
+            Ui.Row(Ui.Button("➕ Créer un niveau", (_, _) => StartEdit(NewLevel(), true))),
+            Ui.Row(Ui.Button("📥 Importer des cartes", async (_, _) => await ImportManyAsync()))), Ui.Res("Orange"));
         _editor = new StackPanel();
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
@@ -91,7 +92,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         }
 
         _root.Children.Add(Ui.Muted("Un niveau se joue sur une carte entièrement neuve : son image, son sol et ses étapes. À chaque étape, la caméra s'arrête et les ennemis " +
-                                    "de votre choix arrivent ; quand ils sont tous battus, « GO » et on avance. « ▶ Jouer » : mode Histoire, chapitre 1 = votre 1er niveau…"));
+                                    "de votre choix arrivent ; quand ils sont tous battus, « GO » et on avance. « ▶ Enregistrer et jouer » le met dans le jeu : mode Histoire, chapitre 1. « 📥 Importer des cartes » crée d'un coup un niveau par image."));
         _root.Children.Add(Ui.Tabs("niveaux",
             ("🗺️ Mes niveaux", grid),
             ("📁 Dossier des niveaux", FolderCard(studio, folderInfo))));
@@ -108,7 +109,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
 
     private static void ResizeStops(NewMapSpec spec, int count)
     {
-        count = Math.Clamp(count, 1, 12);
+        count = Math.Clamp(count, 1, NewMapBuilder.MaxStops);
         while (spec.Stops.Count > count) spec.Stops.RemoveAt(spec.Stops.Count - 1);
         while (spec.Stops.Count < count) spec.Stops.Add(spec.Stops[^1].Clone());
         spec.WidthPx = NewMapBuilder.WidthFor(spec.Stops.Count);
@@ -125,25 +126,140 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             _list.Children.Add(Ui.Muted("Aucun niveau pour l'instant. Cliquez sur « ➕ Créer un niveau » !"));
         string group = "lv" + _list.GetHashCode();
         var active = studio.State.Settings.Story;
+        var mine = studio.State.Stories.FirstOrDefault(s => s.Name == MyStoryName);
+        bool capped = studio.State.Levels.Count > StoryCampaign.MaxChapters;
+        // N° = chapitre réel du jeu quand on joue « 🛠️ Mes niveaux » (le jeu suit l'ordre de la liste).
+        var mineNo = mine != null ? LevelOrder.ChapterNumbers(studio.State.Levels, mine.Chapters) : new();
+        var activeNo = active != null ? LevelOrder.ChapterNumbers(studio.State.Levels, active.Chapters) : new();
         for (int n = 0; n < studio.State.Levels.Count; n++)
         {
             var lv = studio.State.Levels[n];
             string sub = lv.Map != null ? $"{lv.Map.Stops.Count} étape(s) · {lv.Map.Stops.Sum(s => s.Total)} ennemis" : "ancien format";
             if (lv.Map != null && _missing.Contains(lv.Id)) sub += " · 📁❓";
-            if (active?.Name == TestStoryName && active.Chapters.Any(c => c.Any(p => lv.StagePaths().Contains(p))))
-                sub += " · 🎮 dans le jeu : chapitre 1";
+            bool inMine = mineNo.TryGetValue(lv.Id, out int chapter);
+            if (capped && mine != null && !inMine)
+                sub += $" · hors de « 🛠️ Mes niveaux » ({StoryCampaign.MaxChapters} au plus)";
+            if (active != null && activeNo.TryGetValue(lv.Id, out int playing) && (active.Name != MyStoryName))
+                sub += $" · 🎮 dans le jeu : chapitre {playing}" + (active.Name == TestStoryName ? "" : $" de « {active.Name} »");
+            else if (active?.Name == MyStoryName && inMine)
+                sub += " · 🎮 dans le jeu";
+            string no = inMine ? $"Chapitre {chapter}" : mine == null ? $"N° {n + 1}" : "Hors histoire";
             var row = new RadioButton
             {
                 Style = Ui.Style("Ligne"), GroupName = group,
-                Content = Ui.Stack(Ui.Text($"N° {n + 1} · 🗺️ {lv.Name}", 13, FontWeights.SemiBold), Ui.Text(sub, 11.5, FontWeights.Normal, Ui.Res("Texte2"))),
+                Content = Ui.Stack(Ui.Text($"{no} · 🗺️ {lv.Name}", 13, FontWeights.SemiBold), Ui.Text(sub, 11.5, FontWeights.Normal, Ui.Res("Texte2"))),
                 IsChecked = _edit != null && !_isNew && _edit.Id == lv.Id,
             };
-            AutomationProperties.SetName(row, $"Niveau {n + 1} {lv.Name}");
+            AutomationProperties.SetName(row, $"{no} {lv.Name}");
             var level = lv;
-            row.Checked += (_, _) => { if (_edit?.Id != level.Id) StartEdit(level.Clone(), false); };
-            _list.Children.Add(row);
+            int index = n;
+            row.ToolTip = "Cliquez pour ouvrir ce niveau. Glissez-le plus haut ou plus bas pour changer son chapitre dans « 🛠️ Mes niveaux » (même N° que dans le jeu).";
+            // Glisser-déposer : on attrape une ligne et on la lâche sur une autre ; les N° se recalculent.
+            row.AllowDrop = true;
+            row.PreviewMouseLeftButtonDown += (_, e) => _dragStart = e.GetPosition(_list);
+            row.PreviewMouseMove += (_, e) =>
+            {
+                if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed || _dragStart == null) return;
+                var d = e.GetPosition(_list) - _dragStart.Value;
+                if (Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance && Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance) return;
+                _dragStart = null;
+                row.Opacity = 0.5;
+                DragDrop.DoDragDrop(row, new DataObject(LevelDragFormat, level.Id), DragDropEffects.Move);
+                row.Opacity = 1;
+            };
+            row.PreviewMouseLeftButtonUp += (_, _) => _dragStart = null;
+            row.DragOver += (_, e) =>
+            {
+                e.Effects = e.Data.GetDataPresent(LevelDragFormat) ? DragDropEffects.Move : DragDropEffects.None;
+                if (e.Effects != DragDropEffects.None)
+                    row.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Color.FromRgb(0x9B, 0x59, 0xF6), BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
+                e.Handled = true;
+            };
+            row.DragLeave += (_, _) => row.Effect = null;
+            row.Drop += async (_, e) =>
+            {
+                row.Effect = null;
+                e.Handled = true;
+                if (e.Data.GetData(LevelDragFormat) is not string id) return;
+                var levels = studio.State.Levels;
+                int from = levels.FindIndex(l => l.Id == id);
+                if (!LevelOrder.Move(levels, from, index)) return;
+                var moved = levels[index];
+                var mineNow = SyncMyStory(studio);
+                studio.SaveState();
+                // « Mes niveaux » est dans le jeu : on le remet à jour pour que les chapitres du jeu suivent le nouvel ordre.
+                if (studio.State.Settings.Story?.Name == MyStoryName) await StoriesPage.UseStoryAsync(mineNow);
+                FillList();
+                int ch = LevelOrder.ChapterNumbers(levels, mineNow.Chapters).TryGetValue(moved.Id, out var c) ? c : 0;
+                MainWindow.Instance.SetStatus(ch > 0 ? $"↕️ « {moved.Name} » est maintenant le chapitre {ch} de « 🛠️ Mes niveaux »." : $"↕️ « {moved.Name} » déplacé (hors de « 🛠️ Mes niveaux »).");
+            };
+            row.Checked += (_, _) =>
+            {
+                if (_edit?.Id == level.Id) return;
+                // Changements en cours gardés si l'on renonce : la liste revient sur le niveau ouvert.
+                if (!MayLeaveEdit()) { Dispatcher.BeginInvoke(new Action(FillList)); return; }
+                StartEdit(level.Clone(), false);
+            };
+            // Case à cocher à gauche de la ligne : pour supprimer plusieurs niveaux d'un coup.
+            var pick = new CheckBox
+            {
+                IsChecked = _selected.Contains(level.Id), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0),
+                ToolTip = "Cocher pour supprimer ce niveau avec d'autres (bouton « 🗑️ Supprimer les niveaux cochés » sous la liste).",
+            };
+            AutomationProperties.SetName(pick, $"Cocher le niveau {n + 1} {lv.Name}");
+            pick.Checked += (_, _) => { _selected.Add(level.Id); UpdateBulkBar(); };
+            pick.Unchecked += (_, _) => { _selected.Remove(level.Id); UpdateBulkBar(); };
+            var line = new DockPanel();
+            DockPanel.SetDock(pick, Dock.Left);
+            line.Children.Add(pick);
+            line.Children.Add(row);
+            _list.Children.Add(line);
+        }
+        _selected.IntersectWith(studio.State.Levels.Select(l => l.Id));
+        if (studio.State.Levels.Count > 0)
+        {
+            _bulkAll = Ui.Button("☑️ Tout cocher", (_, _) =>
+            {
+                var all = studio.State.Levels.Select(l => l.Id).ToList();
+                if (all.All(_selected.Contains)) _selected.Clear(); else _selected.UnionWith(all);
+                FillList();
+            });
+            _bulkDelete = Ui.Button("🗑️ Supprimer les niveaux cochés", async (_, _) => await DeleteManyAsync());
+            AutomationProperties.SetName(_bulkAll, "Tout cocher ou tout décocher");
+            AutomationProperties.SetName(_bulkDelete, "Supprimer les niveaux cochés");
+            _list.Children.Add(Ui.Row(_bulkAll, _bulkDelete));
+            UpdateBulkBar();
         }
     }
+
+    /// <summary>Niveaux cochés dans la liste (par identifiant), gardés quand la liste est redessinée.</summary>
+    private readonly HashSet<string> _selected = new();
+    private Button? _bulkAll, _bulkDelete;
+
+    private void UpdateBulkBar()
+    {
+        var levels = Services.Studio?.State.Levels;
+        if (levels == null || _bulkDelete == null || _bulkAll == null) return;
+        int n = _selected.Count;
+        _bulkDelete.IsEnabled = n > 0;
+        _bulkDelete.Content = n > 0 ? $"🗑️ Supprimer les {n} niveau(x) coché(s)" : "🗑️ Supprimer les niveaux cochés";
+        _bulkAll.Content = levels.Count > 0 && levels.All(l => _selected.Contains(l.Id)) ? "⬜ Tout décocher" : "☑️ Tout cocher";
+    }
+
+    private async Task DeleteManyAsync()
+    {
+        var studio = Services.Studio!;
+        var doomed = studio.State.Levels.Where(l => _selected.Contains(l.Id)).ToList();
+        if (doomed.Count == 0) return;
+        string names = string.Join("\n", doomed.Take(12).Select(l => "• " + l.Name)) + (doomed.Count > 12 ? $"\n… et {doomed.Count - 12} autre(s)" : "");
+        if (!MainWindow.Confirm($"Supprimer {doomed.Count} niveau(x) ?\n\n{names}\n\nIls sont retirés des histoires qui les utilisent ; leurs dossiers vont dans « _corbeille », d'où on peut encore les récupérer."))
+            return;
+        await DeleteLevelsAsync(doomed);
+        MainWindow.Instance.SetStatus($"🗑️ {doomed.Count} niveau(x) supprimé(s).");
+    }
+
+    private const string LevelDragFormat = "Sor4ModStudio.Niveau";
+    private Point? _dragStart;
 
     private void ShowNothing()
     {
@@ -176,7 +292,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             {
                 SyncMyStory(studio); studio.SaveState();
                 info.Children.Add(Ui.Text("🆕 Nouveaux niveaux créés depuis vos images : " + string.Join(", ", rep.Imported.Select(l => "« " + l.Name + " »")) +
-                                          ". Ils ont 5 étapes de base : cliquez sur ✏️ Modifier pour régler les ennemis et le sol.", 13, FontWeights.SemiBold, Ui.Res("J3")));
+                                          ". Ils ont 5 étapes de base : cliquez sur leur nom dans la liste « 🗺️ Mes niveaux » pour régler les ennemis et le sol.", 13, FontWeights.SemiBold, Ui.Res("J3")));
             }
             foreach (var w in rep.Waiting) info.Children.Add(Ui.Muted($"⏳ « {w} » : sous-dossier vide. Déposez-y une ou plusieurs images (PNG, JPEG), puis 🔄 Actualiser."));
             foreach (var p in rep.Problems) info.Children.Add(Ui.Text("⚠️ " + p, 13, FontWeights.Normal, Ui.Res("Rouge")));
@@ -214,7 +330,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         return Ui.Card(Ui.Stack(
             Ui.Sub("📁 Dossier des niveaux"),
             Ui.Muted("Chaque niveau a son sous-dossier, avec son image (fond.png) et ses réglages (niveau.json). Un sous-dossier qui ne contient que des images devient un nouveau niveau : " +
-                     "ses images sont mises bout à bout, dans l'ordre de leur nom. Les niveaux supprimés vont dans « _corbeille ». Dossier modifiable dans Réglages."),
+                     "ses images sont mises bout à bout, dans l'ordre de leur nom. Les niveaux supprimés vont dans « _corbeille ». Dossier modifiable dans Réglages ➜ 📁 Dossiers et sauvegardes."),
             Ui.Text("📍 " + root, 13, FontWeights.SemiBold),
             Ui.Row(open, refresh),
             Ui.Row(name, add),
@@ -253,11 +369,88 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         return new CustomLevel { Name = NewName(), Map = spec };
     }
 
+    /// <summary>
+    /// Import en masse : chaque image choisie devient un niveau (nom du fichier, étapes tirées au hasard, de plus
+    /// en plus dures, adversaire de fin) ; on peut ensuite en faire une histoire d'un clic.
+    /// </summary>
+    private async Task ImportManyAsync()
+    {
+        var studio = Services.Studio!;
+        var dlg = new OpenFileDialog
+        {
+            Title = "Choisir les images des cartes (plusieurs à la fois : Ctrl ou Maj + clic)",
+            Filter = "Images (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp", Multiselect = true,
+        };
+        if (dlg.ShowDialog() != true || dlg.FileNames.Length == 0) return;
+        var files = dlg.FileNames.OrderBy(f => f, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var made = new List<CustomLevel>();
+        var errors = new List<string>();
+        var names = studio.State.Levels.Select(l => l.Name).ToHashSet();
+        var lib = studio.LevelLibrary;
+        var rnd = new Random();
+        await MainWindow.Instance.RunBusy($"📥 Import de {files.Count} carte(s)…", async p =>
+        {
+            for (int k = 0; k < files.Count; k++)
+            {
+                string f = files[k];
+                MainWindow.Instance.SetBusyText($"📥 Carte {k + 1} sur {files.Count} : {System.IO.Path.GetFileName(f)}…");
+                p.Report(k / (double)files.Count);
+                try
+                {
+                    var img = MapImage.FitHeight(ReadImage(f));
+                    string baseName = LevelLibrary.SafeName(System.IO.Path.GetFileNameWithoutExtension(f));
+                    string name = baseName;
+                    for (int i = 2; names.Contains(name); i++) name = $"{baseName} {i}";
+                    names.Add(name);
+                    var spec = new NewMapSpec();
+                    int n = Math.Clamp(ExistingMaps.MaxStops(img.Width), 2, 6);
+                    for (int i = 0; i < n; i++) spec.Stops.Add(new MapStop());
+                    ExistingMaps.FitTo(spec, new MapChoice("", name, name, img.Width, spec.FloorBottomPx, spec.FloorTopPx));
+                    StoryGenerator.RandomizeLevel(spec, _kinds, rnd);
+                    var lv = new CustomLevel { Name = name, Map = spec };
+                    await Task.Run(() => lib.Save(lv, img));
+                    made.Add(lv);
+                }
+                catch (Exception ex) { errors.Add($"{System.IO.Path.GetFileName(f)} : {ex.Message}"); }
+            }
+        }, "📥");
+        if (made.Count > 0)
+        {
+            studio.State.Levels.AddRange(made.Select(l => l.Clone()));
+            SyncMyStory(studio);
+            studio.SaveState();
+            FillList();
+        }
+        string report = $"📥 {made.Count} niveau(x) créé(s) sur {files.Count} image(s), avec des étapes tirées au hasard (à retoucher dans l'éditeur).";
+        if (errors.Count > 0) report += "\n\n😕 Images non importées :\n" + string.Join("\n", errors.Take(10)) + (errors.Count > 10 ? $"\n… et {errors.Count - 10} autre(s)." : "");
+        if (made.Count < 2) { if (made.Count == 0) MainWindow.ShowWarning(report); else MainWindow.ShowInfo(report); return; }
+        int chapters = Math.Min(made.Count, StoryCampaign.MaxChapters);
+        if (!MainWindow.Confirm(report + $"\n\nEn faire une histoire ({chapters} chapitres, dans l'ordre des fichiers) ?" +
+                                (chapters > 12 ? "\n🧪 Au-delà de 12 chapitres, c'est à l'essai : l'écran du jeu n'en montre peut-être que 12." : ""))) return;
+        string storyName = "📥 " + LevelLibrary.SafeName(System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(files[0])) ?? "Import");
+        string baseStory = storyName;
+        for (int i = 2; studio.State.Stories.Any(s => s.Name == storyName); i++) storyName = $"{baseStory} {i}";
+        studio.State.Stories.Add(new CustomStory { Name = storyName, Chapters = StoryGenerator.Chapters(made.Take(chapters)) });
+        studio.SaveState();
+        MainWindow.ShowInfo($"🎉 Histoire « {storyName} » créée. Choisissez-la dans la page Histoires (« 🎬 Histoire jouée »).");
+    }
+
     private string NewName()
     {
         var names = Services.Studio!.State.Levels.Select(l => l.Name).ToHashSet();
         for (int i = 1; ; i++) if (!names.Contains($"Mon niveau {i}")) return $"Mon niveau {i}";
     }
+
+    private string? _editSnapshot;
+    private object? _imageAtStart;
+
+    /// <summary>Le niveau ouvert a des changements non enregistrés (réglages ou image).</summary>
+    private bool EditIsDirty() =>
+        _edit != null && (_isNew || System.Text.Json.JsonSerializer.Serialize(_edit) != _editSnapshot || !ReferenceEquals(_pickedImage, _imageAtStart));
+
+    /// <summary>Demande avant de perdre des changements ; true = on peut quitter le niveau ouvert.</summary>
+    private bool MayLeaveEdit() =>
+        !EditIsDirty() || MainWindow.Confirm($"Fermer sans enregistrer ? Vos changements sur « {_edit!.Name} » seront perdus.");
 
     private void StartEdit(CustomLevel lv, bool isNew)
     {
@@ -269,6 +462,8 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             string file = Services.Studio!.LevelImagePath(lv.Id);
             if (File.Exists(file)) { try { _pickedImage = TextureCodec.DecodePng(File.ReadAllBytes(file)); } catch (InvalidDataException) { } }
         }
+        _editSnapshot = System.Text.Json.JsonSerializer.Serialize(lv);
+        _imageAtStart = _pickedImage;
         DrawEditor();
         if (lv.Map == null) DrawOldFormat(lv);
     }
@@ -287,6 +482,79 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
     // ---------- Images ----------
 
     /// <summary>Lit une image (PNG, JPG, BMP…) avec le décodeur de Windows.</summary>
+    private static IReadOnlyList<StandardBackground>? _standard;
+    internal static IReadOnlyList<StandardBackground> Standard()
+    {
+        if (_standard != null) return _standard;
+        using var s = typeof(LevelsPage).Assembly.GetManifestResourceStream("fonds/catalogue.json");
+        _standard = s == null ? Array.Empty<StandardBackground>() : StandardBackgrounds.Parse(new StreamReader(s).ReadToEnd());
+        return _standard;
+    }
+
+    private static BitmapImage? Thumb(string id)
+    {
+        using var s = typeof(LevelsPage).Assembly.GetManifestResourceStream($"fonds/{id}.jpg");
+        if (s == null) return null;
+        var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = s; b.EndInit(); b.Freeze();
+        return b;
+    }
+
+    /// <summary>Décors prêts à l'emploi : vignettes cliquables ; l'image complète est téléchargée au clic.</summary>
+    private UIElement StandardPicker(NewMapSpec spec)
+    {
+        var list = Standard();
+        var exp = new Expander
+        {
+            Header = $"🏙️ Décor prêt à l'emploi ({list.Count} décors créés par l'IA, téléchargés au besoin)",
+            IsExpanded = false, Margin = new Thickness(0, 2, 0, 2),
+        };
+        AutomationProperties.SetName(exp, "Décors prêts à l'emploi");
+        if (list.Count == 0) { exp.Content = Ui.Muted("Aucun décor dans cette version."); return exp; }
+        // Vignettes créées seulement à l'ouverture (38 images).
+        exp.Expanded += (_, _) =>
+        {
+            if (exp.Content != null) return;
+            var wrap = new WrapPanel { Margin = new Thickness(24, 4, 0, 4) };
+            foreach (var bg in list)
+            {
+                var b = bg;
+                var tile = new Button
+                {
+                    Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(4), Cursor = System.Windows.Input.Cursors.Hand,
+                    ToolTip = b.Scene + $"\n{b.Width:N0} pixels de large · {b.Size / 1048576.0:0.0} Mo à télécharger la 1re fois",
+                    Content = Ui.Stack(new Image { Source = Thumb(b.Id), Width = 210, Height = 70, Stretch = Stretch.UniformToFill },
+                                       new TextBlock { Text = b.Label, FontSize = 12, Width = 210, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) }),
+                };
+                AutomationProperties.SetName(tile, "Décor " + b.Label);
+                tile.Click += async (_, _) =>
+                {
+                    string? file = null;
+                    string folder = System.IO.Path.Combine(Services.Paths.Downloads, "decors");
+                    bool ok = await MainWindow.Instance.RunBusy($"Téléchargement du décor « {b.Label} »…",
+                        async p => file = await StandardBackgrounds.GetAsync(Services.Http, b, folder, p), "🏙️");
+                    if (!ok || file == null) return;
+                    try
+                    {
+                        var img = MapImage.FitHeight(ReadImage(file));
+                        _pickedImage = img;
+                        spec.Source = NewMapSpec.SourceImage;
+                        spec.Prompt = b.Scene;
+                        spec.WidthPx = img.Width; spec.HeightPx = img.Height;
+                        spec.FloorBottomPx = 30; spec.FloorTopPx = 420;   // même ligne du sol que les cartes IA
+                        if (NewMapBuilder.WidthFor(spec.Stops.Count) > img.Width)
+                            MainWindow.ShowWarning($"Ce décor accueille au plus {ExistingMaps.MaxStops(img.Width)} étapes ; retirez des étapes avant d'enregistrer.");
+                        DrawEditor();
+                        MainWindow.Instance.SetStatus($"🏙️ Décor « {b.Label} » choisi.");
+                    }
+                    catch (Exception ex) { MainWindow.ShowWarning("Décor illisible 😕\n\n" + ex.Message); }
+                };
+                wrap.Children.Add(tile);
+            }
+            exp.Content = wrap;
+        };
+        return exp;
+    }
+
     internal static RgbaImage ReadImage(string file)
     {
         var bmp = new BitmapImage();
@@ -369,6 +637,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         var panel = Ui.Stack(Ui.Sub(_isNew ? "✨ Nouveau niveau" : $"✏️ Modifier « {lv.Name} »"));
 
         var name = new TextBox { Name = "NomNiveau", Text = lv.Name, Width = 320, FontSize = 14, Padding = new Thickness(6, 4, 6, 4) };
+        AutomationProperties.SetName(name, "Nom du niveau");
         name.TextChanged += (_, _) => lv.Name = name.Text.Trim();
         panel.Children.Add(Ui.Row(new TextBlock { Text = "Nom : ", FontSize = 14, VerticalAlignment = VerticalAlignment.Center }, name));
 
@@ -378,9 +647,9 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         panel.Children.Add(Ui.Row(
             Ui.Button("💾 Enregistrer", async (_, _) => await SaveAsync(false), big: true),
             Ui.Button("▶ Enregistrer et jouer", async (_, _) => await SaveAsync(true), big: true),
-            Ui.Button("✖ Fermer sans enregistrer", (_, _) => { _edit = null; FillList(); ShowNothing(); })));
+            Ui.Button("✖ Fermer sans enregistrer", (_, _) => { if (!MayLeaveEdit()) return; _edit = null; FillList(); ShowNothing(); })));
         if (!_isNew) panel.Children.Add(Ui.Row(Ui.Button("🗑️ Supprimer ce niveau", async (_, _) => await DeleteAsync())));
-        panel.Children.Add(Ui.Muted("🧪 À l'essai : les cartes neuves n'ont pas encore été jouées. Une courte vidéo du début et d'une étape me dira ce qui tient en jeu."));
+        panel.Children.Add(Ui.Muted("🧪 À l'essai : les cartes neuves sont encore peu testées en jeu. Si quelque chose cloche, une courte vidéo du début et d'une étape aide beaucoup à corriger."));
         _editor.Children.Add(Ui.Card(panel, Ui.Res("Violet")));
     }
 
@@ -392,7 +661,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         var drawn = new RadioButton { Content = "🎨 Carte dessinée par le logiciel (ville au coucher du soleil)", GroupName = "source", IsChecked = spec.Source is not (NewMapSpec.SourceImage or NewMapSpec.SourceAi), Margin = new Thickness(0, 2, 0, 2) };
         var mine = new RadioButton { Content = "📁 Mon image (PNG ou JPG, en largeur : un long décor)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceImage, Margin = new Thickness(0, 2, 0, 2) };
         var assemble = new RadioButton { Content = "🧱 Assembler des décors du jeu — prochaine version", GroupName = "source", IsEnabled = false, Margin = new Thickness(0, 2, 0, 2) };
-        var ai = new RadioButton { Content = "✨ Image créée par l'IA à partir d'une description (IA locale ou OpenAI, voir Réglages)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceAi, Margin = new Thickness(0, 2, 0, 2) };
+        var ai = new RadioButton { Content = "✨ Image créée par l'IA à partir d'une description (à régler dans 🚀 Configuration initiale, étape 4, ou Réglages ➜ 🤖 Intelligence artificielle)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceAi, Margin = new Thickness(0, 2, 0, 2) };
         AutomationProperties.SetName(ai, "Image créée par l'IA");
         var prompt = new TextBox { Text = spec.Prompt ?? StoryGenerator.Scenes[0].Scene, Width = 620, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(24, 2, 0, 2) };
         AutomationProperties.SetName(prompt, "Description du décor");
@@ -452,6 +721,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             DrawEditor();
         };
         card.Children.Add(drawn);
+        card.Children.Add(StandardPicker(spec));
         card.Children.Add(Ui.Row(mine, pick));
         card.Children.Add(assemble);
         card.Children.Add(ai);
@@ -834,19 +1104,36 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         var studio = Services.Studio!;
         var lv = _edit!;
         if (!MainWindow.Confirm($"Supprimer le niveau « {lv.Name} » ?")) return;
-        var paths = lv.StagePaths().ToHashSet();
-        studio.State.Levels.RemoveAll(l => l.Id == lv.Id);
+        var stored = studio.State.Levels.FirstOrDefault(l => l.Id == lv.Id) ?? lv;
+        await DeleteLevelsAsync(new[] { stored });
+    }
+
+    /// <summary>Supprime des niveaux : retirés des histoires, dossiers mis à la corbeille, histoire du jeu remise à jour.</summary>
+    private async Task DeleteLevelsAsync(IReadOnlyList<CustomLevel> levels)
+    {
+        var studio = Services.Studio!;
+        var ids = levels.Select(l => l.Id).ToHashSet();
+        var paths = levels.SelectMany(l => l.StagePaths()).ToHashSet();
+        studio.State.Levels.RemoveAll(l => ids.Contains(l.Id));
         foreach (var st in studio.State.Stories) foreach (var ch in st.Chapters) ch.RemoveAll(paths.Contains);
         foreach (var st in studio.State.Stories) st.Chapters.RemoveAll(c => c.Count == 0);
         studio.State.Stories.RemoveAll(s => s.Chapters.Count == 0);
         SyncMyStory(studio);
         studio.SaveState();
-        try { studio.LevelLibrary.MoveToTrash(lv); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MainWindow.ShowWarning("Le dossier du niveau n'a pas pu aller dans « _corbeille » (ouvert dans l'Explorateur ?) : " + ex.Message); }
+        var failed = new List<string>();
+        foreach (var lv in levels)
+        {
+            try { studio.LevelLibrary.MoveToTrash(lv); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { failed.Add($"« {lv.Name} » : {ex.Message}"); }
+        }
+        if (failed.Count > 0)
+            MainWindow.ShowWarning("Ces dossiers de niveau n'ont pas pu aller dans « _corbeille » (ouverts dans l'Explorateur ?) :\n\n" + string.Join("\n", failed));
         var active = studio.State.Settings.Story;
         if (active?.Name == TestStoryName && !active.Chapters.Any(c => c.Any(paths.Contains))) { /* autre niveau à l'essai : rien à changer */ }
         else if (active != null)
             await StoriesPage.UseStoryAsync(studio.State.Stories.FirstOrDefault(s => s.Name == active.Name));
-        _edit = null;
+        _selected.ExceptWith(ids);
+        if (_edit != null && ids.Contains(_edit.Id)) _edit = null;
         Refresh();
     }
 }

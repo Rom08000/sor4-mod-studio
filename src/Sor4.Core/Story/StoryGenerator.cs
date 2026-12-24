@@ -200,12 +200,16 @@ public static class StoryGenerator
 
     /// <summary>Style commun des images : celui des décors du jeu, avec le sol en bas pour marcher.</summary>
     public const string StylePrompt =
-        "Décor de jeu de baston à défilement horizontal, dessiné à la main dans le style bande dessinée de Streets of Rage 4, contours à l'encre, couleurs riches. " +
-        "Vue strictement de côté : le décor est plat et parallèle à l'image, comme une toile de fond de théâtre ; " +
-        "aucune rue ni ruelle qui s'enfonce au loin, aucun point de fuite, aucun angle de bâtiment. " +
+        "Décor de jeu de baston à défilement horizontal, peint à la main comme les décors de Streets of Rage 4 : contours à l'encre, couleurs riches. " +
+        "Une seule illustration pleine, d'un bord à l'autre de l'image. " +
+        "Vue de face et à plat, comme une toile de fond de théâtre : le mur du fond (façades, vitrines, portes, cloisons, rayonnages) est parallèle à l'image, " +
+        "à la même distance sur toute la largeur, et ferme le décor juste derrière le sol. " +
+        "On se tient au milieu du lieu et l'on regarde droit vers le mur d'en face : seul ce mur est visible, de face, d'un bord à l'autre. " +
         "Un large sol plat, où l'on peut marcher, occupe tout le tiers bas de l'image ; son bord est une ligne droite horizontale. " +
         "Ce sol correspond au lieu (bitume, dalles, parquet, carrelage, moquette, métal, planches…) et il est riche en détails, comme dans le jeu : " +
         "usure, taches, reflets, joints, petits débris ; jamais un aplat uni. " +
+        "Le sol est régulier et continu d'un bord à l'autre de l'image : même matière, même couleur, même motif, même taille de dalles ou de lames et même lumière partout, " +
+        "joints alignés, sans changement de revêtement ni rupture, pour se raccorder sans couture à l'image voisine. " +
         "Aucun personnage, aucune personne, aucun texte, aucun logo, aucune interface.";
 
     public static double FamilyRank(string path)
@@ -454,7 +458,8 @@ public static class StoryGenerator
 
     /// <summary>Description complète envoyée à l'IA d'images pour une partie de la carte.</summary>
     public static string ImagePrompt(string scene, int part, int parts, string? style = null) =>
-        $"{(string.IsNullOrWhiteSpace(style) ? StylePrompt : style.Trim())} Décor : {scene}. " + (parts > 1 ? $"Partie {part + 1} sur {parts} d'un même décor continu, même lumière et mêmes couleurs." : "");
+        $"{(string.IsNullOrWhiteSpace(style) ? StylePrompt : style.Trim())} Décor : le mur du fond de ce lieu, vu de face, avec ses détails alignés le long du mur : {scene}. " + (parts > 1 ? $"Partie {part + 1} sur {parts} d'un même décor continu, même lumière et mêmes couleurs" +
+                         (part > 0 ? " ; le long du mur, d'autres bâtiments, d'autres portes et d'autres détails que dans la partie précédente, comme quand on avance dans le lieu." : ".") : "");
 
     /// <summary>
     /// Assemble des images côte à côte en une longue carte (1 400 px de haut), avec un fondu entre deux images,

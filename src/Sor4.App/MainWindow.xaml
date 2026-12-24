@@ -33,7 +33,7 @@
           <Image Source="pack://application:,,,/Assets/logo.png" Width="40" Height="40" VerticalAlignment="Center" />
           <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
             <TextBlock Text="SOR4 Mod Studio" FontSize="15" FontWeight="Black" />
-            <TextBlock x:Name="VersionText" Style="{StaticResource Discret}" Margin="0" Text="version 0.1.0" />
+            <TextBlock x:Name="VersionText" Style="{StaticResource Discret}" Margin="0" Text="" />
           </StackPanel>
         </Grid>
         <Button x:Name="CheckUpdateButton" DockPanel.Dock="Top" Style="{StaticResource Bouton}" Content="🔄  Vérifier les mises à jour"

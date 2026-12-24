@@ -53,6 +53,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         // 1. Personnage et tenues
         _character = new ComboBox { Name = "Personnage", Width = 260, ItemsSource = _outfits.Select(o => o.Character).Distinct().ToList(), SelectedIndex = 0 };
         _target = new ComboBox { Name = "Tenue", Width = 260 };
+        System.Windows.Automation.AutomationProperties.SetName(_character, "Personnage"); System.Windows.Automation.AutomationProperties.SetName(_target, "Tenue à modifier");
         _character.SelectionChanged += (_, _) => FillOutfits();
         _target.SelectionChanged += (_, _) => _ = LoadPreviewAsync();
         _root.Children.Add(Ui.Card(Ui.Stack(
@@ -81,9 +82,9 @@ public sealed class CharactersPage : UserControl, IRefreshable
         _rulesText = Ui.Muted("");
         _root.Children.Add(Ui.Card(Ui.Stack(
             Ui.Sub("② Nouvelles couleurs"),
-            Ui.Text("① Choisissez une partie : un raccourci ci-dessous, ou un clic directement sur le personnage dans l'image « Avant » (gants, ceinture, détail…).", 14),
+            Ui.Text("1. Choisissez une partie : un raccourci ci-dessous, ou un clic directement sur le personnage dans l'image « Avant » (gants, ceinture, détail…).", 14),
             _shortcuts,
-            Ui.Text("② Choisissez sa nouvelle couleur dans la palette.   ③ Cliquez sur une autre partie : la précédente est gardée.", 14),
+            Ui.Text("2. Choisissez sa nouvelle couleur dans la palette.   3. Cliquez sur une autre partie : la précédente est gardée.", 14),
             Ui.Muted("La partie choisie reste en couleur dans « Avant », le reste pâlit : c'est exactement ce qui va changer. Les ombres et les reflets sont gardés. " +
                      "Les parties qui ont la même couleur changent ensemble, car le jeu réutilise ses couleurs sur toutes les images du personnage. " +
                      "Les parties noires, grises ou blanches (cheveux, pantalon, chemise) se recolorent aussi, avec les autres zones de même ton."),
@@ -102,7 +103,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
             Ui.Muted("Exportez les images de la tenue, retouchez-les dans votre logiciel de dessin en gardant leur nom et leur taille, puis installez le dossier. " +
                      "Les images non retouchées peuvent rester : elles seront simplement réinstallées à l'identique."),
             Ui.Row(Ui.Button("📤 Exporter les images à retoucher", async (_, _) => await ExportAsync()),
-                   Ui.Button("📥 Installer mes images retouchées…", async (_, _) => await InstallFolderAsync()))), Ui.Res("Vert")));
+                   Ui.Button("📥 Installer mes images retouchées…", async (_, _) => await InstallFolderAsync()))), Ui.Res("J3")));
 
         FillOutfits();
     }
@@ -272,6 +273,8 @@ public sealed class CharactersPage : UserControl, IRefreshable
         _swatch.Background = new SolidColorBrush(ColorPicker.ToWpf(_current?.Color ?? _picker.Color));
         _currentName!.Text = _current == null ? "Nouvelle couleur : cliquez d'abord sur une partie dans « Avant »" : $"Nouvelle couleur de « {_current.Zone.Name} »";
         _picker.IsEnabled = _current != null; _tolerance!.IsEnabled = _current != null && _current.Zone.Model == null;   // partie nommée : déjà exacte
+        _tolerance.ToolTip = _current != null && _current.Zone.Model != null ? "Étendue inutile ici : cette partie est déjà délimitée exactement." : null;
+        ToolTipService.SetShowOnDisabled(_tolerance, true);
         _picker.Opacity = _current == null ? 0.5 : 1;
         BuildPartsPanel();
         var rules = AllRules();
@@ -332,7 +335,8 @@ public sealed class CharactersPage : UserControl, IRefreshable
         var rules = AllRules();
         if (rules.Count == 0) { MainWindow.ShowInfo("Cliquez d'abord sur une partie du personnage dans l'image « Avant », puis choisissez sa nouvelle couleur."); return; }
         string dir = WorkDir(src);
-        string name = $"Tenue perso – {src.Character}, {dst.Label[(dst.Label.IndexOf('–') + 2)..]}";
+        string name = $"Tenue perso – {src.Character}, {OutfitName(dst.Label)}";
+        if (!ConfirmReplace(name)) return;
         string? summary = null;
         bool ok = await MainWindow.Instance.RunBusy("Création de la tenue… (les images sont recoloriées une à une)", p => Task.Run(() =>
         {
@@ -354,7 +358,7 @@ public sealed class CharactersPage : UserControl, IRefreshable
         if (!ok) return;
         string copy = Path.Combine(dir, "a-retoucher");
         if (!Directory.Exists(copy)) CopyDir(origin!, copy);
-        Process.Start(new ProcessStartInfo("explorer.exe", copy) { UseShellExecute = true });
+        LevelsPage.OpenFolder(copy);
         MainWindow.Instance.SetStatus($"Images exportées dans {copy} 📤");
     }
 
@@ -366,13 +370,15 @@ public sealed class CharactersPage : UserControl, IRefreshable
         var dlg = new OpenFolderDialog { Title = "Dossier de vos images retouchées", InitialDirectory = Directory.Exists(Path.Combine(dir, "a-retoucher")) ? Path.Combine(dir, "a-retoucher") : dir };
         if (dlg.ShowDialog() != true) return;
         string folder = dlg.FolderName;
+        string modName = $"Tenue perso – {src.Character}, images";
+        if (!ConfirmReplace(modName)) return;
         IReadOnlyList<string> problems = Array.Empty<string>();
         string? summary = null;
         bool ok = await MainWindow.Instance.RunBusy("Vérification et installation de vos images…", p => Task.Run(() =>
         {
             string origin = EnsureExport(src, dir, p);
             problems = CharacterLook.Check(folder, origin);
-            if (problems.Count == 0) summary = Install(folder, dst, $"Tenue perso – {src.Character}, images", p);
+            if (problems.Count == 0) summary = Install(folder, dst, modName, p);
         }), "📥");
         if (!ok) return;
         if (problems.Count > 0)
@@ -396,10 +402,21 @@ public sealed class CharactersPage : UserControl, IRefreshable
         var info = studio.Mods.ImportArchive(zip, name, studio.Game.BuildId, textureIndex: index);
         info = studio.SetTextureTarget(info.Id, target.Folder);      // jamais ailleurs que dans cette tenue
         studio.ActivateMod(info.Id, p);
-        return $"« {name} » est installée ✅\n\n{info.TexturesRecognized} image(s) sur {n} remplacent la {target.Label[(target.Label.IndexOf('–') + 2)..]}." +
+        return $"« {name} » est installée ✅\n\n{info.TexturesRecognized} image(s) sur {n} remplacent la {OutfitName(target.Label)}." +
                (info.TexturesRecognized < n ? $"\n{n - info.TexturesRecognized} image(s) n'existent pas dans cette tenue et sont ignorées." : "") +
                "\n\nDans le jeu, choisissez cette tenue à la sélection du personnage.";
     }
+
+    private static string OutfitName(string label)
+    {
+        int i = label.IndexOf('–');
+        return i >= 0 && i + 2 <= label.Length ? label[(i + 2)..] : label;
+    }
+
+    /// <summary>Une tenue perso du même nom serait remplacée : on demande d'abord.</summary>
+    private static bool ConfirmReplace(string name) =>
+        !Services.Studio!.Mods.List().Any(m => m.Name == name) ||
+        MainWindow.Confirm($"Une tenue « {name} » est déjà installée. La remplacer par la nouvelle ?");
 
     private static void Done(string summary)
     {

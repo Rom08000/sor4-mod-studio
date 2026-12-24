@@ -5,6 +5,23 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.48] - 2026-12-24
+
+### Ajouté
+- 🏙️ **38 décors prêts à l'emploi** dans l'éditeur de niveau (rues, ruelle, commissariat, métro, casino, plage, usine, toits…), créés par l'IA en 21 000 px de large. Les vignettes sont dans le logiciel ; l'image complète (~5 Mo) est téléchargée au premier clic depuis la publication `fonds-v1`, vérifiée (taille et empreinte SHA-256), puis gardée sur le PC.
+- 🗂️ **Histoire à partir de cartes existantes** : option « Reprendre des cartes déjà créées » (vos niveaux avec image et les décors prêts à l'emploi). Aucune image à créer : chaque niveau prend la carte la plus proche du décor imaginé.
+- 📁 **Import en masse** : dans le dossier des niveaux, chaque sous-dossier qui ne contient que des images devient un nouveau niveau à « 🔄 Actualiser ».
+- ↕️ **Glisser-déposer** pour changer l'ordre des niveaux dans la liste.
+- 🔢 **N° de chapitre réel** devant chaque niveau : « Chapitre 3 » = le chapitre 3 affiché par le jeu dans « 🛠️ Mes niveaux » ; « Hors histoire » au-delà de 24 niveaux ; « 🎮 dans le jeu : chapitre N » pour l'histoire jouée. Si « Mes niveaux » est l'histoire jouée, le jeu suit aussitôt le nouvel ordre.
+- ☑️ **Suppression en masse** : une case par niveau, « Tout cocher », « 🗑️ Supprimer les niveaux cochés » (avec confirmation ; dossiers mis dans `_corbeille`).
+- 🧳 **Export et restauration de la configuration** (Réglages, onglet 📁) : un fichier `.sor4config.zip` avec réglages, joueurs, histoires, survies et niveaux (images en option). Les clés de l'IA n'y sont jamais. Copie de secours avant chaque restauration, sans doublon.
+
+### Corrigé
+- 🧱 **Cartes IA vues de face** : plus de rue ou de couloir qui s'enfonce au loin, ni de cases de bande dessinée dans la carte. Le décor est demandé comme un mur de fond parallèle à l'image, et l'image de départ ne garde plus la tache claire qui devenait un point de fuite.
+- 🛣️ **Sol continu d'une image à l'autre** : chaque image d'une carte prolonge le vrai sol de la précédente (même matière, même couleur, joints alignés) au lieu d'inventer le sien.
+- 🏢 **Façades plus variées** le long d'une carte IA (autres bâtiments, portes et détails à chaque image).
+- 🧭 Audit de l'interface : libellés, infobulles et noms lus par les lecteurs d'écran ; confirmation avant de quitter un niveau modifié.
+
 ## [0.1.47] - 2026-12-24
 
 ### Corrigé

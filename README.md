@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Plateforme Windows" src="https://img.shields.io/badge/plateforme-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white">
   <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512BD4?style=for-the-badge&logo=dotnet&logoColor=white">
-  <img alt="Version 0.1.47" src="https://img.shields.io/badge/version-0.1.47-FF8A1F?style=for-the-badge">
+  <img alt="Version 0.1.48" src="https://img.shields.io/badge/version-0.1.48-FF8A1F?style=for-the-badge">
   <img alt="Statut : pré-version" src="https://img.shields.io/badge/statut-pr%C3%A9--version-B04DFF?style=for-the-badge">
   <img alt="Licence : à définir" src="https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey?style=for-the-badge">
   <img alt="Solo uniquement" src="https://img.shields.io/badge/mode-solo%20uniquement-FF3D3D?style=for-the-badge">
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.1.47/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.1.47)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.1.47)-2EA44F?style=for-the-badge"></a>
+  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.1.48/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.1.48)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.1.48)-2EA44F?style=for-the-badge"></a>
   <br><sub>Toutes les versions : <a href="https://github.com/Rom08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
 </p>
 
@@ -55,8 +55,9 @@
 | 🔁 | **Reprise en Survie** | À chaque mort en Survie, le personnage revient sur place avec les étoiles choisies (jusqu'à 25), autant de fois que vous l'avez réglé. Aucun fichier modifié. |
 | 🗂️ | **Vos parties** | Copie de la sauvegarde du jeu en un clic, et retour à une copie. |
 | 🎨 | **Personnages** | Raccourcis propres à chaque personnage (Jupe, Bottes, Pelage, Gants…), ou clic sur une partie, puis une couleur, ombres gardées ; ou vos propres images. Aperçu avant/après. |
-| 🛠️ | **Niveaux** | Créez vos niveaux sur une carte neuve (dessinée par le logiciel ou votre image) : à chaque étape, les ennemis ligne par ligne (type et nombre), leur arrivée (par groupes, un par un, d'un coup) et leur côté ; un clic pour les jouer en mode Histoire. |
-| 🪄 | **Histoire automatique** | Générez une histoire complète de 2 à 12 niveaux neufs, en crescendo (familles d'ennemis du jeu, mini-boss, boss de fin, tonneaux et butin), avec difficulté et volume au choix ; décors et idées par IA en option. |
+| 🛠️ | **Niveaux** | Créez vos niveaux sur une carte neuve (dessinée par le logiciel ou votre image) : à chaque étape, les ennemis ligne par ligne (type et nombre), leur arrivée (par groupes, un par un, d'un coup) et leur côté ; un clic pour les jouer en mode Histoire. 38 décors prêts à l'emploi, import en masse d'un dossier d'images, glisser-déposer (N° = chapitre du jeu), suppression de plusieurs niveaux d'un coup. |
+| 🪄 | **Histoire automatique** | Générez une histoire complète de 2 à 12 niveaux neufs, en crescendo (familles d'ennemis du jeu, mini-boss, boss de fin, tonneaux et butin), avec difficulté et volume au choix ; décors et idées par IA en option, ou reprise de cartes déjà créées. |
+| 🧳 | **Configuration** | Export de vos réglages, joueurs, histoires et niveaux dans un seul fichier, et restauration sur ce PC ou un autre (sans les clés de l'IA). |
 | 🏟️ | **Survie** | Des survies personnalisées qui remplacent le contenu du mode Survie : force des vagues, montée en puissance, étoiles, soin, armes. |
 | 🤖 | **IA (facultatif)** | IA locale (ex. FLUX.2 klein dans Unsloth Studio) ou OpenAI pour dessiner les décors ; 🆓 Groq ou Gemini (gratuits), Claude, OpenAI ou IA locale pour imaginer les niveaux. Clés chiffrées sur le PC. |
 | 📝 | **Demande envoyée à l'IA** | Visible (grisée) et modifiable : demande de conception d'une histoire, style des images. Un clic pour revenir à la demande automatique. |

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Sor4.Core.Game;
@@ -147,7 +148,7 @@ public sealed class PlayersPage : UserControl, IRefreshable
         private readonly TextBlock _healthLabel = Ui.Muted("");
         private readonly CheckBox _weapons;
         private readonly ComboBox _color = new() { Width = 120 };
-        private readonly ComboBox _aggr = new() { Width = 120, IsEditable = true };
+        private readonly ComboBox _aggr = new() { Width = 140 };
         private readonly Panel _botRow;
 
         public Border Root { get; }
@@ -168,8 +169,13 @@ public sealed class PlayersPage : UserControl, IRefreshable
             _color.Items.Add(new ComboBoxItem { Content = "Par défaut", Tag = 0 });
             for (int i = 1; i <= 6; i++) _color.Items.Add(new ComboBoxItem { Content = "Couleur " + i, Tag = i });
             _color.SelectedIndex = Math.Clamp(s.Color, 0, 6);
-            foreach (var a in RageBotsConfig.AggressionValues) _aggr.Items.Add(a);
-            _aggr.Text = string.IsNullOrWhiteSpace(s.Aggression) ? "Normal" : s.Aggression;
+            var aggrLabels = new Dictionary<string, string> { ["Low"] = "🙂 Faible", ["Normal"] = "😠 Normale", ["High"] = "🔥 Forte" };
+            string cur = string.IsNullOrWhiteSpace(s.Aggression) ? "Normal" : s.Aggression.Trim();
+            foreach (var a in RageBotsConfig.AggressionValues) _aggr.Items.Add(new ComboBoxItem { Content = aggrLabels.GetValueOrDefault(a, a), Tag = a });
+            // Valeur inconnue écrite à la main dans SoR4Bots.ini : gardée telle quelle.
+            if (!RageBotsConfig.AggressionValues.Contains(cur, StringComparer.OrdinalIgnoreCase)) _aggr.Items.Add(new ComboBoxItem { Content = cur, Tag = cur });
+            _aggr.SelectedItem = _aggr.Items.Cast<ComboBoxItem>().First(i => string.Equals((string)i.Tag, cur, StringComparison.OrdinalIgnoreCase));
+            AutomationProperties.SetName(_aggr, "Agressivité du bot");
             _botRow = Ui.Row(Ui.Muted("Tenue "), _color, Ui.Muted("  Agressivité "), _aggr);
 
             void Upd()
@@ -202,7 +208,7 @@ public sealed class PlayersPage : UserControl, IRefreshable
             HealthMultiplier = _health.Value / 100.0,
             CanPickupWeapons = _weapons.IsChecked == true,
             Color = (int)((ComboBoxItem)_color.SelectedItem).Tag,
-            Aggression = string.IsNullOrWhiteSpace(_aggr.Text) ? "Normal" : _aggr.Text.Trim(),
+            Aggression = (string?)(_aggr.SelectedItem as ComboBoxItem)?.Tag ?? "Normal",
         };
     }
 }

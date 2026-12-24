@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -138,6 +139,15 @@ public sealed class SurvivalPage : UserControl, IRefreshable
     }
 
     private async void Save(CustomSurvival sv, string name, bool use)
+    {
+        try { await SaveCore(sv, name, use); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MainWindow.ShowWarning("La survie n'a pas pu être enregistrée 😕\n\n" + ex.Message);
+        }
+    }
+
+    private async Task SaveCore(CustomSurvival sv, string name, bool use)
     {
         var studio = Services.Studio!;
         if (name.Length == 0) { MainWindow.ShowWarning("Donnez un nom à la survie."); return; }

@@ -19,7 +19,7 @@ public static class ChainedMap
 
     /// <summary>Largeur reprise de l'image précédente (576 px pour une image de 1 792).</summary>
     /// <summary>Force de la 2e passe de la 1re image : garde le décor libre, assez pour redessiner le sol imposé.</summary>
-    public const double FirstStrength = 0.7;
+    public const double FirstStrength = 0.9;
     public static int Keep(int w) => w * 9 / 28 / 16 * 16;
 
     /// <summary>Nombre d'images pour couvrir une carte de <paramref name="mapWidth"/> px (à 1 400 px de haut).</summary>
@@ -127,16 +127,28 @@ public static class ChainedMap
     {
         int w = free.Width, h = free.Height, floor = (int)Math.Round(h * FloorLine);
         var ground = TintedGround(w, h, seed, free);
-        var px = (byte[])free.Pixels.Clone();
-        for (int y = floor; y < h; y++)
+        // Au-dessus du sol : seulement les couleurs et l'ambiance de l'image libre (très floutée et mêlée à la
+        // moyenne de chaque ligne). Sa géométrie disparaît : une rue en perspective n'est pas recopiée, l'IA
+        // redessine un décor de côté d'après le texte.
+        var blurred = BoxBlur(free.Pixels, w, h, Math.Max(8, w / 45));
+        var rowMean = new double[h * 3];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) for (int c = 0; c < 3; c++) rowMean[y * 3 + c] += free.Pixels[(y * w + x) * 4 + c] / (double)w;
+        var px = new byte[w * h * 4];
+        for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {
                 int i = (y * w + x) * 4;
-                double a = Math.Min(1, (y - floor) / 24.0) * 0.35;      // sol imposé à 35 % : le sol du thème reste visible
-                for (int c = 0; c < 3; c++) px[i + c] = Clamp(free.Pixels[i + c] * (1 - a) + ground[i + c] * a);
+                for (int c = 0; c < 3; c++)
+                {
+                    // Surtout la moyenne de la ligne : une ruelle ou un couloir laissait une tache claire au centre
+                    // (le fond de la rue), que l'IA reprenait en point de fuite.
+                    double top = blurred[i + c] * 0.15 + rowMean[y * 3 + c] * 0.85;
+                    double v = y < floor ? top : top * 0.4 + ground[i + c] * 0.6;
+                    px[i + c] = Clamp(v);
+                }
                 px[i + 3] = 255;
             }
-        // Bordure nette à la ligne du sol (c'est elle qui fixe la hauteur du sol).
         for (int y = Math.Max(0, floor - 4); y < Math.Min(h, floor + 4); y++)
             for (int x = 0; x < w; x++)
             {
@@ -214,6 +226,14 @@ public static class ChainedMap
         var bm = BoxBlur(mirror, w, h, blur);
         var bf = BoxBlur(flipped, w, h, blur);
         var ground = TintedGround(w, h, seed, prev);
+        // Sol de la suite : le VRAI sol de l'image précédente, recopié tel quel en décalé (ni reflet ni sol
+        // générique), à peine flouté. L'IA garde ainsi la même matière, le même motif, la même couleur et la même
+        // lumière : sans cela, chaque image inventait son propre sol et la carte montrait une cassure à chaque raccord.
+        var shifted = new byte[w * h * 4];
+        for (int y = floor; y < h; y++)
+            for (int x = 0; x < w; x++)
+                Buffer.BlockCopy(prev.Pixels, (y * w + (x - keep + w) % w) * 4, shifted, (y * w + x) * 4, 4);
+        var prevGround = BoxBlur(shifted, w, h, Math.Max(2, blur / 8));
         var px = new byte[w * h * 4];
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
@@ -226,7 +246,7 @@ public static class ChainedMap
                 {
                     // Au sol : prolongement de la dernière colonne gardée (continu, sans motif à refléter).
                     double near = low ? prev.Pixels[(y * w + w - 1) * 4 + c] : bm[i + c];
-                    double far = low ? ground[i + c] : bf[i + c];
+                    double far = low ? prevGround[i + c] * 0.85 + ground[i + c] * 0.15 : bf[i + c];
                     px[i + c] = Clamp(near * (1 - a) + far * a);
                 }
                 px[i + 3] = 255;
