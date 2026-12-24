@@ -310,7 +310,7 @@ Lancé par **▶ JOUER**, le jeu gagne **deux entrées dans son menu principal**
 - **HISTOIRE PERSO** joue votre histoire depuis le chapitre 1 ;
 - **NIVEAUX PERSO** affiche ses chapitres, sous leurs vrais noms (nom de vos niveaux), et lance celui de votre choix.
 
-**HISTOIRE** et **CHOIX DU NIVEAU** restent ceux du jeu d'origine, sans aucun changement. Les deux entrées sont ajoutées en mémoire au démarrage (SOR4.exe n'est pas modifié) ; pour cela le jeu démarre **hors ligne** : l'entrée « Rejoindre en ligne » laisse sa place, et les parties en ligne ne sont pas possibles pendant cette session (lancer le jeu depuis Steam les retrouve). Si la version du jeu n'est pas celle prévue, rien n'est modifié et un message l'indique.
+**HISTOIRE** et **CHOIX DU NIVEAU** restent ceux du jeu d'origine, sans aucun changement. Les deux entrées sont ajoutées en mémoire au démarrage (SOR4.exe n'est pas modifié) ; pour cela le jeu démarre **hors ligne** : l'entrée « Rejoindre en ligne » laisse sa place, et les parties en ligne ne sont pas possibles pendant cette session (lancer le jeu depuis Steam les retrouve). Si la version du jeu n'est pas celle prévue, rien n'est modifié et un message l'indique. ▶ JOUER passe par Steam (« -applaunch ») pour démarrer hors ligne. Si Steam affiche malgré tout « Lancer le jeu avec des arguments personnalisés (-noonline) », cliquez **Continuer** : le logiciel attend le jeu jusqu'à 3 minutes et ajoute les entrées perso une fois le jeu redémarré.
 
 ⚠️ Lancé depuis Steam (et non par ▶ JOUER), le jeu n'a pas les deux entrées perso : l'entrée qui porte le nom « HISTOIRE PERSO » est alors le « Rejoindre en ligne » d'origine. Pour retrouver exactement le menu d'origine, utilisez **↩️ Revenir au jeu d'origine**.
 

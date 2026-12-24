@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.54] - 2026-12-25
+
+### Corrigé
+- 🎮 **Entrées « HISTOIRE PERSO » et « NIVEAUX PERSO » absentes avec le jeu Steam** : lancé directement, SOR4.exe se relançait aussitôt par Steam, qui demandait de confirmer « -noonline ». Les entrées étaient ajoutées au premier lancement, qui se fermait, et non au jeu réellement ouvert. ▶ JOUER lance maintenant le jeu par Steam (« -applaunch »), et le logiciel suit un éventuel redémarrage du jeu (jusqu'à 3 minutes, le temps de cliquer « Continuer ») pour ajouter les entrées au jeu réellement ouvert.
+
 ## [0.1.53] - 2026-12-24
 
 ### Modifié

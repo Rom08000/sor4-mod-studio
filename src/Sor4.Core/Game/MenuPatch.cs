@@ -98,34 +98,84 @@ public sealed class MenuPatch
         var patch = Load();
         string exe = Path.GetFullPath(game.ExePath);
         var started = DateTime.Now;
-        using (Process.Start(new ProcessStartInfo(exe, LaunchArgument) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! })) { }
+        // Jeu Steam (sans steam_appid.txt) : lancé directement, SOR4.exe se relance aussitôt par Steam, qui demande alors
+        // de confirmer « -noonline ». On le lance donc par Steam lui-même (-applaunch), sans cette fenêtre.
+        string? steam = File.Exists(Path.Combine(Path.GetDirectoryName(exe)!, "steam_appid.txt")) ? null : SteamExe();
+        if (steam != null)
+            using (Process.Start(new ProcessStartInfo(steam, $"-applaunch {GameInstall.AppId} {LaunchArgument}") { UseShellExecute = false })) { }
+        else
+            using (Process.Start(new ProcessStartInfo(exe, LaunchArgument) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! })) { }
         var t = new Thread(() =>
         {
-            try { done(true, patch.PatchRunningGame(exe, started)); }
+            try { done(true, patch.PatchRunningGame(exe, started) + (steam != null ? " (lancé par Steam)" : "")); }
             catch (Exception ex) { done(false, ex.Message); }
         }) { IsBackground = true, Name = "Menu perso" };
         t.Start();
     }
 
+    private static string? SteamExe()
+    {
+        try
+        {
+            foreach (var root in new GameLocator().SteamRoots())
+                if (Path.Combine(root, "steam.exe") is var f && File.Exists(f)) return f;
+        }
+        catch (Exception) { }
+        return null;
+    }
+
+    /// <summary>
+    /// Attend chaque SOR4.exe de ce dossier lancé après nous et le modifie. Si le jeu se relance (passage par Steam,
+    /// fenêtre de confirmation laissée ouverte un moment), le nouveau processus est modifié à son tour.
+    /// </summary>
     private string PatchRunningGame(string exe, DateTime started)
     {
-        // Le jeu peut passer par Steam avant de démarrer : on attend un SOR4.exe de ce dossier, lancé après nous.
-        Process? game = null;
-        var limit = DateTime.Now.AddSeconds(60);
-        while (game == null && DateTime.Now < limit)
+        var done = new HashSet<int>();
+        string? result = null;
+        Exception? lastError = null;
+        var limit = DateTime.Now.AddMinutes(3);
+        DateTime? settledAt = null;   // après une réussite : on surveille encore 20 s un éventuel relancement
+        Process? patched = null;
+        while (DateTime.Now < limit)
         {
+            if (settledAt is { } at && DateTime.Now > at)
+            {
+                bool gone = true;
+                try { gone = patched?.HasExited ?? false; } catch (Exception) { }
+                if (!gone) break;
+                settledAt = null;   // le jeu modifié s'est fermé pour se relancer : on attend le nouveau
+            }
+            Process? game = null;
             foreach (var p in Process.GetProcessesByName("SOR4"))
             {
                 try
                 {
-                    if (string.Equals(Path.GetFullPath(p.MainModule!.FileName), exe, StringComparison.OrdinalIgnoreCase) && p.StartTime >= started.AddSeconds(-2))
+                    if (!done.Contains(p.Id) && !p.HasExited && p.StartTime >= started.AddSeconds(-2) &&
+                        string.Equals(Path.GetFullPath(p.MainModule!.FileName), exe, StringComparison.OrdinalIgnoreCase))
                     { game = p; break; }
                 }
                 catch (Exception) { }
             }
-            if (game == null) Thread.Sleep(20);
+            if (game == null) { Thread.Sleep(50); continue; }
+            done.Add(game.Id);
+            try
+            {
+                result = PatchProcess(game, started);
+                patched = game;
+                lastError = null;
+                settledAt = DateTime.Now.AddSeconds(20);
+            }
+            catch (Exception ex) when (game.HasExited) { lastError = ex; settledAt = null; }   // relancé : on attend le suivant
+            catch (Exception ex) { lastError = ex; if (result == null) settledAt = DateTime.Now.AddSeconds(20); }
         }
-        if (game == null) throw new TimeoutException("Le jeu n'a pas démarré : menu perso non ajouté.");
+        if (result != null && lastError == null) return result;
+        if (lastError != null) throw lastError;
+        throw new TimeoutException("Le jeu n'a pas démarré : menu perso non ajouté.");
+    }
+
+    private string PatchProcess(Process game, DateTime started)
+    {
+        var limit = DateTime.Now;
         long moduleBase = (long)game.MainModule!.BaseAddress;
         var h = OpenProcess(0x0438, false, game.Id);
         if (h == IntPtr.Zero) throw new UnauthorizedAccessException("Accès au jeu refusé : menu perso non ajouté.");
