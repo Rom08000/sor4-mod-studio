@@ -234,12 +234,22 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **✨ Image créée par l'IA** : décrivez le lieu en quelques mots (en anglais de préférence, sans personnage), puis **✨ Créer l'image**. Le style des décors de SOR4 et le sol en bas sont ajoutés tout seuls ; plusieurs images sont mises bout à bout. Il faut avoir réglé une IA d'images (🚀 Configuration initiale, étape 4). Ajustez ensuite la bande verte du sol si besoin. La section repliable **📝 Style demandé à l'IA des images** montre le style ajouté à votre description (voir 12.3). Les images sont demandées vues de face, avec un **sol continu** d'une image à l'autre (même matière, même couleur, joints alignés).
    - **🏙️ Décor prêt à l'emploi** : 38 décors déjà créés par l'IA (rues, métro, casino, plage, usine…), en vignettes. Cliquez sur l'un d'eux : l'image complète (environ 5 Mo) est téléchargée la première fois depuis la page GitHub du logiciel, vérifiée, puis gardée sur le PC.
    - « Assembler des décors du jeu » viendra dans une prochaine version.
-   - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol. Dans le jeu, la sortie est marquée par le **portail du mode Survie** 🌀, juste après la zone de combat de la dernière étape : il suffit de marcher dessus pour finir le niveau. **Si la dernière étape contient un boss**, il n'y a ni sortie ni portail : comme dans le jeu, sa barre de vie s'affiche en bas et **sa mort termine le niveau** (« Stage clear »).
+   - L'aperçu montre le **sol** en vert (là où l'on marche), les **zones de combat ⚔️** de chaque étape et la **SORTIE**. Deux curseurs règlent le bas et le haut du sol.
+   - **🎞️ Animations** (sous les curseurs) : ce sont les animations du jeu lui-même, posées sur votre carte.
+     - **Ambiance** sur toute la carte : 🌧️ pluie (celle du niveau 3), 🍂 feuilles au vent, 🌸 pétales au vent (niveau 6), ✨ poussière dans l'air.
+     - **Flammes** : choisissez 🔥 torche (celle du bar de Diva, avec sa lueur), 🕯️ bougies ou 🛢️ feu de tonneau, puis **cliquez sur l'aperçu** à l'endroit d'un support dessiné dans l'image (applique, chandelier, tonneau). Un clic sur une flamme la retire ; **🧹 Retirer les flammes** les enlève toutes (40 au plus). Le logiciel ne devine pas où sont les supports dans l'image : c'est vous qui les montrez.
+     - Il n'y a pas de neige dans le jeu, donc pas de neige ici.
+   - Dans le jeu, la sortie est marquée par le **portail du mode Survie** 🌀, juste après la zone de combat de la dernière étape : il suffit de marcher dessus pour finir le niveau. **Si la dernière étape contient un boss**, il n'y a ni sortie ni portail : comme dans le jeu, sa barre de vie s'affiche en bas et **sa mort termine le niveau** (« Stage clear »).
 3. **⚔️ Étapes et ennemis** : à chaque étape, la caméra s'arrête et les ennemis arrivent ; quand tous sont battus, « GO » s'affiche et on avance.
    - **Une ligne par type d'ennemi** : le nombre (− / +) et l'ennemi (SOR4, 👑 boss, rétro). **➕ Ajouter un type d'ennemi** pour en mélanger plusieurs. Les types sont mélangés à l'arrivée.
    - **Arrivée** : 👥 **Par groupes** de N (le groupe suivant arrive quand il ne reste qu'un ennemi, après une pause), ⏱️ **Un par un** toutes les N secondes, ou 💥 **Tous d'un coup**.
    - **Côté** : des deux côtés, par la gauche ou par la droite.
    - **Objets** : de 0 à 8 objets cassables par étape (tonneau, caisse, poubelle, vase, tonneau explosif…), qui contiennent au choix : 🎲 vie et argent, 🎁 de tout (vie, armes, étoile), 🔪 armes variées, 🍎 pommes, 🍗 poulets, 🍗✨ poulets dorés, ⭐ étoiles, 💰 argent, 🎯 un objet précis (une trentaine d'armes et de bonus du jeu : katana, épée de feu, grenade, sabre laser…) ou rien. L'aperçu les montre à leur place.
+   - **Événement 🧪** (à l'essai), au début de l'étape, avec les objets du jeu (ils apportent leur propre image) :
+     - 🚪 **une grille s'ouvre et des ennemis en sortent** : la grille de cellule du niveau 2, au fond de la zone de combat ; la moitié des ennemis de l'étape (4 au plus) attendent derrière, sortent, puis elle se referme ;
+     - 💥 **un Donovan défonce une porte** (comme au début du niveau 1), en plus des ennemis de l'étape ;
+     - 🔥 **lance-flammes aux bords** : deux lance-flammes du mode Survie, à gauche et à droite de la zone de combat.
+     Un rocher qui tombe n'existe pas dans le jeu.
    - **🙂 Calme / 😠 Normal / 🔥 Intense** remplissent l'étape d'un coup (nombre, rythme, côté, objets), à retoucher ensuite.
    - **🎲 Aléatoire** remplit l'étape au hasard (ennemis et nombre, arrivée, côté, objets cassables et leur contenu), selon sa place dans le niveau : peu d'ennemis faibles au début, davantage et plus forts à la fin. **🎲 Tout le niveau au hasard** (au-dessus des étapes) tire toutes les étapes d'un coup, de plus en plus dures, avec un adversaire de fin (boss ou ennemi coriace) dans la dernière : sa mort termine le niveau. Recliquez pour un autre tirage.
    - Pour un boss de fin : sur la dernière étape, choisissez un 👑 boss (nombre 1), et ajoutez d'autres lignes pour son escorte.
@@ -333,6 +343,8 @@ Le menu du jeu ne peut pas recevoir de nouveau mode : une survie personnalisée 
 1. Page **🏟️ Survie**, **📚 Mes survies** (ou 🧙 Assistant ➜ Une survie) : partez d'un modèle (🙂 Détente, 🏃 Marathon, 👑 Boss, 💀 Brutale ou ➕ Vide).
 2. Réglez : force des vagues au 1er niveau, renforcement d'un niveau à l'autre, force maximale, pause entre deux vagues, étoiles posées à chaque niveau, chances d'armes de l'arène, niveaux de boss en plus (🧪 à l'essai), soin donné entre les niveaux.
 3. **▶️ Enregistrer et utiliser**, puis dans le jeu : **Survie**, comme d'habitude.
+
+🎁 **Les améliorations** (dégâts, régénération, armes dorées, coups spéciaux de feu ou toxiques, réanimation…) restent proposées à la fin de chaque niveau, exactement comme dans la Survie d'origine : une survie personnalisée n'y touche pas.
 
 Pour revenir à la Survie normale : **🎬 Survie jouée** = « 🏟️ Survie d'origine », puis **✅ Utiliser cette survie**. La reprise en Survie (Réglages) marche aussi avec une survie personnalisée.
 

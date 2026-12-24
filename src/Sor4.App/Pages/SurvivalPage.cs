@@ -46,6 +46,7 @@ public sealed class SurvivalPage : UserControl, IRefreshable
             Ui.Muted("Dans le jeu : menu « Survie », comme d'habitude. Le menu, les arènes, les ennemis et les bonus restent ceux du jeu ; c'est le dosage qui change " +
                      "(force des vagues, montée en puissance, soin entre les niveaux, étoiles). Retour à la Survie d'origine quand vous voulez. " +
                      "La « Reprise en Survie » (Réglages) marche aussi avec une survie personnalisée."),
+            Ui.Muted("🎁 Les améliorations (dégâts, régénération, armes dorées, coups spéciaux de feu…) restent proposées à la fin de chaque niveau, exactement comme dans la Survie d'origine, y compris avec une survie personnalisée."),
             Ui.Text(active == null ? "En ce moment : 🏟️ Survie d'origine" : $"En ce moment : 🔥 {active}", 16, FontWeights.SemiBold, Ui.Res("Violet")),
             Ui.Row(picker, Ui.Button("✅ Utiliser cette survie", async (_, _) =>
             {

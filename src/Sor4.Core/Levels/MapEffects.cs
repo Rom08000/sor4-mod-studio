@@ -1,0 +1,374 @@
+using System.Text;
+using Sor4.Core.Formats;
+
+namespace Sor4.Core.Levels;
+
+/// <summary>Événement d'une étape de carte neuve (animations du jeu déclenchées à l'arrivée de l'étape).</summary>
+public enum StopEvent
+{
+    None,
+    /// <summary>Une grille de cellule (niveau 2-1) s'ouvre et une partie des ennemis en sort, puis elle se referme.</summary>
+    Gate,
+    /// <summary>Un Donovan défonce une porte (début du niveau 1-1), en plus des ennemis de l'étape.</summary>
+    DoorBreak,
+    /// <summary>Deux lance-flammes du mode Survie (arène 3), aux bords de la zone de combat.</summary>
+    FlameThrowers,
+}
+
+/// <summary>Flamme posée sur la carte (torche, bougies, feu), à placer sur un support dessiné dans l'image.</summary>
+public sealed class MapLight
+{
+    /// <summary>« torche », « bougie » ou « feu ».</summary>
+    public string Kind { get; set; } = "torche";
+    /// <summary>Position du pied de la flamme, en pixels depuis le bord gauche et depuis le bas de l'image.</summary>
+    public int XPx { get; set; }
+    public int YPx { get; set; }
+    public MapLight Clone() => new() { Kind = Kind, XPx = XPx, YPx = YPx };
+}
+
+/// <summary>
+/// Animations du jeu ajoutées aux cartes neuves : ambiances (pluie, feuilles…), flammes, et événements d'étape
+/// (grille, porte défoncée, lance-flammes). Rien n'est dessiné : ce sont les objets du jeu, repris de ses décors
+/// et de ses niveaux, puis placés sur la carte.
+/// </summary>
+public static class MapEffects
+{
+    public sealed record Ambience(string Key, string Label, string Anim, double StepUnits);
+
+    /// <summary>Ambiances proposées : elles conviennent à n'importe quelle image.</summary>
+    public static readonly Ambience[] Ambiences =
+    {
+        new("pluie", "🌧️ Pluie", "animatedsprites/sor4/fx/sprrain", 0),
+        new("feuilles", "🍂 Feuilles au vent", "animatedsprites/sor4/fx/sprpetales_sombre", 9),
+        new("petales", "🌸 Pétales au vent", "animatedsprites/sor4/fx/sprpetales", 9),
+        new("poussiere", "✨ Poussière dans l'air", "animatedsprites/sor4/fx/sprgreydust", 14),
+    };
+
+    public sealed record LightKind(string Key, string Label, string Anim);
+
+    public static readonly LightKind[] LightKinds =
+    {
+        new("torche", "🔥 Torche", "animatedsprites/sor4/decor/sprtorch01"),
+        new("bougie", "🕯️ Bougies", "animatedsprites/sor4/decor/sprcandle01"),
+        new("feu", "🛢️ Feu de tonneau", "animatedsprites/sor4/fx/sprbarrelfx_fireflames"),
+    };
+
+    public static readonly (StopEvent Value, string Label)[] Events =
+    {
+        (StopEvent.None, "— Aucun"),
+        (StopEvent.Gate, "🚪 Une grille s'ouvre et des ennemis en sortent"),
+        (StopEvent.DoorBreak, "💥 Un Donovan défonce une porte"),
+        (StopEvent.FlameThrowers, "🔥 Lance-flammes aux bords"),
+    };
+
+    public const string GateHazard = "objects/hazard_door_prison";
+    public const string Door = "objects/object_door_police_station";
+    public const string DoorBreaker = "characters/sor4_enemies/donovan/chrsor4_l0_donovan";
+    public const string FlameThrower = "objects/survival/hazard_flame_thrower";
+    private const string GateLevel = "levels/main_campaign/lvl_stage2_1", DoorLevel = "levels/main_campaign/lvl_stage1_1",
+        DoorObjectLevel = "levels/main_campaign/lvl_stage2_2", FlameLevel = "levels/survival/lvl_biome_3_a";
+
+    // ---------- Décor : ambiances et flammes ----------
+
+    private static ProtoMessage Copy(ProtoMessage m) => ProtoMessage.Parse(m.ToBytes());
+
+    private static string? AnimOf(ProtoMessage o) =>
+        o.GetMessage(11)?.GetMessage(12)?.GetMessage(2)?.Get(1)?.String
+        ?? o.GetMessage(16)?.GetMessage(5)?.GetMessage(101)?.GetMessage(1)?.Get(1)?.String;
+
+    private static void Collect(ProtoMessage o, string anim, List<ProtoMessage> found)
+    {
+        if (AnimOf(o) == anim) found.Add(o);
+        foreach (var c in o.GetAll(5)) if (c.AsMessage() is { } cm) Collect(cm, anim, found);
+    }
+
+    /// <summary>Objets du premier décor du jeu qui utilise cette animation (tous, avec leur place d'origine).</summary>
+    public static (string Decor, List<ProtoMessage> Objects) FindInDecors(Bigfile bf, string anim)
+    {
+        var key = Encoding.UTF8.GetBytes(anim);
+        foreach (var e in bf.OfType("DecorData").OrderBy(e => e.Name.StartsWith("decors/mes_niveaux/", StringComparison.Ordinal)).ThenBy(e => e.Name, StringComparer.Ordinal))
+        {
+            if (e.Payload.AsSpan().IndexOf(key) < 0) continue;
+            var found = new List<ProtoMessage>();
+            foreach (var top in ProtoMessage.Parse(e.Payload).GetAll(8).Select(f => f.AsMessage()).OfType<ProtoMessage>()) Collect(top, anim, found);
+            if (found.Count > 0) return (e.Name, found);
+        }
+        throw new InvalidDataException("Animation absente des décors du jeu : " + anim);
+    }
+
+    /// <summary>Sans ses enfants (sauf la lumière d'une torche), pour être posé seul.</summary>
+    private static ProtoMessage Leaf(ProtoMessage o, bool keepLights)
+    {
+        var c = Copy(o);
+        foreach (var f in c.GetAll(5).ToList())
+            if (!keepLights || f.AsMessage()?.Get(13) == null) c.Remove(f);
+        return c;
+    }
+
+    private static ProtoMessage PxVec(long x, long y, long z)
+    {
+        var m = new ProtoMessage();
+        m.Fields.Add(ProtoField.CreateVarint(1, unchecked((ulong)x)));
+        m.Fields.Add(ProtoField.CreateVarint(2, unchecked((ulong)y)));
+        m.Fields.Add(ProtoField.CreateVarint(3, unchecked((ulong)z)));
+        return m;
+    }
+
+    private static ProtoMessage FloatVec(double x, double y, double z)
+    {
+        var m = new ProtoMessage();
+        m.Fields.Add(ProtoField.CreateFloat(1, (float)x));
+        m.Fields.Add(ProtoField.CreateFloat(2, (float)y));
+        m.Fields.Add(ProtoField.CreateFloat(3, (float)z));
+        return m;
+    }
+
+    private static void Replace(ProtoMessage parent, int number, ProtoMessage value)
+    {
+        int at = parent.Fields.FindIndex(f => f.Number == number);
+        foreach (var f in parent.GetAll(number).ToList()) parent.Remove(f);
+        var nf = ProtoField.CreateMessage(number, value);
+        if (at < 0 || at > parent.Fields.Count) parent.Fields.Add(nf); else parent.Fields.Insert(at, nf);
+    }
+
+    private static (double X, double Y, double Z) Float3(ProtoMessage? v) =>
+        (v?.Get(1)?.Float ?? 0, v?.Get(2)?.Float ?? 0, v?.Get(3)?.Float ?? 0);
+
+    private static (long X, long Y, long Z) Int3(ProtoMessage? v) =>
+        (unchecked((long)(v?.Get(1)?.Varint ?? 0)), unchecked((long)(v?.Get(2)?.Varint ?? 0)), unchecked((long)(v?.Get(3)?.Varint ?? 0)));
+
+    /// <summary>Pose une copie de l'objet : sprite (pixels) ou émetteur de particules (unités).</summary>
+    private static ProtoMessage PlaceAt(ProtoMessage proto, double xUnits, double yUnits, bool keepZ = true)
+    {
+        var o = Leaf(proto, keepLights: true);
+        if (o.GetMessage(11) is { } sp)
+        {
+            var (_, _, z) = Int3(sp.GetMessage(2));
+            Replace(sp, 2, PxVec((long)Math.Round(xUnits * 100), (long)Math.Round(yUnits * 100), keepZ ? z : 0));
+            // Même défilement que l'image de fond (sinon la flamme glisse par rapport à son support).
+            var scroll = new ProtoMessage();
+            scroll.Fields.Add(ProtoField.CreateVarint(1, 1)); scroll.Fields.Add(ProtoField.CreateVarint(2, 1));
+            Replace(sp, 3, scroll);
+            Replace(o, 11, sp);
+            // Lumière d'une torche : posée au même endroit.
+            foreach (var lf in o.GetAll(5).ToList())
+                if (lf.AsMessage() is { } light && light.GetMessage(13) is { } l13)
+                {
+                    var (_, _, lz) = Float3(l13.GetMessage(4));
+                    Replace(l13, 4, FloatVec(xUnits, yUnits, lz));
+                    Replace(light, 13, l13);
+                    o.Remove(lf);
+                    o.Fields.Add(ProtoField.CreateMessage(5, light));
+                }
+        }
+        else if (o.GetMessage(16) is { } em)
+        {
+            var (_, _, z) = Float3(em.GetMessage(1));
+            Replace(em, 1, FloatVec(xUnits, yUnits, z));
+            Replace(o, 16, em);
+        }
+        return o;
+    }
+
+    /// <summary>
+    /// Objets d'ambiance et de flammes à ajouter dans l'objet « DCR » de la carte, et les éléments du jeu dont ils dépendent.
+    /// </summary>
+    public static (List<ProtoMessage> Objects, List<(string Name, string Type)> Deps) DecorObjects(Bigfile bf, NewMapSpec s)
+    {
+        var objects = new List<ProtoMessage>();
+        var anims = new List<string>();
+        double left = NewMapBuilder.Left, right = NewMapBuilder.Right(s), bottom = NewMapBuilder.Bottom;
+        if (Ambiences.FirstOrDefault(a => a.Key == s.Ambience) is { } amb)
+        {
+            var (_, protos) = FindInDecors(bf, amb.Anim);
+            anims.Add(amb.Anim);
+            if (protos[0].Get(11) != null)
+            {
+                // Rideau de sprites (pluie) : le motif du jeu, répété sur toute la largeur.
+                var pos = protos.Select(p => Int3(p.GetMessage(11)!.GetMessage(2))).ToList();
+                long minX = pos.Min(p => p.X), maxX = pos.Max(p => p.X), tile = Math.Max(800, maxX - minX + 250);
+                for (long x0 = (long)(left * 100) - 300; x0 < right * 100 + 300; x0 += tile)
+                    for (int i = 0; i < protos.Count; i++)
+                    {
+                        var o = Leaf(protos[i], keepLights: false);
+                        var sp = o.GetMessage(11)!;
+                        Replace(sp, 2, PxVec(x0 + pos[i].X - minX, pos[i].Y, pos[i].Z));
+                        Replace(o, 11, sp);
+                        objects.Add(o);
+                    }
+            }
+            else
+            {
+                // Émetteurs de particules : un tous les StepUnits, en haut de l'écran pour ce qui tombe.
+                var proto = protos[0];
+                var (_, py, _) = Float3(proto.GetMessage(16)!.GetMessage(1));
+                double y = amb.Key == "poussiere" ? py : bottom + 12.0;
+                for (double x = left + 4; x < right; x += amb.StepUnits) objects.Add(PlaceAt(proto, x, y));
+            }
+        }
+        foreach (var light in s.Lights)
+        {
+            var kind = LightKinds.FirstOrDefault(k => k.Key == light.Kind) ?? LightKinds[0];
+            var (_, protos) = FindInDecors(bf, kind.Anim);
+            if (!anims.Contains(kind.Anim)) anims.Add(kind.Anim);
+            objects.Add(PlaceAt(protos[0], left + light.XPx / NewMapBuilder.PxPerUnit, bottom + light.YPx / NewMapBuilder.PxPerUnit, keepZ: false));
+        }
+        int n = 0;
+        foreach (var o in objects)
+        {
+            foreach (var f in o.GetAll(1).ToList()) o.Remove(f);
+            o.Fields.Insert(0, ProtoField.CreateBytes(1, Encoding.UTF8.GetBytes($"effet_{n++}")));
+        }
+        var deps = new List<(string, string)>();
+        foreach (var a in anims)
+        {
+            deps.Add((a, "AnimatedSpriteData"));
+            var first = NewMapBuilder.DepsOf(bf, a, "AnimatedSpriteData").FirstOrDefault(d => d.Type == "SpriteData");
+            if (first.Name != null) deps.Add(first);
+        }
+        return (objects, deps);
+    }
+
+    // ---------- Niveau : événements d'étape ----------
+
+    public sealed class Templates
+    {
+        public required ProtoMessage GateNode, Prisoner, Opening, Closing, Release;
+        public required ProtoMessage DoorNode, Breaker, ActivatePlaced;
+        public required ProtoMessage FlameNode;
+    }
+
+    private static IEnumerable<ProtoMessage> Groups(ProtoMessage level) =>
+        level.GetAll(101).Select(f => f.AsMessage()?.GetMessage(13)).OfType<ProtoMessage>();
+    private static IEnumerable<ProtoMessage> Nodes(ProtoMessage group) => group.GetAll(6).Select(f => f.AsMessage()).OfType<ProtoMessage>();
+    private static IEnumerable<ProtoMessage> Functions(ProtoMessage node) =>
+        node.GetMessage(9) is { } t ? t.GetAll(1).Select(k => k.AsMessage()?.GetMessage(2)).OfType<ProtoMessage>() : Enumerable.Empty<ProtoMessage>();
+
+    private static ProtoMessage Level(Bigfile bf, string path) =>
+        ProtoMessage.Parse((bf.Find("LevelData", path) ?? throw new InvalidDataException("Niveau modèle introuvable : " + path)).Payload);
+
+    private static string? RefOf(ProtoMessage node, int kind) => node.GetMessage(kind)?.GetMessage(1)?.Get(1)?.String;
+
+    public static Templates LoadTemplates(Bigfile bf)
+    {
+        var gate = Level(bf, GateLevel);
+        var gateGroup = Groups(gate).First(g => Nodes(g).Any(n => RefOf(n, 16) == GateHazard));
+        var gateFns = Nodes(gateGroup).SelectMany(Functions).ToList();
+        var door = Level(bf, DoorLevel);
+        var doorNodes = Groups(door).SelectMany(Nodes).ToList();
+        var breaker = doorNodes.First(n => n.GetMessage(4)?.GetMessage(7)?.GetMessage(2)?.GetMessage(18)?.Get(1)?.String == "DoorBreak");
+        var activate = doorNodes.Where(n => n.GetMessage(8) is not null)
+            .Select(n => n.GetMessage(8)!.GetMessage(3)?.GetMessage(3)?.GetMessage(1)).OfType<ProtoMessage>()
+            .First(f => f.GetMessage(4)?.GetMessage(1)?.Get(1)?.String is not null);
+        return new Templates
+        {
+            GateNode = Nodes(gateGroup).First(n => RefOf(n, 16) == GateHazard),
+            // Prisonnier de la cellule du niveau 2-1 : il attend, puis sort quand on le libère.
+            Prisoner = Nodes(gateGroup).Where(n => n.Get(4) != null).Last(),
+            Opening = gateFns.First(f => f.GetMessage(58)?.Get(2)?.String == "Opening"),
+            Closing = gateFns.First(f => f.GetMessage(58)?.Get(2)?.String == "Closing"),
+            Release = gateFns.First(f => f.GetMessage(2) is { } c && c.GetMessage(6)?.Get(1)?.String == "0"),
+            DoorNode = Groups(Level(bf, DoorObjectLevel)).SelectMany(Nodes).First(n => RefOf(n, 11) == Door),
+            Breaker = breaker,
+            ActivatePlaced = activate,
+            FlameNode = Groups(Level(bf, FlameLevel)).SelectMany(Nodes).First(n => RefOf(n, 16) == FlameThrower),
+        };
+    }
+
+    private static ProtoMessage Fix(double v) { var m = new ProtoMessage(); m.SetVarint(1, unchecked((ulong)(long)Math.Round(v * 65536))); return m; }
+    private static ProtoMessage Vec(double x, double y) { var m = new ProtoMessage(); m.Insert(ProtoField.CreateMessage(1, Fix(x))); m.Insert(ProtoField.CreateMessage(2, Fix(y))); return m; }
+    private static ProtoMessage RefMsg(string s) { var m = new ProtoMessage(); m.Insert(ProtoField.CreateBytes(1, Encoding.UTF8.GetBytes(s))); return m; }
+
+    private static ProtoMessage Node(ProtoMessage tpl, long id, double x, double y)
+    {
+        var n = Copy(tpl);
+        foreach (var f in n.GetAll(1).ToList()) n.Remove(f);
+        n.Insert(ProtoField.CreateVarint(1, unchecked((ulong)id)));
+        foreach (var f in n.GetAll(2).ToList()) n.Remove(f);
+        n.Insert(ProtoField.CreateMessage(2, Vec(x, y)));
+        return n;
+    }
+
+    private static ProtoMessage PlacedCharacter(ProtoMessage tpl, string character, long id, double x, double y)
+    {
+        var n = Node(tpl, id, x, y);
+        var c = n.GetMessage(4)!;
+        Replace(c, 1, RefMsg(character));
+        Replace(n, 4, c);
+        return n;
+    }
+
+    /// <summary>Nombre d'ennemis de l'étape qui sortent de la grille (la moitié, au moins 1, au plus 4).</summary>
+    public static int GateCount(MapStop stop) => stop.Event == StopEvent.Gate ? Math.Clamp(stop.Total / 2, 1, 4) : 0;
+
+    /// <summary>
+    /// Nœuds ajoutés à l'étape et images clés ajoutées à sa vague (instant en unités de 1/6 s).
+    /// <paramref name="gateEnemies"/> : ennemis retirés de la vague, qui sortent de la grille.
+    /// </summary>
+    public static (List<ProtoMessage> Nodes, List<(int T, ProtoMessage Fn)> Keys) StopEventNodes(
+        Templates t, MapStop stop, double arenaX, double floorLow, double floorHigh, IReadOnlyList<string> gateEnemies)
+    {
+        var nodes = new List<ProtoMessage>();
+        var keys = new List<(int, ProtoMessage)>();
+        double back = floorHigh - 0.4, mid = (floorLow + floorHigh) / 2;
+        switch (stop.Event)
+        {
+            case StopEvent.Gate:
+            {
+                // Comme la cellule du niveau 2-1 : la grille (id 0), les prisonniers derrière (id 0), puis ouverture,
+                // libération et fermeture.
+                double gx = arenaX + NewMapBuilder.ArenaWidth / 2;
+                nodes.Add(Node(t.GateNode, 0, gx, back));
+                for (int i = 0; i < gateEnemies.Count; i++)
+                    nodes.Add(PlacedCharacter(t.Prisoner, gateEnemies[i], 0, gx - 1.2 + i * 0.8, back + 0.4));
+                keys.Add((6, Copy(t.Opening)));
+                keys.Add((7, Copy(t.Release)));
+                keys.Add((18, Copy(t.Closing)));
+                break;
+            }
+            case StopEvent.DoorBreak:
+            {
+                // Comme le début du niveau 1-1 : la porte, et un Donovan derrière qui la défonce dès l'arrivée.
+                double dx = arenaX + NewMapBuilder.ArenaWidth * 0.62;
+                nodes.Add(Node(t.DoorNode, 40, dx, back + 0.2));
+                nodes.Add(Node(t.Breaker, 41, dx + 2.0, back - 0.2));
+                var act = Copy(t.ActivatePlaced);
+                var a4 = act.GetMessage(4)!;
+                Replace(a4, 1, RefMsg("41"));
+                Replace(act, 4, a4);
+                keys.Add((3, act));
+                break;
+            }
+            case StopEvent.FlameThrowers:
+            {
+                // Lance-flammes de l'arène 3 du mode Survie, sans le lien vers sa buse dessinée (absente de nos cartes).
+                ProtoMessage Flame(double x, bool facingLeft, int phase)
+                {
+                    var n = Node(t.FlameNode, 0, x, mid);
+                    var h = n.GetMessage(16)!;
+                    foreach (var f in h.GetAll(7).ToList()) h.Remove(f);
+                    h.SetVarint(6, facingLeft ? 1UL : 0UL);
+                    h.SetVarint(4, (ulong)phase);
+                    Replace(n, 16, h);
+                    return n;
+                }
+                nodes.Add(Flame(arenaX + 0.8, false, 120));
+                nodes.Add(Flame(arenaX + NewMapBuilder.ArenaWidth - 0.8, true, 460));
+                break;
+            }
+        }
+        return (nodes, keys);
+    }
+
+    /// <summary>Éléments du jeu utilisés par les événements des étapes (pour le cache des dépendances du niveau).</summary>
+    public static IEnumerable<(string Name, string Type)> EventDeps(NewMapSpec s)
+    {
+        foreach (var e in s.Stops.Select(st => st.Event).Distinct())
+            switch (e)
+            {
+                case StopEvent.Gate: yield return (GateHazard, "HazardData"); break;
+                case StopEvent.DoorBreak: yield return (Door, "DestroyableObjectData"); yield return (DoorBreaker, "CharacterData"); break;
+                case StopEvent.FlameThrowers: yield return (FlameThrower, "HazardData"); break;
+            }
+    }
+}

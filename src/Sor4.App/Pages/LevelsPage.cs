@@ -769,6 +769,14 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                 Canvas.SetTop(mark, (NewMapBuilder.Top(_crateSpec) - c.Y) * NewMapBuilder.PxPerUnit * k - 16);
                 _crateLayer.Children.Add(mark);
             }
+        foreach (var l in _crateSpec.Lights)
+        {
+            var kind = MapEffects.LightKinds.FirstOrDefault(x => x.Key == l.Kind) ?? MapEffects.LightKinds[0];
+            var mark = new TextBlock { Text = kind.Label[..kind.Label.IndexOf(' ')], FontSize = 15, ToolTip = kind.Label };
+            Canvas.SetLeft(mark, l.XPx * k - 8);
+            Canvas.SetTop(mark, (_crateSpec.HeightPx - l.YPx) * k - 18);
+            _crateLayer.Children.Add(mark);
+        }
     }
 
     private void DrawEditor()
@@ -915,6 +923,30 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         Canvas.SetLeft(exit, Math.Min(bmp.PixelWidth - 70, (NewMapBuilder.ExitTriggerX(spec) - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit * k - 10)); Canvas.SetTop(exit, 4);
         bool bossEnd = NewMapBuilder.FinalBossOf(spec) != null;
         if (!bossEnd) canvas.Children.Add(exit);
+
+        // Flammes : un clic sur l'aperçu pose la flamme choisie (sur un support dessiné), un clic dessus la retire.
+        var lightKind = new ComboBox { Width = 190 };
+        AutomationProperties.SetName(lightKind, "Flamme à poser");
+        lightKind.Items.Add(new ComboBoxItem { Content = "— Pas de flamme", Tag = "" });
+        foreach (var lk in MapEffects.LightKinds) lightKind.Items.Add(new ComboBoxItem { Content = lk.Label, Tag = lk.Key });
+        lightKind.SelectedIndex = 0;
+        canvas.Cursor = System.Windows.Input.Cursors.Arrow;
+        lightKind.SelectionChanged += (_, _) => canvas.Cursor = (lightKind.SelectedItem as ComboBoxItem)?.Tag is string { Length: > 0 }
+            ? System.Windows.Input.Cursors.Cross : System.Windows.Input.Cursors.Arrow;
+        canvas.MouseLeftButtonDown += (_, e) =>
+        {
+            var pos = e.GetPosition(canvas);
+            int x = (int)Math.Round(pos.X / k), y = (int)Math.Round(spec.HeightPx - pos.Y / k);
+            var near = spec.Lights.FirstOrDefault(l => Math.Abs(l.XPx - x) * k < 10 && Math.Abs(l.YPx - y) * k < 12);
+            if (near != null) spec.Lights.Remove(near);
+            else if ((lightKind.SelectedItem as ComboBoxItem)?.Tag is string { Length: > 0 } key)
+            {
+                if (spec.Lights.Count >= 40) { MainWindow.ShowWarning("Au plus 40 flammes par carte."); return; }
+                spec.Lights.Add(new MapLight { Kind = key, XPx = x, YPx = y });
+            }
+            else return;
+            DrawPreview();
+        };
         card.Children.Add(canvas);
         card.Children.Add(Ui.Muted($"Taille : {spec.WidthPx:N0} × {spec.HeightPx:N0} pixels  ·  ⚔️ = zone de combat d'une étape  ·  🍎🍗⭐💰🔪📦 = objets cassables et leur contenu" + (bossEnd ? "  ·  👑 le niveau se termine à la mort du boss de la dernière étape" : "  ·  🌀 SORTIE = portail de fin du niveau")));
 
@@ -934,6 +966,19 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         var top = FloorSlider("Haut du sol", spec.FloorTopPx, 200, 900, v => spec.FloorTopPx = Math.Max(v, spec.FloorBottomPx + 150), out var topText);
         card.Children.Add(bottomText); card.Children.Add(bottom);
         card.Children.Add(topText); card.Children.Add(top);
+
+        // Animations du jeu : ambiance sur toute la carte et flammes posées sur l'image.
+        var amb = new ComboBox { Width = 230 };
+        AutomationProperties.SetName(amb, "Ambiance animée");
+        amb.Items.Add(new ComboBoxItem { Content = "— Aucune", Tag = "" });
+        foreach (var a in MapEffects.Ambiences) amb.Items.Add(new ComboBoxItem { Content = a.Label, Tag = a.Key });
+        amb.SelectedItem = amb.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (string)x.Tag == (spec.Ambience ?? "")) ?? amb.Items[0];
+        amb.SelectionChanged += (_, _) => { if ((amb.SelectedItem as ComboBoxItem)?.Tag is string a) spec.Ambience = a.Length == 0 ? null : a; };
+        card.Children.Add(Ui.Text("🎞️ Animations", 13, FontWeights.SemiBold));
+        card.Children.Add(Ui.Row(new TextBlock { Text = "Ambiance :", VerticalAlignment = VerticalAlignment.Center }, amb));
+        card.Children.Add(Ui.Row(new TextBlock { Text = "Flammes :", VerticalAlignment = VerticalAlignment.Center }, lightKind,
+            Ui.Button("🧹 Retirer les flammes", (_, _) => { spec.Lights.Clear(); DrawPreview(); })));
+        card.Children.Add(Ui.Muted("Ce sont les animations du jeu (pluie du niveau 3, feuilles et pétales du niveau 6, poussière, torche du bar de Diva, bougies, feu de tonneau). Pour une flamme : choisissez-la puis cliquez sur l'aperçu, à l'endroit d'un support dessiné (applique, chandelier, tonneau) ; un clic sur une flamme la retire."));
         return card;
     }
 
@@ -1130,6 +1175,13 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             box.Children.Add(Ui.Row(new TextBlock { Text = "Objets :", VerticalAlignment = VerticalAlignment.Center },
                 Stepper($"Objets cassables étape {i + 1}", stop.Crates, 0, NewMapBuilder.MaxCrates, v => { stop.Crates = v; UpdStop(); DrawPreview(); }),
                 crateKind, new TextBlock { Text = "contenant", VerticalAlignment = VerticalAlignment.Center }, loot, item));
+            // Animation du jeu au début de l'étape.
+            var evt = new ComboBox { Width = 330 };
+            AutomationProperties.SetName(evt, $"Événement de l'étape {i + 1}");
+            foreach (var ev in MapEffects.Events) evt.Items.Add(new ComboBoxItem { Content = ev.Label, Tag = ev.Value });
+            evt.SelectedItem = evt.Items.Cast<ComboBoxItem>().First(x => (StopEvent)x.Tag == stop.Event);
+            evt.SelectionChanged += (_, _) => { if ((evt.SelectedItem as ComboBoxItem)?.Tag is StopEvent v) stop.Event = v; };
+            box.Children.Add(Ui.Row(new TextBlock { Text = "Événement 🧪 :", VerticalAlignment = VerticalAlignment.Center }, evt));
             UpdStop();
             card.Children.Add(Ui.Card(box, i % 2 == 0 ? Ui.Res("Orange") : Ui.Res("Violet")));
         }
@@ -1141,6 +1193,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             spec.Stops.Add(stop); Resize(spec); DrawEditor();
         })));
         card.Children.Add(Ui.Muted("La difficulté choisie dans le jeu ajoute encore des ennemis, comme dans les niveaux d'origine."));
+        card.Children.Add(Ui.Muted("🧪 Événements (à l'essai) : la grille de cellule du niveau 2 (la moitié des ennemis de l'étape en sort, 4 au plus), la porte qu'un Donovan défonce (début du niveau 1), ou deux lance-flammes de la Survie aux bords de la zone de combat. Ces objets apportent leur propre image : pas besoin de les dessiner."));
         card.Children.Add(totalText);
         UpdTotal();
         return card;

@@ -60,6 +60,8 @@ public sealed class MapStop
     public string LootItem { get; set; } = "objects/pickup_knife";
     /// <summary>Étape de relais ajoutée par le logiciel pour éviter une longue marche sans ennemis.</summary>
     public bool Relay { get; set; }
+    /// <summary>Animation du jeu déclenchée à l'arrivée de l'étape (grille, porte défoncée, lance-flammes).</summary>
+    public StopEvent Event { get; set; }
 
     public int Total => Enemies.Sum(e => Math.Max(0, e.Count));
 
@@ -67,7 +69,7 @@ public sealed class MapStop
     {
         Position = Position, Enemies = Enemies.Select(e => e.Clone()).ToList(), Rhythm = Rhythm,
         GroupSize = GroupSize, DelaySeconds = DelaySeconds, Side = Side,
-        Crates = Crates, CrateKind = CrateKind, Loot = Loot, LootItem = LootItem, Relay = Relay,
+        Crates = Crates, CrateKind = CrateKind, Loot = Loot, LootItem = LootItem, Relay = Relay, Event = Event,
     };
 }
 
@@ -93,10 +95,14 @@ public sealed class NewMapSpec
     public int Seed { get; set; }
     /// <summary>Description de l'image (carte créée par IA), pour la refaire.</summary>
     public string? Prompt { get; set; }
+    /// <summary>Ambiance animée sur toute la carte (« pluie », « feuilles »…), vide pour aucune.</summary>
+    public string? Ambience { get; set; }
+    /// <summary>Flammes posées sur l'image (torches, bougies, feux).</summary>
+    public List<MapLight> Lights { get; set; } = new();
 
     public NewMapSpec Clone() => new()
     {
-        Seed = Seed, Prompt = Prompt, FinalBoss = FinalBoss,
+        Seed = Seed, Prompt = Prompt, FinalBoss = FinalBoss, Ambience = Ambience, Lights = Lights.Select(l => l.Clone()).ToList(),
         Source = Source, WidthPx = WidthPx, HeightPx = HeightPx, FloorBottomPx = FloorBottomPx, FloorTopPx = FloorTopPx,
         Stops = Stops.Select(s => s.Clone()).ToList(),
     };
@@ -564,6 +570,8 @@ public static class NewMapBuilder
         pos.SetVarint(2, unchecked((ulong)(long)Math.Round((b + t) / 2 * PxPerUnit)));
         SetMessage(sprite, 2, pos);
         dcr.Insert(ProtoField.CreateMessage(5, spriteObj));
+        // Ambiance et flammes : objets animés du jeu, posés devant l'image.
+        foreach (var fx in MapEffects.DecorObjects(bf, s).Objects) dcr.Fields.Add(ProtoField.CreateMessage(5, fx));
 
         var m = new ProtoMessage();
         foreach (var f in tpl.Fields.Where(f => f.Number != 8)) m.Fields.Add(f);
@@ -718,9 +726,20 @@ public static class NewMapBuilder
         return keys;
     }
 
-    private static ProtoMessage StopSection(Models md, NewMapSpec s, MapStop stop, int index, string? finalBoss = null)
+    private static ProtoMessage StopSection(Models md, NewMapSpec s, MapStop stop, int index, string? finalBoss = null, MapEffects.Templates? fx = null)
     {
         double x = StopX(s, stop), y = Bottom + (s.FloorBottomPx + s.FloorTopPx) / 2.0 / PxPerUnit;
+        // Événement d'étape : les ennemis qui sortent de la grille ne sont plus amenés par la vague.
+        var gateEnemies = Order(stop, finalBoss).Where(c => c != finalBoss).Take(MapEffects.GateCount(stop)).ToList();
+        var waveStop = stop;
+        if (gateEnemies.Count > 0)
+        {
+            waveStop = stop.Clone();
+            foreach (var c in gateEnemies) waveStop.Enemies.First(e => e.Character == c && e.Count > 0).Count--;
+        }
+        var evt = fx != null && stop.Event != StopEvent.None
+            ? MapEffects.StopEventNodes(fx, stop, x, Bottom + s.FloorBottomPx / PxPerUnit, Bottom + s.FloorTopPx / PxPerUnit, gateEnemies)
+            : (Nodes: new List<ProtoMessage>(), Keys: new List<(int T, ProtoMessage Fn)>());
         var group = new ProtoMessage();
         SetString(group, 1, $"Etape{index + 1}");
 
@@ -734,7 +753,7 @@ public static class NewMapBuilder
         SetPosition(tl, x + 2, y + 5);
         var timeline = tl.GetMessage(9)!;
         foreach (var k in timeline.GetAll(1).ToList()) timeline.Remove(k);
-        var keys = WaveKeys(md, stop, finalBoss);
+        var keys = waveStop.Total > 0 ? WaveKeys(md, waveStop, finalBoss) : new List<(int T, ProtoMessage Fn)> { (6, ActivateFn(md, "1")) };
         if (finalBoss != null)
         {
             // Dernière étape avec un adversaire de fin : pas de flèche « GO » ; dès qu'il arrive, la fin du niveau
@@ -744,6 +763,7 @@ public static class NewMapBuilder
             keys.Insert(at + 1, (keys[at].T + 1, Copy(md.BossBar)));
             keys.Insert(at + 2, (keys[at].T + 2, ActivateFn(md, EndTimelineId)));
         }
+        keys = keys.Concat(evt.Keys).OrderBy(k => k.T).ToList();
         foreach (var (t, fn) in keys) timeline.Fields.Add(ProtoField.CreateMessage(1, Keyframe(t, fn)));
         timeline.SetVarint(2, (ulong)(keys.Max(k => k.T) + EndSlack));
         timeline.SetVarint(4, WaveStep);
@@ -764,7 +784,7 @@ public static class NewMapBuilder
             if (fn.GetMessage(25) is { } w) SetMessage(w, 1, Ref("0"));
 
         var main = finalBoss == null ? new[] { cam, tl, arena, tr } : new[] { cam, tl, arena, BossEnd(md, finalBoss, x, y) };
-        foreach (var n in main.Concat(CrateNodes(md, s, stop, x)))
+        foreach (var n in main.Concat(CrateNodes(md, s, stop, x)).Concat(evt.Nodes))
             group.Fields.Add(ProtoField.CreateMessage(6, n));
         group.SetVarint(7, 0);
         group.SetVarint(17, unchecked((ulong)-1L));
@@ -918,7 +938,8 @@ public static class NewMapBuilder
         var sections = new List<ProtoMessage> { Copy(md.Init) };
         var stops = s.Stops.OrderBy(st => st.Position).ToList();
         string? boss = FinalBossOf(s);
-        for (int i = 0; i < stops.Count; i++) sections.Add(StopSection(md, s, stops[i], i, i == stops.Count - 1 ? boss : null));
+        var fx = stops.Any(st => st.Event != StopEvent.None) ? MapEffects.LoadTemplates(bf) : null;
+        for (int i = 0; i < stops.Count; i++) sections.Add(StopSection(md, s, stops[i], i, i == stops.Count - 1 ? boss : null, fx));
         // Sans adversaire de fin : étape de sortie avec le portail. Avec : le niveau se termine à sa mort.
         if (boss == null) sections.Add(ExitSection(md, s));
         foreach (var sec in sections) m.Fields.Add(ProtoField.CreateMessage(101, sec));
@@ -1001,12 +1022,13 @@ public static class NewMapBuilder
                 c.Pickup == null ? new[] { (c.Object, "DestroyableObjectData") } : new[] { (c.Object, "DestroyableObjectData"), (c.Pickup, "PickupData") }))
             .Append(("gui/gui_stage_clear", "GuiNodeData")) // « Stage clear » de la fin de chapitre (comme 1-3)
             .Append((PortalPath, "ActivableData"))           // portail de sortie
+            .Concat(MapEffects.EventDeps(s))                 // grille, porte, lance-flammes
             .Distinct();
         // Dépendances du modèle de départ (Init) et de la sortie : le décor, les personnages, les objets et l'écran de fin.
         RegisterDependencies(bf, new (string, string, IEnumerable<(string, string)>)[]
         {
             (SpritePath(id), "SpriteData", Tiles(s.WidthPx, s.HeightPx).Select(t => (TextureName(id, t.Index), "TextureProxy"))),
-            (DecorPath(id), "DecorData", new[] { (SpritePath(id), "SpriteData") }),
+            (DecorPath(id), "DecorData", MapEffects.DecorObjects(bf, s).Deps.Prepend((SpritePath(id), "SpriteData"))),
             (PortalPath, "ActivableData", new[] { (PortalSprite, "AnimatedSpriteData") }),
             (levelPath, "LevelData", characters.Prepend((DecorPath(id), "DecorData"))),
         }.Concat(bossCopy is { } bc ? new[] { (bc.Entry.Name, "CharacterData", (IEnumerable<(string, string)>)DepsOf(bf, bc.Original, "CharacterData")) } : Array.Empty<(string, string, IEnumerable<(string, string)>)>()));

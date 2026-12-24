@@ -41,6 +41,13 @@ public sealed class ProtoField
     public static ProtoField CreateBytes(int number, byte[] value) =>
         new(number, WireType.LengthDelimited, ProtoWriter.Key(number, WireType.LengthDelimited), 0, value, null) { _dirty = true };
 
+    public static ProtoField CreateFloat(int number, float value)
+    {
+        var b = new byte[4];
+        BinaryPrimitives.WriteSingleLittleEndian(b, value);
+        return new(number, WireType.Fixed32, ProtoWriter.Key(number, WireType.Fixed32), 0, b, null) { _dirty = true };
+    }
+
     public static ProtoField CreateMessage(int number, ProtoMessage message)
     {
         var f = new ProtoField(number, WireType.LengthDelimited, ProtoWriter.Key(number, WireType.LengthDelimited), 0, Array.Empty<byte>(), null)

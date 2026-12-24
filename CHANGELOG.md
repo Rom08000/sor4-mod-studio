@@ -5,6 +5,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.50] - 2026-12-24
+
+### Ajouté
+- 🎞️ **Animations du jeu sur les cartes neuves** (🛠️ Niveaux, sous l'aperçu de la carte) : une **ambiance** sur toute la carte (🌧️ pluie du niveau 3, 🍂 feuilles ou 🌸 pétales au vent du niveau 6, ✨ poussière) et des **flammes** posées d'un clic sur l'aperçu, là où l'image dessine un support (🔥 torche du bar de Diva avec sa lueur, 🕯️ bougies, 🛢️ feu de tonneau). Ce sont les animations du jeu, référencées par leur nom : aucun fichier du jeu n'est copié.
+- 🧪 **Événement d'étape** (à l'essai) : 🚪 une grille de cellule (niveau 2) s'ouvre, des ennemis de l'étape en sortent puis elle se referme ; 💥 un Donovan défonce une porte (début du niveau 1) ; 🔥 deux lance-flammes du mode Survie aux bords de la zone de combat.
+- 🎁 Page 🏟️ Survie et manuel : les améliorations de fin de niveau restent proposées comme dans la Survie d'origine, y compris avec une survie personnalisée.
+
 ## [0.1.49] - 2026-12-24
 
 ### Ajouté
