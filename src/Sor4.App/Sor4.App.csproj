@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Sor4.App</RootNamespace>
     <AssemblyName>SOR4ModStudio</AssemblyName>
-    <Version>0.1.51</Version>
+    <Version>0.1.52</Version>
     <Product>SOR4 Mod Studio</Product>
     <Description>Mods et réglages maison pour Streets of Rage 4 (campagne solo uniquement).</Description>
     <Copyright>Projet de fans, non officiel</Copyright>

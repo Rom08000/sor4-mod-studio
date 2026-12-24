@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.52] - 2026-12-24
+
+### Modifié
+- 🧙 **L'assistant crée un niveau complet** : tous les choix de l'éditeur en une page — nom et longueur, **carte** (les 38 décors prêts à l'emploi en vignettes avec leur nom, 🔥 pour ceux qui ont des flammes dessinées ; ou carte dessinée par l'IA, votre image, carte dessinée par le logiciel), **ennemis** (difficulté, ennemis rétro, adversaire de fin précis ou aucun, contenu des objets cassables), **animations et événements** (d'après le lieu, aucun ou au choix). « ✅ Créer le niveau » télécharge le décor ou fait dessiner l'IA, remplit les étapes, enregistre le niveau, l'ajoute à « 🎮 Histoire perso » s'il reste une place et l'ouvre dans 🛠️ Niveaux. « ✏️ Préparer sans enregistrer » laisse vérifier avant.
+
 ## [0.1.51] - 2026-12-24
 
 ### Ajouté

@@ -56,12 +56,27 @@ Page **🧙 Assistant** : répondez à quelques questions, la page de création 
 
 1. **Que voulez-vous créer ?** 🛠️ Un niveau, 📖 Une histoire ou 🏟️ Une survie.
 2. Les questions :
-   - **niveau** : nom, nombre d'étapes (2 à 10), décor (une liste de lieux prêts à l'emploi, ou votre propre description), et si l'IA dessine la carte ;
+   - **niveau** : **tous les choix**, en cinq blocs, puis le niveau est créé d'un clic (voir ci-dessous) ;
    - **histoire** : nom, nombre de niveaux (2 à 12), difficulté, longueur des niveaux, ennemis rétro, IA qui imagine les niveaux, IA qui dessine les cartes ;
    - **survie** : le style (🙂 Détente, 🏃 Marathon, 👑 Boss, 💀 Brutale, ou comme l'origine) et un nom.
 
    Sous chaque case IA, l'assistant dit si l'IA est prête ou comment la régler.
-3. **➡️ Continuer** : la page 🛠️ Niveaux, 📖 Histoires (onglet ✨ Créer automatiquement) ou 🏟️ Survie s'ouvre avec vos réponses. Vérifiez, ajustez, puis créez.
+3. **➡️ Continuer** (histoire, survie) : la page 📖 Histoires (onglet ✨ Créer automatiquement) ou 🏟️ Survie s'ouvre avec vos réponses. Vérifiez, ajustez, puis créez.
+
+### Un niveau complet avec l'assistant
+1. **② Le nom et la longueur** : nom du niveau et nombre d'étapes (2 à 10).
+2. **③ La carte**, au choix :
+   - 🏙️ **Un décor prêt à l'emploi** : les 38 décors s'affichent en vignettes, avec leur nom (Rue du centre au crépuscule, Égouts, **Temple de l'île**, **Usine**…). Cliquez sur celui qui vous plaît. 🔥 devant le nom = flammes déjà dessinées dans l'image, que le jeu allume. Si le décor est trop court pour le nombre d'étapes, l'assistant le signale ;
+   - ✨ **Dessinée par l'IA**, d'après un lieu de la liste ou votre propre description (IA des images réglée) ;
+   - 📁 **Mon image** : une image en largeur sur votre PC, plus le lieu qu'elle montre (pour les animations) ;
+   - 🎨 **Dessinée par le logiciel** : la ville au coucher du soleil, sans IA.
+3. **④ Les ennemis** : difficulté (🙂 Facile, 😠 Normal, 🔥 Difficile, 💀 Mania), ennemis rétro dans la 2e moitié, **adversaire de fin** (au hasard, aucun — on sort alors par un portail — ou un boss ou ennemi fort précis) et contenu des **objets cassables**.
+4. **⑤ Les animations et les événements** : ambiance et flammes « 🪄 d'après le lieu », aucune ou un choix précis ; événements d'étape au hasard, aucun, ou jusqu'à deux choisis.
+5. **⑥ Créer le niveau** :
+   - **✅ Créer le niveau** télécharge le décor (ou fait dessiner l'IA), remplit chaque étape d'ennemis de plus en plus durs, ajoute les animations, **enregistre** le niveau et l'ajoute à « 🎮 Histoire perso » s'il reste une place. Il s'ouvre ensuite dans 🛠️ Niveaux, où tout reste modifiable ;
+   - **✏️ Préparer sans enregistrer** fait la même chose sans enregistrer : vérifiez, puis « 💾 Enregistrer ».
+
+   Si la carte n'a pas pu être préparée (téléchargement ou IA en échec), le niveau s'ouvre avec la carte dessinée par le logiciel, sans être enregistré, et un message le dit.
 
 ## 4. L'Accueil 🏠
 ![L'Accueil](images/capture-accueil.png)

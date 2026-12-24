@@ -87,29 +87,204 @@ public sealed class AssistantPage : UserControl, IRefreshable, IShotStep
         return (s, t);
     }
 
+    private string _map = Assistant.MapDecor;
+    private string _decor = "";
+    private string _imageFile = "";
+
+    private static UIElement Section(string title, string? hint = null) =>
+        hint == null ? Ui.Sub(title) : Ui.Stack(Ui.Sub(title), Ui.Muted(hint));
+
+    private static ComboBox Tagged(string label, int width, IEnumerable<(string Text, object Tag)> items, object selected)
+    {
+        var c = new ComboBox { Width = width };
+        foreach (var (t, tag) in items) c.Items.Add(new ComboBoxItem { Content = t, Tag = tag });
+        c.SelectedItem = c.Items.Cast<ComboBoxItem>().FirstOrDefault(x => Equals(x.Tag, selected)) ?? c.Items[0];
+        AutomationProperties.SetName(c, label);
+        return c;
+    }
+
+    private static T TagOf<T>(ComboBox c) => (T)((ComboBoxItem)c.SelectedItem).Tag;
+
+    /// <summary>Niveau complet : tous les choix de l'éditeur, en six questions ; le niveau est créé et enregistré à la fin.</summary>
     private UIElement LevelForm()
     {
+        var studio = Services.Studio!;
+        var all = Ui.Stack();
+
+        // ② Nom et longueur
         var name = new TextBox { Width = 360, Text = "Mon niveau" };
         AutomationProperties.SetName(name, "Nom du niveau");
-        var (stops, stopsText) = Count("Nombre d'étapes", 2, 10, 5, n => $"🚩 {n} étapes (à chaque étape, la caméra s'arrête et une vague arrive)");
-        var scenes = Combo("Décor", 0, StoryGenerator.Scenes.Select(s => "🏙️ " + s.Name).Append("✏️ Ma propre description").ToArray());
-        var own = new TextBox { Width = 360, Height = 60, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Visibility = Visibility.Collapsed };
-        AutomationProperties.SetName(own, "Description du décor");
-        scenes.SelectionChanged += (_, _) => own.Visibility = scenes.SelectedIndex == StoryGenerator.Scenes.Length ? Visibility.Visible : Visibility.Collapsed;
+        var (stops, stopsText) = Count("Nombre d'étapes", 2, Sor4.Core.Levels.NewMapBuilder.MaxStops, 5, n => $"🚩 {n} étapes (à chaque étape, la caméra s'arrête et une vague arrive)");
+        all.Children.Add(Ui.Card(Ui.Stack(Section("② Le nom et la longueur"),
+            Ui.Text("📝 Nom", 12.5, FontWeights.SemiBold), name, stopsText, stops), Ui.Res("Orange")));
+
+        // ③ La carte
+        var decors = LevelsPage.Standard();
+        if (_decor.Length == 0 && decors.Count > 0) _decor = decors[0].Id;
         bool canDraw = AiKeyStore.Client().CanDraw;
-        var useAi = new CheckBox { Content = "✨ Faire dessiner la carte par l'IA d'après ce décor", IsChecked = canDraw, IsEnabled = canDraw };
-        return Ui.Card(Ui.Stack(
-            Ui.Sub("② Votre niveau"),
-            Ui.Text("📝 Nom", 12.5, FontWeights.SemiBold), name,
-            stopsText, stops,
-            Ui.Text("🖼️ Décor", 12.5, FontWeights.SemiBold), scenes, own,
-            useAi, Ui.Muted(AiState(true)),
-            Ui.Muted("La page 🛠️ Niveaux s'ouvre avec ce niveau. Réglez-y les ennemis de chaque étape, puis « ✨ Créer l'image » si l'IA dessine, et « 💾 Enregistrer »."),
-            Ui.Row(Ui.Button("➡️ Continuer dans 🛠️ Niveaux", (_, _) =>
+        if (_map == Assistant.MapAi && !canDraw) _map = Assistant.MapDecor;
+        var mapBox = Ui.Stack();
+        var mapDetail = Ui.Stack();
+        var scenes = Combo("Lieu", 0, StoryGenerator.Scenes.Select(s => "🏙️ " + s.Name).Append("✏️ Ma propre description").ToArray());
+        var own = new TextBox { Width = 520, Height = 54, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Visibility = Visibility.Collapsed };
+        AutomationProperties.SetName(own, "Description du lieu");
+        scenes.SelectionChanged += (_, _) => own.Visibility = scenes.SelectedIndex == StoryGenerator.Scenes.Length ? Visibility.Visible : Visibility.Collapsed;
+        string Scene() => scenes.SelectedIndex < StoryGenerator.Scenes.Length ? StoryGenerator.Scenes[scenes.SelectedIndex].Scene : own.Text.Trim();
+        var maxInfo = Ui.Muted("");
+
+        void DrawMapDetail()
+        {
+            mapDetail.Children.Clear();
+            maxInfo.Text = "";
+            switch (_map)
             {
-                string scene = scenes.SelectedIndex < StoryGenerator.Scenes.Length ? StoryGenerator.Scenes[scenes.SelectedIndex].Scene : own.Text.Trim();
-                Assistant.Open(new Assistant.LevelWish(name.Text.Trim(), (int)stops.Value, scene, useAi.IsChecked == true));
-            }, big: true))), Ui.Res("Orange"));
+                case Assistant.MapDecor:
+                    mapDetail.Children.Add(Ui.Muted("Cliquez sur un décor. 🔥 = flammes déjà dessinées, que le jeu allume. L'image complète (environ 6 Mo) est téléchargée à la création du niveau, la première fois."));
+                    var wrap = new WrapPanel();
+                    foreach (var bg in decors)
+                    {
+                        var b = bg;
+                        bool sel = b.Id == _decor;
+                        var tile = new RadioButton
+                        {
+                            Style = Ui.Style("Ligne"), GroupName = "decor", IsChecked = sel, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(4),
+                            ToolTip = b.Scene + $"\n{b.Width:N0} pixels de large · jusqu'à {Sor4.Core.Story.ExistingMaps.MaxStops(b.Width)} étapes",
+                            Content = Ui.Stack(new Image { Source = LevelsPage.Thumb(b.Id), Width = 170, Height = 57, Stretch = System.Windows.Media.Stretch.UniformToFill },
+                                Ui.Text((b.Lights.Count > 0 ? "🔥 " : "") + b.Label, 12, sel ? FontWeights.Bold : FontWeights.Normal)),
+                        };
+                        AutomationProperties.SetName(tile, "Décor " + b.Label);
+                        tile.Checked += (_, _) => { _decor = b.Id; DrawMapDetail(); };
+                        wrap.Children.Add(tile);
+                    }
+                    mapDetail.Children.Add(wrap);
+                    if (decors.FirstOrDefault(x => x.Id == _decor) is { } chosen)
+                    {
+                        int max = Sor4.Core.Story.ExistingMaps.MaxStops(chosen.Width);
+                        maxInfo.Text = $"✅ Choisi : {chosen.Label}" + (chosen.Lights.Count > 0 ? $" ({chosen.Lights.Count} flammes dessinées)" : "") +
+                                       ((int)stops.Value > max ? $" · ⚠️ ce décor tient {max} étapes : les autres seront retirées" : "");
+                    }
+                    break;
+                case Assistant.MapAi:
+                    mapDetail.Children.Add(Ui.Text("📍 Le lieu à dessiner", 12.5, FontWeights.SemiBold));
+                    mapDetail.Children.Add(scenes); mapDetail.Children.Add(own);
+                    mapDetail.Children.Add(Ui.Muted("L'IA dessine la carte à la création du niveau (quelques minutes). " + AiState(true)));
+                    break;
+                case Assistant.MapImage:
+                    var file = Ui.Muted(_imageFile.Length > 0 ? "✅ " + System.IO.Path.GetFileName(_imageFile) : "Aucune image choisie.");
+                    mapDetail.Children.Add(Ui.Row(Ui.Button("📂 Choisir une image…", (_, _) =>
+                    {
+                        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Choisir l'image de la carte", Filter = "Images (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp" };
+                        if (dlg.ShowDialog() == true) { _imageFile = dlg.FileName; DrawMapDetail(); }
+                    }), file));
+                    mapDetail.Children.Add(Ui.Text("📍 Le lieu (pour choisir les animations)", 12.5, FontWeights.SemiBold));
+                    mapDetail.Children.Add(scenes); mapDetail.Children.Add(own);
+                    mapDetail.Children.Add(Ui.Muted("Une image en largeur (un long décor). Le logiciel la met à 1 400 pixels de haut ; le sol se règle ensuite dans 🛠️ Niveaux si besoin."));
+                    break;
+                default:
+                    mapDetail.Children.Add(Ui.Muted("Une ville au coucher du soleil, dessinée par le logiciel, à la longueur du niveau."));
+                    break;
+            }
+            mapDetail.Children.Add(maxInfo);
+        }
+
+        UIElement MapChoice(string key, string emoji, string title, string text, bool enabled = true)
+        {
+            var b = new RadioButton
+            {
+                Style = Ui.Style("Ligne"), GroupName = "map", Width = 210, Margin = new Thickness(0), IsChecked = _map == key, IsEnabled = enabled,
+                Content = Ui.Stack(Ui.Text(emoji, 22), Ui.Text(title, 13, FontWeights.Bold), Ui.Text(text, 11.5, FontWeights.Normal, Ui.Res("Texte2"))),
+            };
+            AutomationProperties.SetName(b, "Carte : " + title);
+            b.Checked += (_, _) => { _map = key; DrawMapDetail(); };
+            var card = Ui.Card(b, _map == key ? Ui.Res("Violet") : null);
+            card.Margin = new Thickness(0, 0, 8, 8); card.Padding = new Thickness(4);
+            return card;
+        }
+        var mapChoices = new WrapPanel();
+        mapChoices.Children.Add(MapChoice(Assistant.MapDecor, "🏙️", "Un décor prêt à l'emploi", $"{decors.Count} décors déjà dessinés (rue, métro, temple, usine…)."));
+        mapChoices.Children.Add(MapChoice(Assistant.MapAi, "✨", "Dessinée par l'IA", canDraw ? "Un décor neuf, d'après le lieu choisi." : "Réglez d'abord l'IA des images (🚀 Configuration initiale, étape 4).", canDraw));
+        mapChoices.Children.Add(MapChoice(Assistant.MapImage, "📁", "Mon image", "Une image en largeur sur votre PC."));
+        mapChoices.Children.Add(MapChoice(Assistant.MapDrawn, "🎨", "Dessinée par le logiciel", "Une ville au coucher du soleil, sans IA."));
+        stops.ValueChanged += (_, _) => { if (_map == Assistant.MapDecor) DrawMapDetail(); };
+        DrawMapDetail();
+        mapBox.Children.Add(Section("③ La carte", "L'image qui défile pendant le niveau."));
+        mapBox.Children.Add(mapChoices);
+        mapBox.Children.Add(mapDetail);
+        all.Children.Add(Ui.Card(mapBox, Ui.Res("Violet")));
+
+        // ④ Les ennemis
+        var diff = Combo("Difficulté", 1, "🙂 Facile : peu d'ennemis, des familles faibles", "😠 Normal : comme un niveau du jeu", "🔥 Difficile : des ennemis forts dès le début", "💀 Mania : encore plus nombreux");
+        var retro = new CheckBox { Content = "🕹️ Ajouter des ennemis rétro (SOR1 à 3) dans la 2e moitié" };
+        var finals = new List<(string, object)> { ("🎲 Au hasard, selon la difficulté", LevelRecipe.Auto), ("🌀 Aucun : on sort par un portail", "") };
+        finals.AddRange(StoryGenerator.FinalOpponents.Select(f => ((Sor4.Core.Levels.LevelBuilder.IsBoss(f.Path) ? "👑 " : "💪 ") + f.Label, (object)f.Path)));
+        var final = Tagged("Adversaire de fin", 360, finals, LevelRecipe.Auto);
+        var loots = new List<(string, object)> { ("🎲 Varié selon l'étape", "") };
+        loots.AddRange(new (Sor4.Core.Levels.CrateLoot, string)[]
+        {
+            (Sor4.Core.Levels.CrateLoot.Mix, "🎲 Vie et argent"), (Sor4.Core.Levels.CrateLoot.Everything, "🎁 De tout (vie, armes, étoile)"),
+            (Sor4.Core.Levels.CrateLoot.Weapons, "🔪 Armes variées"), (Sor4.Core.Levels.CrateLoot.Apple, "🍎 Pommes"),
+            (Sor4.Core.Levels.CrateLoot.Chicken, "🍗 Poulets"), (Sor4.Core.Levels.CrateLoot.Money, "💰 Argent"), (Sor4.Core.Levels.CrateLoot.Nothing, "∅ Rien"),
+        }.Select(l => (l.Item2, (object)l.Item1.ToString())));
+        var loot = Tagged("Contenu des objets cassables", 360, loots, "");
+        all.Children.Add(Ui.Card(Ui.Stack(Section("④ Les ennemis", "Le logiciel remplit chaque étape, de plus en plus dure, comme dans le jeu d'origine."),
+            Ui.Text("💪 Difficulté", 12.5, FontWeights.SemiBold), diff, retro,
+            Ui.Text("👑 Adversaire de fin (dernière étape : sa mort termine le niveau)", 12.5, FontWeights.SemiBold), final,
+            Ui.Text("📦 Objets cassables", 12.5, FontWeights.SemiBold), loot), Ui.Res("Orange")));
+
+        // ⑤ Animations et événements
+        var ambItems = new List<(string, object)> { ("🪄 D'après le lieu", LevelRecipe.Auto), ("— Aucune", "") };
+        ambItems.AddRange(Sor4.Core.Levels.MapEffects.Ambiences.Select(a => (a.Label, (object)a.Key)));
+        var amb = Tagged("Ambiance", 360, ambItems, LevelRecipe.Auto);
+        var lightItems = new List<(string, object)> { ("🪄 D'après le lieu", LevelRecipe.Auto), ("— Aucune", "") };
+        lightItems.AddRange(Sor4.Core.Levels.MapEffects.LightKinds.Select(k => (k.Label + ", supports dessinés", (object)k.Key)));
+        var lights = Tagged("Flammes", 360, lightItems, LevelRecipe.Auto);
+        var evAuto = new RadioButton { Content = "🪄 Au hasard, d'après le lieu (0 à 2 par niveau)", GroupName = "ev", IsChecked = true };
+        var evNone = new RadioButton { Content = "— Aucun", GroupName = "ev" };
+        var evPick = new RadioButton { Content = "🎯 Ceux-ci (2 au plus) :", GroupName = "ev" };
+        var evBoxes = Sor4.Core.Levels.MapEffects.Events.Where(e => e.Value != Sor4.Core.Levels.StopEvent.None)
+            .Select(e => new CheckBox { Content = e.Label, Tag = e.Value, Margin = new Thickness(24, 1, 0, 1), IsEnabled = false }).ToList();
+        evPick.Checked += (_, _) => evBoxes.ForEach(c => c.IsEnabled = true);
+        evPick.Unchecked += (_, _) => evBoxes.ForEach(c => c.IsEnabled = false);
+        foreach (var c in evBoxes)
+            c.Checked += (_, _) => { if (evBoxes.Count(x => x.IsChecked == true) > 2) c.IsChecked = false; };
+        var ev = Ui.Stack(evAuto, evNone, evPick);
+        foreach (var c in evBoxes) ev.Children.Add(c);
+        all.Children.Add(Ui.Card(Ui.Stack(Section("⑤ Les animations et les événements", "Les animations du jeu : rien n'est à dessiner. Les flammes s'allument sur des supports que le logiciel dessine dans la carte (ou sur ceux d'un décor 🔥)."),
+            Ui.Text("🎞️ Ambiance", 12.5, FontWeights.SemiBold), amb,
+            Ui.Text("🔥 Flammes", 12.5, FontWeights.SemiBold), lights,
+            Ui.Text("🧪 Événements d'étape (à l'essai) : jamais à la première étape ni à celle de l'adversaire de fin", 12.5, FontWeights.SemiBold), ev), Ui.Res("Violet")));
+
+        // ⑥ Création
+        LevelRecipe Recipe() => new()
+        {
+            Stops = (int)stops.Value, Difficulty = diff.SelectedIndex, Retro = retro.IsChecked == true,
+            Final = TagOf<string>(final),
+            Loot = TagOf<string>(loot) is { Length: > 0 } l ? Enum.Parse<Sor4.Core.Levels.CrateLoot>(l) : null,
+            Ambience = TagOf<string>(amb), Lights = TagOf<string>(lights),
+            Events = evAuto.IsChecked == true ? null : evNone.IsChecked == true ? new() : evBoxes.Where(c => c.IsChecked == true).Select(c => (Sor4.Core.Levels.StopEvent)c.Tag).ToList(),
+        };
+        bool Check()
+        {
+            if (name.Text.Trim().Length == 0) { MainWindow.ShowWarning("Donnez un nom au niveau."); return false; }
+            if (_map == Assistant.MapImage && !System.IO.File.Exists(_imageFile)) { MainWindow.ShowWarning("Choisissez l'image de la carte (③ La carte, « 📂 Choisir une image »)."); return false; }
+            if (_map == Assistant.MapAi && Scene().Length < 5) { MainWindow.ShowWarning("Décrivez le lieu à dessiner en quelques mots."); return false; }
+            if (_map == Assistant.MapDecor && decors.All(d => d.Id != _decor)) { MainWindow.ShowWarning("Choisissez un décor."); return false; }
+            if (evPick.IsChecked == true && evBoxes.All(c => c.IsChecked != true)) { MainWindow.ShowWarning("Cochez au moins un événement, ou choisissez « Au hasard » ou « Aucun »."); return false; }
+            return true;
+        }
+        void Go(bool save)
+        {
+            if (!Check()) return;
+            string value = _map == Assistant.MapDecor ? _decor : _map == Assistant.MapImage ? _imageFile : "";
+            string scene = _map == Assistant.MapDecor ? "" : Scene();
+            Assistant.Open(new Assistant.LevelWish(name.Text.Trim(), _map, value, scene, Recipe(), save));
+        }
+        all.Children.Add(Ui.Card(Ui.Stack(Section("⑥ Créer le niveau"),
+            Ui.Muted("« ✅ Créer le niveau » prépare la carte (téléchargement du décor ou dessin par l'IA), remplit les étapes, ajoute les animations et enregistre le niveau. " +
+                     "Il s'ouvre ensuite dans 🛠️ Niveaux, où tout reste modifiable ; glissez-le dans « 🎮 Histoire perso » pour le jouer."),
+            Ui.Row(Ui.Button("✅ Créer le niveau", (_, _) => Go(true), big: true),
+                   Ui.Button("✏️ Préparer sans enregistrer", (_, _) => Go(false)))), Ui.Res("Orange")));
+        return all;
     }
 
     private UIElement StoryForm()

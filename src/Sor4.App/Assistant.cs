@@ -6,7 +6,14 @@ namespace Sor4.App;
 /// </summary>
 public static class Assistant
 {
-    public sealed record LevelWish(string Name, int Stops, string Scene, bool UseAi);
+    public const string MapDecor = "decor", MapImage = "image", MapAi = "ai", MapDrawn = "drawn";
+
+    /// <summary>
+    /// Niveau complet demandé à l'assistant : la carte (<paramref name="Map"/> = decor, image, ai ou drawn ;
+    /// <paramref name="Value"/> = identifiant du décor ou fichier de l'image), le lieu, et tous les autres choix.
+    /// <paramref name="Save"/> : enregistrer tout de suite.
+    /// </summary>
+    public sealed record LevelWish(string Name, string Map, string Value, string Scene, Sor4.Core.Story.LevelRecipe Recipe, bool Save);
     public sealed record StoryWish(string Name, int Levels, int Difficulty, int Volume, bool Retro, bool UseAi, bool UseAiImages);
     public sealed record SurvivalWish(string Name, string Kind);
 

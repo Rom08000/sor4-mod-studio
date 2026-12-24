@@ -39,7 +39,7 @@
 | | Fonction | Détail |
 |---|---|---|
 | 🚀 | **Configuration initiale** | Les réglages à faire une fois, dans l'ordre, avec leur état (✅) et un tutoriel : dossier du jeu, Rage Bots, clé gratuite Groq ou Gemini (essai en un clic), Unsloth Studio et chargement du modèle d'images conseillé avec barre de progression, dossier des niveaux. |
-| 🧙 | **Assistant de création** | Niveau, histoire ou survie en quelques questions ; la page de création s'ouvre déjà remplie. |
+| 🧙 | **Assistant de création** | Un niveau complet en une page (décor parmi 38, ennemis, boss, animations, événements) créé d'un clic ; histoire ou survie en quelques questions. |
 | 🔍 | **Détection du jeu** | Trouve Streets of Rage 4 dans toutes vos bibliothèques Steam et lit la version installée (build). Vous pouvez aussi choisir le dossier vous-même. |
 | 🛡️ | **Sauvegarde automatique** | Chaque fichier du jeu est copié avant sa première modification, avec une empreinte SHA-256 vérifiée. |
 | ↩️ | **Revenir au jeu d'origine** | En un clic, tout ce que l'appli a changé est remis en place puis vérifié. Les fichiers des autres outils ne sont jamais touchés. |

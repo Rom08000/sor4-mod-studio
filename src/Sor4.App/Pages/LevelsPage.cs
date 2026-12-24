@@ -25,7 +25,20 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         var levels = Services.Studio!.State.Levels;
         if (int.TryParse(action, out int i) && i < levels.Count) { StartEdit(levels[i].Clone(), false); FillList(); }
         else if (action == "nouveau") StartEdit(NewLevel(), true);
+        else if (action.StartsWith("assistant-"))   // essai de l'assistant : niveau complet sur un décor prêt à l'emploi, enregistré
+        {
+            Assistant.Open(new Assistant.LevelWish("Essai assistant", Assistant.MapDecor, action["assistant-".Length..], "",
+                new LevelRecipe { Stops = 6, Difficulty = 2, Retro = true }, true));
+            return WaitWishAsync();
+        }
         return Task.CompletedTask;
+    }
+
+    private Task? _wishTask;
+    private async Task WaitWishAsync()
+    {
+        for (int i = 0; i < 600 && _wishTask == null; i++) await Task.Delay(100);
+        if (_wishTask != null) await _wishTask;
     }
 
     public const string MyStoryName = "🛠️ Mes niveaux";
@@ -102,13 +115,17 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             e.Handled = true;
             await ChangeSlotsAsync(slots => MyStorySlots.Remove(slots, id), $"« {LevelName(id)} » retiré de l'histoire perso.");
         };
-        if (Assistant.TakeLevel() is { } wish)
+        Assistant.LevelWish? wish = Assistant.TakeLevel();
+        if (wish != null)
         {
             var lv = NewLevel();
             if (wish.Name.Length > 0) lv.Name = wish.Name;
-            ResizeStops(lv.Map!, wish.Stops);
-            if (wish.Scene.Length > 0) { lv.Map!.Prompt = wish.Scene; if (wish.UseAi) lv.Map.Source = NewMapSpec.SourceAi; }
+            for (int i = 2; studio.State.Levels.Any(l => l.Name == lv.Name); i++) lv.Name = $"{wish.Name} {i}";
+            wish.Recipe.ApplyEnemies(lv.Map!, _kinds, new Random());
+            ResizeStops(lv.Map!, lv.Map!.Stops.Count);
+            if (wish.Scene.Length > 0) lv.Map!.Prompt = wish.Scene;
             _edit = lv; _isNew = true;
+            _editSnapshot = null; _imageAtStart = null;
         }
 
         _root.Children.Add(Ui.Muted("Un niveau se joue sur une carte entièrement neuve : son image, son sol et ses étapes. À chaque étape, la caméra s'arrête et les ennemis " +
@@ -120,6 +137,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         if (folderInfo.Children.Count > 0 && rootInfoVisible(folderInfo)) _root.Children.Insert(2, Ui.Card(Ui.Stack(Ui.Sub("📁 Dossier des niveaux"), Ui.Stack(CopyInfo(folderInfo))), Ui.Res("J1")));
         FillList();
         if (_edit != null) DrawEditor(); else ShowNothing();
+        if (wish != null) Dispatcher.BeginInvoke(() => _wishTask = FinishWishAsync(wish), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private static bool rootInfoVisible(StackPanel info) => info.Children.OfType<TextBlock>().Any(t => !t.Text.StartsWith("✅"));
@@ -634,7 +652,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         return _standard;
     }
 
-    private static BitmapImage? Thumb(string id)
+    internal static BitmapImage? Thumb(string id)
     {
         using var s = typeof(LevelsPage).Assembly.GetManifestResourceStream($"fonds/{id}.jpg");
         if (s == null) return null;
@@ -671,34 +689,122 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                 AutomationProperties.SetName(tile, "Décor " + b.Label);
                 tile.Click += async (_, _) =>
                 {
-                    string? file = null;
-                    string folder = System.IO.Path.Combine(Services.Paths.Downloads, "decors");
-                    bool ok = await MainWindow.Instance.RunBusy($"Téléchargement du décor « {b.Label} »…",
-                        async p => file = await StandardBackgrounds.GetAsync(Services.Http, b, folder, p), "🏙️");
-                    if (!ok || file == null) return;
-                    try
-                    {
-                        var img = MapImage.FitHeight(ReadImage(file));
-                        _pickedImage = img;
-                        spec.Source = NewMapSpec.SourceImage;
-                        spec.Prompt = b.Scene;
-                        spec.WidthPx = img.Width; spec.HeightPx = img.Height;
-                        spec.FloorBottomPx = 30; spec.FloorTopPx = 420;   // même ligne du sol que les cartes IA
-                        // Flammes déjà dessinées dans ce décor : le jeu les anime, sans supports en plus.
-                        spec.Lights = b.Lights.Select(l => l.Clone()).ToList();
-                        if (b.Lights.Count > 0) spec.AutoLights = null;
-                        if (NewMapBuilder.WidthFor(spec.Stops.Count) > img.Width)
-                            MainWindow.ShowWarning($"Ce décor accueille au plus {ExistingMaps.MaxStops(img.Width)} étapes ; retirez des étapes avant d'enregistrer.");
-                        DrawEditor();
-                        MainWindow.Instance.SetStatus($"🏙️ Décor « {b.Label} » choisi.");
-                    }
-                    catch (Exception ex) { MainWindow.ShowWarning("Décor illisible 😕\n\n" + ex.Message); }
+                    if (!await UseStandardAsync(spec, b)) return;
+                    if (NewMapBuilder.WidthFor(spec.Stops.Count) > spec.WidthPx)
+                        MainWindow.ShowWarning($"Ce décor accueille au plus {ExistingMaps.MaxStops(spec.WidthPx)} étapes ; retirez des étapes avant d'enregistrer.");
+                    DrawEditor();
+                    MainWindow.Instance.SetStatus($"🏙️ Décor « {b.Label} » choisi.");
                 };
                 wrap.Children.Add(tile);
             }
             exp.Content = wrap;
         };
         return exp;
+    }
+
+    /// <summary>Télécharge (la 1re fois) un décor prêt à l'emploi et le pose sur la carte, avec ses flammes dessinées.</summary>
+    private async Task<bool> UseStandardAsync(NewMapSpec spec, StandardBackground b)
+    {
+        string? file = null;
+        string folder = System.IO.Path.Combine(Services.Paths.Downloads, "decors");
+        bool ok = await MainWindow.Instance.RunBusy($"Téléchargement du décor « {b.Label} »…",
+            async p => file = await StandardBackgrounds.GetAsync(Services.Http, b, folder, p), "🏙️");
+        if (!ok || file == null) return false;
+        try
+        {
+            var img = MapImage.FitHeight(ReadImage(file));
+            _pickedImage = img;
+            spec.Source = NewMapSpec.SourceImage;
+            spec.Prompt = b.Scene;
+            spec.WidthPx = img.Width; spec.HeightPx = img.Height;
+            spec.FloorBottomPx = 30; spec.FloorTopPx = 420;   // même ligne du sol que les cartes IA
+            // Flammes déjà dessinées dans ce décor : le jeu les anime, sans supports en plus.
+            spec.Lights = b.Lights.Select(l => l.Clone()).ToList();
+            if (b.Lights.Count > 0) spec.AutoLights = null;
+            return true;
+        }
+        catch (Exception ex) { MainWindow.ShowWarning("Décor illisible 😕\n\n" + ex.Message); return false; }
+    }
+
+    /// <summary>Fait créer l'image de la carte par l'IA d'après la description <see cref="NewMapSpec.Prompt"/>.</summary>
+    private async Task<bool> DrawAiAsync(NewMapSpec spec)
+    {
+        int width = Math.Max(spec.Source == NewMapSpec.SourceDrawn ? 0 : spec.WidthPx, NewMapBuilder.WidthFor(Math.Max(spec.Stops.Count, NewMapBuilder.MinStops)) + 3000);
+        if (await AiStatus.CheckLocalAsync(true, false) is { } problem) { MainWindow.ShowWarning(problem); return false; }
+        RgbaImage? made = null;
+        bool done = await MainWindow.Instance.RunBusy("✨ Création de l'image de la carte…", async p => made = await AiMaps.DrawAsync(spec.Prompt!, width, p), "✨");
+        if (!done || made == null) return false;
+        _pickedImage = made;
+        spec.Source = NewMapSpec.SourceAi; spec.WidthPx = made.Width; spec.HeightPx = made.Height;
+        spec.FloorBottomPx = 30; spec.FloorTopPx = 420;
+        spec.Lights.RemoveAll(l => !l.Support);   // flammes d'un ancien décor : leurs supports n'existent plus
+        return true;
+    }
+
+    /// <summary>
+    /// Fin de l'assistant de création : la carte choisie (décor, image, IA ou dessinée), puis les animations
+    /// d'après le lieu, et l'enregistrement si demandé. En cas d'échec de la carte, le niveau reste ouvert.
+    /// </summary>
+    private async Task FinishWishAsync(Assistant.LevelWish wish)
+    {
+        var lv = _edit; var spec = lv?.Map;
+        if (lv == null || spec == null) return;
+        var rnd = new Random();
+        bool mapOk = true;
+        string scene = wish.Scene;
+        switch (wish.Map)
+        {
+            case Assistant.MapDecor:
+                var b = Standard().FirstOrDefault(x => x.Id == wish.Value);
+                mapOk = b != null && await UseStandardAsync(spec, b);
+                if (b != null) scene = b.Label + " " + b.Scene;
+                break;
+            case Assistant.MapImage:
+                try
+                {
+                    var img = MapImage.FitHeight(ReadImage(wish.Value));
+                    _pickedImage = img;
+                    spec.Source = NewMapSpec.SourceImage; spec.WidthPx = img.Width; spec.HeightPx = img.Height;
+                    if (scene.Length > 0) spec.Prompt = scene;
+                }
+                catch (Exception ex) { MainWindow.ShowWarning("Image illisible 😕\n\n" + ex.Message); mapOk = false; }
+                break;
+            case Assistant.MapAi:
+                spec.Prompt = scene;
+                mapOk = scene.Length >= 5 && await DrawAiAsync(spec);
+                break;
+            default:
+                spec.Source = NewMapSpec.SourceDrawn; spec.Prompt = scene.Length > 0 ? scene : spec.Prompt;
+                spec.WidthPx = NewMapBuilder.WidthFor(spec.Stops.Count); spec.HeightPx = MapImage.StandardHeight;
+                break;
+        }
+        if (!mapOk)
+        {
+            spec.Source = NewMapSpec.SourceDrawn; _pickedImage = null;
+            spec.WidthPx = NewMapBuilder.WidthFor(spec.Stops.Count); spec.HeightPx = MapImage.StandardHeight;
+        }
+        // Carte plus courte que le niveau demandé : des étapes du milieu sont retirées (la dernière et son adversaire restent).
+        int before = spec.Stops.Count;
+        if (spec.Source is NewMapSpec.SourceImage or NewMapSpec.SourceAi)
+            while (spec.Stops.Count > ExistingMaps.MaxStops(spec.WidthPx) && spec.Stops.Count > 2) spec.Stops.RemoveAt(spec.Stops.Count / 2);
+        NewMapBuilder.Spread(spec);
+        wish.Recipe.ApplyEffects(spec, scene, rnd);
+        DrawEditor();
+        string note = (before > spec.Stops.Count ? $" Cette carte tient {spec.Stops.Count} étapes : {before - spec.Stops.Count} retirée(s)." : "") +
+                      (mapOk ? "" : " ⚠️ La carte choisie n'a pas pu être préparée : carte dessinée par le logiciel à la place, à changer ci-dessous.");
+        if (wish.Save && mapOk)
+        {
+            await SaveAsync(false);
+            var studio = Services.Studio!;
+            if (studio.State.Levels.FirstOrDefault(l => l.Id == lv.Id) is { } saved)
+            {
+                StartEdit(saved.Clone(), false); FillList();   // rouvert : on voit le résultat et on peut le retoucher
+                bool inStory = studio.State.MyStoryIds.Contains(lv.Id);
+                MainWindow.Instance.SetStatus($"🧙 Niveau « {lv.Name} » créé et enregistré" + (inStory ? ", ajouté à « 🎮 Histoire perso »." : " (glissez-le dans « 🎮 Histoire perso » pour le jouer).") + note);
+            }
+        }
+        else MainWindow.Instance.SetStatus("🧙 Niveau préparé par l'assistant : vérifiez-le puis « 💾 Enregistrer »." + note);
+        if (!mapOk) MainWindow.ShowWarning("La carte choisie n'a pas pu être préparée 😕\nLe niveau est ouvert avec la carte dessinée par le logiciel : choisissez-en une autre, puis « 💾 Enregistrer ».");
     }
 
     internal static RgbaImage ReadImage(string file)
@@ -824,14 +930,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         {
             spec.Prompt = prompt.Text.Trim();
             if (spec.Prompt.Length < 5) { MainWindow.ShowWarning("Décrivez le décor en quelques mots (en anglais de préférence), par exemple : harbour docks at night with containers."); return; }
-            int width = Math.Max(spec.WidthPx, NewMapBuilder.WidthFor(Math.Max(spec.Stops.Count, NewMapBuilder.MinStops)) + 3000);
-            if (await AiStatus.CheckLocalAsync(true, false) is { } problem) { MainWindow.ShowWarning(problem); return; }
-            RgbaImage? made = null;
-            bool done = await MainWindow.Instance.RunBusy("✨ Création de l'image de la carte…", async p => made = await AiMaps.DrawAsync(spec.Prompt, width, p), "✨");
-            if (!done || made == null) return;
-            _pickedImage = made;
-            spec.Source = NewMapSpec.SourceAi; spec.WidthPx = made.Width; spec.HeightPx = made.Height;
-            spec.FloorBottomPx = 30; spec.FloorTopPx = 420;
+            if (!await DrawAiAsync(spec)) return;
             // Animations assorties à la description, si rien n'est encore choisi (modifiables ensuite).
             var rnd = new Random();
             if (spec.Ambience == null && spec.AutoLights == null && spec.Lights.Count == 0)
