@@ -119,9 +119,12 @@ public sealed class NewMapSpec
     /// </summary>
     public string? Arena { get; set; }
 
+    /// <summary>Arène : garder les pièges du lieu tirés au hasard par le jeu (boules, rochers, lance-flammes…).</summary>
+    public bool GameHazards { get; set; } = true;
+
     public NewMapSpec Clone() => new()
     {
-        Arena = Arena,
+        Arena = Arena, GameHazards = GameHazards,
         Seed = Seed, Prompt = Prompt, FinalBoss = FinalBoss, Ambience = Ambience, Lights = Lights.Select(l => l.Clone()).ToList(), AutoLights = AutoLights,
         Source = Source, WidthPx = WidthPx, HeightPx = HeightPx, FloorBottomPx = FloorBottomPx, FloorTopPx = FloorTopPx,
         Stops = Stops.Select(s => s.Clone()).ToList(),

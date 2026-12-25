@@ -5,6 +5,26 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.5] - 2026-12-25
+
+### Ajouté
+- 🎪 **Pièges du lieu dans les arènes créées** : l'arène garde les pièges que le jeu tire au hasard pendant les vagues dans son lieu (lasers/presses/tapis roulants à l'usine, jets de feu et météores au volcan, boules à pointes et lance-flammes chez les gladiateurs, éclairs sur le porte-avions, boules/rochers sur lianes/flèches au temple), recalés sur le nouveau sol. Case **« Pièges du lieu, comme dans le jeu »**, cochée par défaut. L'arène du jeu prise comme modèle est la plus variée du lieu.
+- 🔢 **Nombre d'arènes contrôlé** : 8 arènes au plus par lieu, celles du jeu comprises (la plus longue liste du jeu). Les cases d'un lieu plein sont grisées, le logiciel refuse d'en écrire plus. L'écran rappelle le rythme du jeu (le dojo, puis 4 niveaux de suite par lieu).
+
+### Modifié
+- ✨ **Images IA plus belles et dans le thème du lieu** : la description du lieu passe en tête de la demande (avant, le style l'écrasait et l'IA peignait souvent la même rue de vitrines), avec une consigne de rendu fini de jeu commercial (couleurs vives, lumière contrastée) qui interdit l'aspect croquis, hachures ou dessin à main levée, et une vue de côté de jeu de baston. Vaut pour toutes les cartes créées par l'IA.
+- 🏟️ **Arène : l'IA d'abord** : la description est déjà remplie d'après le lieu choisi (dojo, rue rétro, usine, volcan, arène des gladiateurs, porte-avions, temple de la jungle) ; le dessin du logiciel devient « 🎨 Dessin rapide (pour essayer) ».
+- Les arènes créées n'ont qu'un état de décor (celles de l'usine du jeu en ont 4).
+- 🎨 **Plus de variété** : 3 scènes par lieu pour l'image IA (ex. dojo : salle de quartier, salle moderne avec vue sur la ville, cour de temple), tirées à chaque nouvelle arène ; décors plus riches, sans grandes surfaces vides.
+- 🧭 **Image IA adaptée aux pièges** : la demande laisse la place aux pièges repris (bords dégagés pour les buses de lance-flammes, ciel visible pour les éclairs et les météores, lianes pour les rochers du temple, plafond à rails pour les presses).
+- 🕹️ **Lieu rétro sans pièges repris** : la boule de l'alien de SOR2, en pixels d'époque, jurait sur un décor peint.
+- 🇫🇷 Toutes les demandes envoyées à l'IA sont en français (les décors proposés des niveaux étaient encore en anglais).
+- 📦 Le dépôt a déménagé vers l'organisation **Romain08000** (les liens et la recherche de mises à jour suivent ; l'ancienne adresse redirige).
+
+### Corrigé
+- 🔥 **Lance-flammes** : le feu sortait de nulle part (la buse fait partie du décor du jeu, absent des cartes créées). Les vraies buses animées du jeu sont maintenant posées dans le décor : 6 dans l'arène des gladiateurs (3 couloirs, des deux côtés), 2 par étape « lance-flammes » des niveaux, assez loin du bord pour rester à l'écran. Vérifié en jeu : le jet part bien de la buse.
+- 🏟️ Arène du lieu rétro : le sol de l'arène modèle n'était pas reconnu (zones rangées sous « Zones »).
+
 ## [0.2.4] - 2026-12-25
 
 ### Ajouté

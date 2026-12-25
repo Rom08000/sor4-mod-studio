@@ -29,6 +29,28 @@ public sealed partial class SurvivalPage
         return _arenaBiomes;
     }
 
+    /// <summary>
+    /// Pièges que le jeu tire au hasard dans chaque lieu (lus dans ses arènes, build 10813006). Null : aucun (dojo).
+    /// </summary>
+    internal static string? PlaceHazards(string? biome) => biome switch
+    {
+        "survival_retro_6" => null,   // l'alien de SOR2, en pixels d'époque, jure sur un décor peint : non repris
+        "survival_factory_1" => "lasers, presses, tapis roulants et distributeurs, avec leurs boutons",
+        "survival_volcano_2" => "jets de feu et pluie de météores",
+        "survival_gladiator_3" => "boules à pointes et lance-flammes",
+        "survival_carrier_4" => "éclairs",
+        "survival_temple_5" => "boules, rochers sur lianes et flèches, avec leurs dalles",
+        null or "survival_dojo_0" => null,
+        _ => "ceux du jeu",
+    };
+
+    /// <summary>Niveaux joués de suite dans un même lieu, lus dans le jeu (4 à l'origine).</summary>
+    private static string ArenaRhythm()
+    {
+        try { return Services.Studio!.ReadSurvivalRhythm().ByPlace.ToString(); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException) { return "4"; }
+    }
+
     private string BiomeLabel(string? key) => ArenaBiomes().FirstOrDefault(b => b.Key == key)?.Label ?? key ?? "?";
 
     /// <summary>Carte « 🗺️ Mes arènes » : liste, création, modification.</summary>
@@ -106,7 +128,8 @@ public sealed partial class SurvivalPage
             biome.Items.Add(new ComboBoxItem { Content = b.IsStart ? $"{b.Label} : la 1re arène, toujours jouée" : $"{b.Label}  ({b.Levels} arène(s) du jeu)", Tag = b.Key });
         biome.SelectedItem = biome.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == spec.Arena) ?? (biome.Items.Count > 0 ? biome.Items[0] : null);
         if (biome.SelectedItem is ComboBoxItem first) spec.Arena = (string)first.Tag;
-        biome.SelectionChanged += (_, _) => { if ((biome.SelectedItem as ComboBoxItem)?.Tag is string k) spec.Arena = k; };
+        Action? biomeChanged = null;   // mis à jour plus bas (pièges du lieu)
+        biome.SelectionChanged += (_, _) => { if ((biome.SelectedItem as ComboBoxItem)?.Tag is string k) { spec.Arena = k; biomeChanged?.Invoke(); } };
         panel.Children.Add(Ui.Text("📍 Lieu de la Survie", 13, FontWeights.SemiBold));
         panel.Children.Add(Ui.Muted("L'arène y prend place parmi celles du jeu : même musique, mêmes armes, même moment de la partie."));
         panel.Children.Add(biome);
@@ -136,7 +159,7 @@ public sealed partial class SurvivalPage
             ShowPreview();
         }
 
-        var drawn = Ui.Button("🎨 Dessinée par le logiciel", (_, _) =>
+        var drawn = Ui.Button("🎨 Dessin rapide (pour essayer)", (_, _) =>
         {
             spec.Source = NewMapSpec.SourceDrawn; _arenaImage = null;
             spec.WidthPx = NewMapBuilder.ArenaDefaultWidthPx; spec.HeightPx = MapImage.StandardHeight; spec.FloorBottomPx = 30; spec.FloorTopPx = 420;
@@ -145,12 +168,27 @@ public sealed partial class SurvivalPage
         var prompt = new TextBox { Text = spec.Prompt ?? "", Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 4) };
         AutomationProperties.SetName(prompt, "Description de l'arène pour l'IA");
         prompt.TextChanged += (_, _) => spec.Prompt = prompt.Text.Trim().Length == 0 ? null : prompt.Text.Trim();
-        var ai = Ui.Button("✨ Créer l'image avec l'IA", async (_, _) =>
+        // Description du lieu : celle du thème du lieu choisi, tant que l'utilisateur ne l'a pas changée.
+        string lastScene = NewMapBuilder.ArenaScene(spec.Arena);
+        if (string.IsNullOrWhiteSpace(spec.Prompt)) prompt.Text = lastScene;
+        var oldBiome = biomeChanged;
+        biomeChanged = () =>
         {
-            if (string.IsNullOrWhiteSpace(spec.Prompt)) { MainWindow.ShowWarning("Décrivez d'abord le lieu (par exemple « toit d'immeuble la nuit, néons »)."); return; }
+            oldBiome?.Invoke();
+            string scene = NewMapBuilder.ArenaScene(spec.Arena);
+            if (string.IsNullOrWhiteSpace(prompt.Text) || prompt.Text.Trim() == lastScene) prompt.Text = scene;
+            lastScene = scene;
+        };
+        var ai = Ui.Button("✨ Image par l'IA (conseillé)", async (_, _) =>
+        {
+            // Description du lieu laissée telle que proposée : une variante du lieu au hasard, pour que les arènes varient.
+            var variants = NewMapBuilder.ArenaScenes(spec.Arena);
+            if (string.IsNullOrWhiteSpace(spec.Prompt) || variants.Contains(spec.Prompt!.Trim()))
+                prompt.Text = lastScene = variants[Random.Shared.Next(variants.Count)];
+            string scene = spec.Prompt!;
             RgbaImage? made = null;
             bool ok = await MainWindow.Instance.RunBusy("✨ Création de l'image de l'arène…",
-                async p => made = await AiMaps.DrawAsync(spec.Prompt! + ", arena seen from the side, flat floor", NewMapBuilder.ArenaDefaultWidthPx, p), "✨");
+                async p => made = await AiMaps.DrawAsync(scene + " ; une arène de combat fermée, courte, au même décor sur toute sa largeur. " + NewMapBuilder.ArenaHazardHint(spec), NewMapBuilder.ArenaDefaultWidthPx, p, arena: true), "✨");
             if (ok && made != null) SetImage(made, NewMapSpec.SourceAi);
         });
         var file = Ui.Button("🖼️ Mon image…", (_, _) =>
@@ -216,9 +254,9 @@ public sealed partial class SurvivalPage
         });
         AutomationProperties.SetName(game, "Choisir un décor du jeu pour l'arène");
         panel.Children.Add(Ui.Text("🖼️ Image de l'arène", 13, FontWeights.SemiBold));
-        panel.Children.Add(Ui.Row(drawn, file, game));
-        panel.Children.Add(Ui.Muted("✨ Pour l'IA, décrivez le lieu (par exemple « toit d'immeuble la nuit, néons »)."));
+        panel.Children.Add(Ui.Muted("✨ L'IA peint un décor dans le thème du lieu choisi. Vous pouvez changer la description."));
         panel.Children.Add(Ui.Row(prompt, ai));
+        panel.Children.Add(Ui.Row(file, game, drawn));
         panel.Children.Add(pieces);
         panel.Children.Add(preview); panel.Children.Add(info);
 
@@ -255,7 +293,23 @@ public sealed partial class SurvivalPage
                 amb.SelectedItem = amb.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == a) ?? amb.SelectedItem;
         });
         AutomationProperties.SetName(suggest, "Pièges et ambiance selon le lieu");
-        panel.Children.Add(Ui.Text("🌋 Pièges de la Survie (jets de lave)", 13, FontWeights.SemiBold));
+        // Pièges du lieu, comme dans le jeu : les groupes tirés au hasard pendant les vagues (boules, rochers, lance-flammes…).
+        var placeHazards = new CheckBox { IsChecked = spec.GameHazards, Margin = new Thickness(0, 2, 0, 6) };
+        AutomationProperties.SetName(placeHazards, "Pièges du lieu comme dans le jeu");
+        placeHazards.Checked += (_, _) => spec.GameHazards = true;
+        placeHazards.Unchecked += (_, _) => spec.GameHazards = false;
+        void PlaceHazardsText()
+        {
+            string? what = PlaceHazards(spec.Arena);
+            placeHazards.Content = spec.Arena == "survival_retro_6" ? "🎪 Pièges du lieu : non repris au lieu rétro (dessins en pixels d'époque, qui jureraient avec un décor peint)"
+                : what == null ? "🎪 Pièges du lieu : ce lieu n'en a pas dans le jeu" : "🎪 Pièges du lieu, comme dans le jeu : " + what;
+            placeHazards.IsEnabled = what != null;
+        }
+        PlaceHazardsText();
+        biomeChanged += PlaceHazardsText;
+        panel.Children.Add(Ui.Text("🎪 Pièges du lieu", 13, FontWeights.SemiBold));
+        panel.Children.Add(placeHazards);
+        panel.Children.Add(Ui.Text("🌋 Jets de lave en plus", 13, FontWeights.SemiBold));
         panel.Children.Add(Ui.Row(trap, trapCount, suggest));
 
         // Objets au sol
@@ -334,17 +388,49 @@ public sealed partial class SurvivalPage
         panel.Children.Add(Ui.Text("🗺️ Mes arènes jouées dans cette survie", 13, FontWeights.SemiBold));
         if (arenas.Count == 0) { panel.Children.Add(Ui.Muted("Aucune arène créée (carte « 🗺️ Mes arènes » ci-dessus).")); return; }
         sv.Arenas.RemoveAll(id => arenas.All(a => a.Id != id));
+        panel.Children.Add(Ui.Muted($"Le jeu joue d'abord le dojo, puis {ArenaRhythm()} niveaux de suite dans chaque lieu. Une arène seule dans son lieu y est rejouée. " +
+                                    $"Au plus {SurvivalConfig.MaxArenasPerBiome} arènes par lieu, celles du jeu comprises (sauf « ne jouer que mes arènes »)."));
+        var boxes = new List<(CheckBox Box, CustomLevel Arena)>();
+        var only = new CheckBox { Content = "Dans ces lieux, ne jouer que mes arènes (sinon elles s'ajoutent à celles du jeu, tirées au hasard)", IsChecked = sv.ArenasOnly, Margin = new Thickness(0, 6, 0, 8) };
+        var full = Ui.Muted("");
+        void Limits()
+        {
+            // Une case non cochée est grisée quand son lieu est plein : rien d'impossible à choisir.
+            var fullNames = new List<string>();
+            foreach (var g in boxes.GroupBy(x => x.Arena.Map!.Arena))
+            {
+                int game = sv.ArenasOnly ? 0 : ArenaBiomes().FirstOrDefault(b => b.Key == g.Key)?.Levels ?? 0;
+                bool isFull = game + g.Count(x => x.Box.IsChecked == true) >= SurvivalConfig.MaxArenasPerBiome;
+                foreach (var (box, _) in g) box.IsEnabled = box.IsChecked == true || !isFull;
+                if (isFull) fullNames.Add(BiomeLabel(g.Key));
+            }
+            full.Text = fullNames.Count == 0 ? "" : "🔒 Lieu complet : " + string.Join(", ", fullNames) + ".";
+            full.Visibility = fullNames.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
         foreach (var a in arenas)
         {
             var cb = new CheckBox { Content = $"{a.Name}  ·  {BiomeLabel(a.Map!.Arena)}", IsChecked = sv.Arenas.Contains(a.Id), Margin = new Thickness(0, 2, 0, 2) };
             AutomationProperties.SetName(cb, "Arène " + a.Name);
-            cb.Checked += (_, _) => { if (!sv.Arenas.Contains(a.Id)) sv.Arenas.Add(a.Id); };
-            cb.Unchecked += (_, _) => sv.Arenas.Remove(a.Id);
+            cb.Checked += (_, _) => { if (!sv.Arenas.Contains(a.Id)) sv.Arenas.Add(a.Id); Limits(); };
+            cb.Unchecked += (_, _) => { sv.Arenas.Remove(a.Id); Limits(); };
+            boxes.Add((cb, a));
             panel.Children.Add(cb);
         }
-        var only = new CheckBox { Content = "Dans ces lieux, ne jouer que mes arènes (sinon elles s'ajoutent à celles du jeu, tirées au hasard)", IsChecked = sv.ArenasOnly, Margin = new Thickness(0, 6, 0, 8) };
         AutomationProperties.SetName(only, "Seulement mes arènes");
-        only.Checked += (_, _) => sv.ArenasOnly = true; only.Unchecked += (_, _) => sv.ArenasOnly = false;
+        only.Checked += (_, _) => { sv.ArenasOnly = true; Limits(); };
+        only.Unchecked += (_, _) =>
+        {
+            sv.ArenasOnly = false;
+            // Sans « seulement les miennes », les arènes du jeu comptent : on décoche ce qui dépasse.
+            foreach (var g in boxes.GroupBy(x => x.Arena.Map!.Arena))
+            {
+                int room = SurvivalConfig.MaxArenasPerBiome - (ArenaBiomes().FirstOrDefault(b => b.Key == g.Key)?.Levels ?? 0);
+                foreach (var (box, _) in g.Where(x => x.Box.IsChecked == true).Skip(Math.Max(0, room))) box.IsChecked = false;
+            }
+            Limits();
+        };
+        panel.Children.Add(full);
         panel.Children.Add(only);
+        Limits();
     }
 }

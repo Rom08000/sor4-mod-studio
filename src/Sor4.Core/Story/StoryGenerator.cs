@@ -24,7 +24,7 @@ public sealed class StoryRequest
 public sealed class LevelIdea
 {
     public string Name { get; set; } = "";
-    /// <summary>Description du décor, en anglais, pour l'IA d'images.</summary>
+    /// <summary>Description du décor, en français, pour l'IA d'images.</summary>
     public string Scene { get; set; } = "";
     public List<string> Families { get; set; } = new();
     /// <summary>Personnages précis demandés par l'IA (chemins du jeu), gardés s'ils ne sont pas trop forts pour le niveau.</summary>
@@ -197,19 +197,19 @@ public static class StoryGenerator
     /// <summary>Décors proposés quand aucune IA ne conçoit l'histoire (dans l'esprit des niveaux du jeu).</summary>
     public static readonly (string Name, string Scene, string Crate)[] Scenes =
     {
-        ("Rue de Wood Oak", "a gritty downtown street at dusk with shops, graffiti and parked cars", "objects/object_garbage_can"),
-        ("Commissariat", "a run-down police station hallway with lockers, desks and wanted posters", "objects/object_big_crate"),
-        ("Égouts", "damp sewer tunnels lit by green neon, pipes and puddles", "objects/object_barrel_blue"),
-        ("Marché de nuit", "a neon-lit Asian night market with food stalls and paper lanterns", "objects/object_vase"),
-        ("Docks", "harbour docks at night with containers, cranes and wet concrete", "objects/object_barrel_explosion"),
-        ("Toits", "city rooftops at sunset with water towers, antennas and billboards", "objects/object_garbage_standart"),
-        ("Métro", "an abandoned subway station with tiled walls, benches and a train", "objects/object_garbage_can"),
-        ("Club", "a nightclub dance floor with lasers, speakers and a DJ booth", "objects/object_big_crate"),
-        ("Chantier", "a construction site with scaffolding, cement bags and floodlights", "objects/object_tactical_box"),
-        ("Musée", "a grand art museum gallery with marble floor, statues and paintings", "objects/object_vase"),
-        ("Pont", "a large suspension bridge at night with traffic lights and rain", "objects/object_barrel_blue"),
-        ("Base militaire", "a military base hangar with crates, jeeps and searchlights", "objects/object_tactical_box"),
-        ("Tour Y", "the luxurious top floor of a skyscraper, glass windows over the city at night", "objects/object_vase"),
+        ("Rue de Wood Oak", "rue sale du centre-ville au crépuscule : boutiques, graffitis sans lettres lisibles, voitures garées", "objects/object_garbage_can"),
+        ("Commissariat", "couloir d'un commissariat délabré : casiers, bureaux, avis de recherche sans texte lisible", "objects/object_big_crate"),
+        ("Égouts", "égouts humides éclairés de néons verts : tuyaux, flaques", "objects/object_barrel_blue"),
+        ("Marché de nuit", "marché de nuit asiatique éclairé de néons : étals de nourriture, lanternes de papier", "objects/object_vase"),
+        ("Docks", "docks du port la nuit : conteneurs, grues, béton mouillé", "objects/object_barrel_explosion"),
+        ("Toits", "toits de la ville au coucher du soleil : châteaux d'eau, antennes, panneaux publicitaires sans texte", "objects/object_garbage_standart"),
+        ("Métro", "station de métro abandonnée : murs carrelés, bancs, rame à quai", "objects/object_garbage_can"),
+        ("Club", "piste de danse d'une boîte de nuit : lasers, enceintes, cabine de DJ", "objects/object_big_crate"),
+        ("Chantier", "chantier : échafaudages, sacs de ciment, projecteurs", "objects/object_tactical_box"),
+        ("Musée", "grande galerie d'un musée d'art : sol de marbre, statues, tableaux", "objects/object_vase"),
+        ("Pont", "grand pont suspendu la nuit sous la pluie : feux de circulation, câbles, lampadaires", "objects/object_barrel_blue"),
+        ("Base militaire", "hangar d'une base militaire : caisses, jeeps, projecteurs", "objects/object_tactical_box"),
+        ("Tour Y", "dernier étage luxueux d'un gratte-ciel : baies vitrées sur la ville la nuit", "objects/object_vase"),
     };
 
     /// <summary>Style commun des images : celui des décors du jeu, avec le sol en bas pour marcher.</summary>
@@ -225,6 +225,17 @@ public static class StoryGenerator
         "Le sol est régulier et continu d'un bord à l'autre de l'image : même matière, même couleur, même motif, même taille de dalles ou de lames et même lumière partout, " +
         "joints alignés, sans changement de revêtement ni rupture, pour se raccorder sans couture à l'image voisine. " +
         "Aucun personnage, aucune personne, aucun texte, aucun logo, aucune interface.";
+
+    /// <summary>
+    /// Qualité du rendu, ajoutée à chaque demande d'image (même avec un style personnalisé) : un décor fini de jeu commercial,
+    /// jamais l'aspect d'un croquis à main levée.
+    /// </summary>
+    public const string QualityPrompt =
+        "Rendu fini de peinture numérique professionnelle, comme un décor de jeu vidéo commercial : volumes modelés par des dégradés lisses, " +
+        "couleurs vives et saturées, forts contrastes de lumière dans les couleurs du lieu, ombres franches, matières nettes et détaillées, " +
+        "perspective juste, lignes droites et propres, contours nets et peu nombreux, décor riche et détaillé sur toute la largeur, sans grandes surfaces vides ni couleurs délavées. " +
+        "Pas un croquis, pas un crayonné, pas d'esquisse, pas de hachures, pas de trait à main levée ni de lignes tremblées, pas de dessin d'enfant, pas de gribouillis, " +
+        "pas de bande dessinée en noir et blanc, pas de couleurs ternes ou délavées.";
 
     public static double FamilyRank(string path)
     {
@@ -507,7 +518,11 @@ public static class StoryGenerator
 
     /// <summary>Description complète envoyée à l'IA d'images pour une partie de la carte.</summary>
     public static string ImagePrompt(string scene, int part, int parts, string? style = null) =>
-        $"{(string.IsNullOrWhiteSpace(style) ? StylePrompt : style.Trim())} Décor : le mur du fond de ce lieu, vu de face, avec ses détails alignés le long du mur : {scene}. " + (parts > 1 ? $"Partie {part + 1} sur {parts} d'un même décor continu, même lumière et mêmes couleurs" +
+        // Le lieu d'abord : placé après le style, il était noyé et l'IA peignait toujours la même rue de vitrines.
+        $"Lieu à peindre : {scene}. Tout le décor montre ce lieu et ses détails typiques, alignés le long du mur du fond vu de face. " +
+        "Vue de côté d'un jeu de baston en 2D : un seul mur du fond, plat et parallèle à l'image, sans murs sur les côtés, sans couloir ni point de fuite ; " +
+        "les joints du sol sont horizontaux ou légèrement obliques, jamais en éventail. " +
+        $"{(string.IsNullOrWhiteSpace(style) ? StylePrompt : style.Trim())} {QualityPrompt} " + (parts > 1 ? $"Partie {part + 1} sur {parts} d'un même décor continu, même lumière et mêmes couleurs" +
                          (part > 0 ? " ; le long du mur, d'autres bâtiments, d'autres portes et d'autres détails que dans la partie précédente, comme quand on avance dans le lieu." : ".") : "");
 
     /// <summary>

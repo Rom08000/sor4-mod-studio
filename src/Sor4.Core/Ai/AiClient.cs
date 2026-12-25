@@ -182,7 +182,7 @@ public sealed class AiClient
     /// <summary>Vérifie que l'IA qui imagine les niveaux répond (un tout petit appel). Lève AiException sinon.</summary>
     public async Task TestTextAsync(CancellationToken ct = default)
     {
-        string json = await DesignAsync("You answer only with JSON.", "Return exactly this JSON object: {\"ok\":true}", ct);
+        string json = await DesignAsync("Tu réponds uniquement en JSON.", "Renvoie exactement cet objet JSON : {\"ok\":true}", ct);
         if (!json.Contains("ok", StringComparison.OrdinalIgnoreCase)) throw new AiException("L'IA a répondu, mais pas ce qui était demandé.");
     }
 

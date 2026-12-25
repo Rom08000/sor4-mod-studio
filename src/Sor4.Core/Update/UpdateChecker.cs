@@ -13,7 +13,7 @@ public sealed record UpdateInfo(Version Version, string Tag, string DownloadUrl,
 /// </summary>
 public sealed class UpdateChecker
 {
-    public const string Repo = "Rom08000/sor4-mod-studio";
+    public const string Repo = "Romain08000/sor4-mod-studio";
     public const string AssetName = "SOR4ModStudio.exe";
     public const string ReleasesPage = "https://github.com/" + Repo + "/releases";
 

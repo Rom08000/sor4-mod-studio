@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.2.3/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.3)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.3)-2EA44F?style=for-the-badge"></a>
-  <br><sub>Toutes les versions : <a href="https://github.com/Rom08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
+  <a href="https://github.com/Romain08000/sor4-mod-studio/releases/latest/download/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.5)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.5)-2EA44F?style=for-the-badge"></a>
+  <br><sub>Toutes les versions : <a href="https://github.com/Romain08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
 </p>
 
 **SOR4 Mod Studio** est un logiciel Windows en **un seul fichier `.exe`** pour installer des mods de **Streets of Rage 4** (version Steam), régler le jeu à votre goût et préparer des parties à plusieurs, bots compris. Tout se fait dans la même fenêtre : pas de navigateur, pas d'explorateur de fichiers, pas de ligne de commande. Une **configuration initiale guidée** et un **assistant de création** vous accompagnent pas à pas.
@@ -59,7 +59,7 @@
 | 🪄 | **Histoire automatique** | Générez une histoire complète de 2 à 12 niveaux neufs, en crescendo (familles d'ennemis du jeu, mini-boss, boss de fin, tonneaux et butin), avec difficulté et volume au choix ; décors et idées par IA en option, ou reprise de cartes déjà créées. |
 | 🧳 | **Configuration** | Export de vos réglages, joueurs, histoires et niveaux dans un seul fichier, et restauration sur ce PC ou un autre (sans les clés de l'IA). |
 | 🏟️ | **Survie** | Des survies personnalisées qui remplacent le contenu du mode Survie : force des vagues, montée en puissance, étoiles, soin, armes. |
-| 🗺️ | **Arènes de Survie** | Des cartes neuves ajoutées aux lieux de la Survie (dessinées, créées par l'IA, votre image ou un décor du jeu), avec lave et objets au sol. Les vagues, bonus et portail restent ceux du jeu. |
+| 🗺️ | **Arènes de Survie** | Des cartes neuves ajoutées aux lieux de la Survie (peintes par l'IA dans le thème du lieu, votre image ou un décor du jeu), avec les pièges du lieu (boules, rochers, lasers, lance-flammes…), lave et objets au sol. Les vagues, bonus et portail restent ceux du jeu ; 8 arènes au plus par lieu. |
 | 🤖 | **IA (facultatif)** | IA locale (ex. FLUX.2 klein dans Unsloth Studio) ou OpenAI pour dessiner les décors ; 🆓 Groq ou Gemini (gratuits), Claude, OpenAI ou IA locale pour imaginer les niveaux. Clés chiffrées sur le PC. |
 | 📝 | **Demande envoyée à l'IA** | Visible (grisée) et modifiable : demande de conception d'une histoire, style des images. Un clic pour revenir à la demande automatique. |
 | 📖 | **Histoire perso** | Le menu principal du jeu gagne **HISTOIRE PERSO** et **NIVEAUX PERSO** (vrais noms des chapitres), sous HISTOIRE et CHOIX DU NIVEAU qui restent d'origine. Ajout en mémoire au lancement, sans modifier SOR4.exe. |

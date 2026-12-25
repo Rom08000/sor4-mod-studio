@@ -410,6 +410,32 @@ public static class MapEffects
             foreach (var f in o.GetAll(1).ToList()) o.Remove(f);
             o.Fields.Insert(0, ProtoField.CreateBytes(1, Encoding.UTF8.GetBytes($"effet_{n++}")));
         }
+        // Buses animées des lance-flammes, reprises du décor du jeu (dessin et animation d'origine) : arène des gladiateurs
+        // (6 buses, 3 couloirs) et étapes « lance-flammes » des niveaux. Le piège allume sa buse par le nom du lien (11.20.2).
+        var flames = NewMapBuilder.FlameNozzles(s).Select(z => (z.X, z.Y, z.FacingLeft, Model: NewMapBuilder.NozzleLink(z.FacingLeft, z.Lane), Link: NewMapBuilder.NozzleLink(z.FacingLeft, z.Lane)))
+            .Concat(StopFlames(s).Select(f => (f.X, f.Y, f.FacingLeft, Model: NewMapBuilder.NozzleLink(f.FacingLeft, 1), f.Link))).ToList();
+        if (flames.Count > 0)
+        {
+            var decor = ProtoMessage.Parse((bf.Find("DecorData", NewMapBuilder.FlameThrowerDecor)
+                ?? throw new InvalidDataException("Décor des lance-flammes absent du jeu (contenu téléchargeable ?).")).Payload);
+            var protos = new List<ProtoMessage>();
+            void Bases(ProtoMessage o)
+            {
+                if (o.GetMessage(11)?.GetMessage(1)?.Get(1)?.String == NewMapBuilder.FlameThrowerBase) protos.Add(o);
+                foreach (var c in o.GetAll(5)) if (c.AsMessage() is { } cm) Bases(cm);
+            }
+            foreach (var top in decor.GetAll(8).Select(f => f.AsMessage()).OfType<ProtoMessage>()) Bases(top);
+            foreach (var z in flames)
+            {
+                var proto = protos.FirstOrDefault(p => p.GetMessage(11)?.GetMessage(20)?.Get(2)?.String == z.Model)
+                    ?? throw new InvalidDataException("Buse de lance-flammes absente du décor du jeu : " + z.Model);
+                var o = PlaceAt(proto, z.X + (z.FacingLeft ? 1 : -1) * NewMapBuilder.NozzleToFire, z.Y - 0.08);
+                // Simple décor : sans le lien vers un piège (11.20), qui empêchait le lance-flammes de tirer.
+                if (o.GetMessage(11) is { } sp) { foreach (var f in sp.GetAll(20).ToList()) sp.Remove(f); Replace(o, 11, sp); }
+                objects.Add(o);
+            }
+            if (!anims.Contains(NewMapBuilder.FlameThrowerBase)) anims.Add(NewMapBuilder.FlameThrowerBase);
+        }
         var deps = new List<(string, string)>();
         foreach (var a in anims)
         {
@@ -554,23 +580,45 @@ public static class MapEffects
             }
             case StopEvent.FlameThrowers:
             {
-                // Lance-flammes de l'arène 3 du mode Survie, sans le lien vers sa buse dessinée (absente de nos cartes).
+                // Lance-flammes de l'arène 3 du mode Survie, reliés par leur nom à une buse animée du jeu posée dans le décor
+                // (DecorObjects) : sans elle, le feu sortait de nulle part (vu en jeu, 0.2.5).
                 ProtoMessage Flame(double x, bool facingLeft, int phase)
                 {
                     var n = Node(t.FlameNode, 0, x, mid);
                     var h = n.GetMessage(16)!;
+                    // Sans lien (16.7) : relié à une buse, le piège ne tirait plus (vu en jeu). La buse du jeu est posée
+                    // au même endroit comme simple décor (DecorObjects).
                     foreach (var f in h.GetAll(7).ToList()) h.Remove(f);
                     h.SetVarint(6, facingLeft ? 1UL : 0UL);
                     h.SetVarint(4, (ulong)phase);
                     Replace(n, 16, h);
                     return n;
                 }
-                nodes.Add(Flame(arenaX + 0.8, false, 120));
-                nodes.Add(Flame(arenaX + NewMapBuilder.ArenaWidth - 0.8, true, 460));
+                // Départ du feu à NozzleInset du bord : la buse (NozzleToFire plus au bord) reste dans l'écran.
+                nodes.Add(Flame(arenaX + NewMapBuilder.NozzleInset, false, 120));
+                nodes.Add(Flame(arenaX + NewMapBuilder.ArenaWidth - NewMapBuilder.NozzleInset, true, 460));
                 break;
             }
         }
         return (nodes, keys);
+    }
+
+    /// <summary>Nom du lien entre un lance-flammes d'étape et sa buse (unique par étape : d'après la place de l'étape).</summary>
+    public static string StopFlameLink(double arenaX, bool facingLeft) =>
+        $"flame_thrower_{(facingLeft ? "right" : "left")}_mid_e{(long)Math.Round(arenaX * 10)}";
+
+    /// <summary>Lance-flammes des étapes d'un niveau : point d'où part le feu, sens, et nom du lien vers la buse.</summary>
+    public static List<(double X, double Y, bool FacingLeft, string Link)> StopFlames(NewMapSpec s)
+    {
+        var list = new List<(double, double, bool, string)>();
+        double mid = NewMapBuilder.Bottom + (s.FloorBottomPx + s.FloorTopPx) / 2.0 / NewMapBuilder.PxPerUnit;
+        foreach (var st in s.Stops.Where(st => st.Event == StopEvent.FlameThrowers))
+        {
+            double ax = NewMapBuilder.StopX(s, st);
+            list.Add((ax + NewMapBuilder.NozzleInset, mid, false, StopFlameLink(ax, false)));
+            list.Add((ax + NewMapBuilder.ArenaWidth - NewMapBuilder.NozzleInset, mid, true, StopFlameLink(ax, true)));
+        }
+        return list;
     }
 
     /// <summary>Éléments du jeu utilisés par les événements des étapes (pour le cache des dépendances du niveau).</summary>

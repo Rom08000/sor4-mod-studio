@@ -47,7 +47,7 @@ public class SurvivalArenaTests
 
         var level = ProtoMessage.Parse(entries[2].Payload);
         Assert.Equal(NewMapBuilder.DecorPath(lv.Id), level.GetMessage(1)!.Get(1)!.String);
-        var sec = Assert.Single(level.GetAll(101)).AsMessage()!;   // seul le groupe de départ : pas les pièges de l'ancienne carte
+        var sec = level.GetAll(101).First().AsMessage()!;   // le groupe de départ ; les suivants sont les pièges du lieu
         var nodes = sec.GetMessage(13)!.GetAll(6).Select(f => f.AsMessage()!).ToList();
         string? Ref(ProtoMessage n, int k) => n.GetMessage(k)?.GetMessage(1)?.Get(1)?.String;
         Assert.Contains(nodes, n => Ref(n, 21) == "objects/activable_portal");
@@ -76,6 +76,133 @@ public class SurvivalArenaTests
         var s = NewMapBuilder.NewArena("survival_dojo_0");
         s.Stops[0].Trap = TrapKind.Steam;
         Assert.Throws<InvalidDataException>(() => NewMapBuilder.ValidateArena(s));
+    }
+
+    [SampleFact]
+    public void Arenas_have_one_decor_state_and_a_maximum_per_place()
+    {
+        var bf = Samples.Vanilla();
+        var cfg = SurvivalConfig.Read(bf)!;
+        var factory = cfg.GetAll(SurvivalConfig.FBiome).Select(f => f.AsMessage()!).First(b => b.Get(SurvivalConfig.FBiomeAudio)!.String!.Contains("factory"));
+        Assert.Equal(4UL, factory.GetAll(SurvivalConfig.FBiomeLevel).First().AsMessage()!.Get(SurvivalConfig.FDecorSteps)!.Varint);
+        Assert.Equal(4UL, cfg.Get(SurvivalConfig.FLevelsByLayer)!.Varint);
+        Assert.Equal(1UL, cfg.Get(SurvivalConfig.FLevelsBeforeLayers)!.Varint);
+        string key = factory.Get(SurvivalConfig.FBiomeAudio)!.String!;
+
+        // L'arène ajoutée a un seul état de décor (celle du jeu en a 4 : le décor change de niveau en niveau).
+        SurvivalConfig.AddArenas(cfg, new[] { (key, "levels/mine/a") }, false);
+        var after = cfg.GetAll(SurvivalConfig.FBiome).Select(f => f.AsMessage()!).First(b => b.Get(SurvivalConfig.FBiomeAudio)!.String == key);
+        var mine = after.GetAll(SurvivalConfig.FBiomeLevel).Last().AsMessage()!;
+        Assert.Equal("levels/mine/a", mine.GetMessage(1)!.Get(1)!.String);
+        Assert.Equal(1UL, mine.Get(SurvivalConfig.FDecorSteps)!.Varint);
+
+        // Au plus 8 arènes par lieu (la plus longue liste du jeu).
+        var many = Enumerable.Range(0, SurvivalConfig.MaxArenasPerBiome).Select(i => (key, $"levels/mine/{i}")).ToList();
+        Assert.Equal(SurvivalConfig.MaxArenasPerBiome, SurvivalConfig.AddArenas(SurvivalConfig.Read(Samples.Vanilla())!, many, true));
+        Assert.Throws<InvalidDataException>(() => SurvivalConfig.AddArenas(SurvivalConfig.Read(Samples.Vanilla())!, many, false));
+    }
+
+    [SampleFact]
+    public void An_arena_can_be_written_in_every_place()
+    {
+        var bf = Samples.Vanilla();
+        var failed = new List<string>();
+        foreach (var b in SurvivalConfig.ArenaBiomes(bf))
+        {
+            var lv = Arena(b.Key);
+            lv.Id = "arene_" + b.Key;
+            try { NewMapBuilder.WriteArena(bf, lv.Id, lv.StagePath(0), lv.Map!); }
+            catch (InvalidDataException ex) { failed.Add(b.Key + " : " + ex.Message); }
+        }
+        Assert.Empty(failed);
+    }
+
+    [SampleFact]
+    public void Place_hazards_are_kept_and_moved_onto_the_new_floor()
+    {
+        var bf = Samples.Vanilla();
+        foreach (var (key, hazard) in new[] { ("survival_gladiator_3", "objects/survival/ball_gladiator"), ("survival_temple_5", "objects/survival/hazard_jungle_lianne_rock"),
+                                              ("survival_factory_1", "objects/hazard_factory_laser"), ("survival_volcano_2", "objects/survival/projectile_meteor") })
+        {
+            var lv = Arena(key); lv.Id = "h_" + key;
+            var tpl = NewMapBuilder.ArenaTemplate(bf, key);
+            int groups = ProtoMessage.Parse(bf.Find("LevelData", tpl)!.Payload).GetAll(101).Count();
+            var level = ProtoMessage.Parse(NewMapBuilder.WriteArena(bf, lv.Id, lv.StagePath(0), lv.Map!)[2].Payload);
+            Assert.Equal(groups, level.GetAll(101).Count());
+            Assert.Contains(hazard, System.Text.Encoding.UTF8.GetString(level.ToBytes()));
+            var deps = string.Join(" ", NewMapBuilder.DepsOf(bf, lv.StagePath(0), "LevelData").Select(x => x.Name));
+            Assert.Contains(hazard, deps);
+
+            lv.Map!.GameHazards = false; lv.Id = "n_" + key;
+            var bare = ProtoMessage.Parse(NewMapBuilder.WriteArena(bf, lv.Id, lv.StagePath(0), lv.Map)[2].Payload);
+            Assert.Single(bare.GetAll(101));
+        }
+        Assert.Equal("levels/survival/lvl_biome_3_c", NewMapBuilder.ArenaTemplate(bf, "survival_gladiator_3"));
+        Assert.Equal("levels/survival/lvl_biome_retro_h", NewMapBuilder.ArenaTemplate(bf, "survival_retro_6"));
+    }
+
+    [SampleFact]
+    public void Flame_throwers_come_out_of_the_game_nozzles_placed_in_the_arena()
+    {
+        var bf = Samples.Vanilla();
+        var spec = NewMapBuilder.NewArena("survival_gladiator_3");
+        var nozzles = NewMapBuilder.FlameNozzles(spec);
+        Assert.Equal(6, nozzles.Count);
+        var lvl = ProtoMessage.Parse(NewMapBuilder.BuildArenaLevel(bf, "f1a2b3c4", "levels/custom/f1a2b3c4", spec).Payload);
+        var links = new HashSet<string>();
+        foreach (var sec in lvl.GetAll(101).Select(f => f.AsMessage()!))
+            foreach (var n in sec.GetMessage(13)?.GetAll(6).Select(f => f.AsMessage()!) ?? Enumerable.Empty<ProtoMessage>())
+                if (n.GetMessage(16) is { } h && (h.GetMessage(1)?.Get(1)?.String ?? "").Contains("hazard_flame_thrower"))
+                {
+                    double x = unchecked((long)n.GetMessage(2)!.GetMessage(1)!.Get(1)!.Varint) / 65536.0;
+                    double y = unchecked((long)n.GetMessage(2)!.GetMessage(2)!.Get(1)!.Varint) / 65536.0;
+                    bool left = h.Get(6)?.Varint == 1;
+                    var z = Assert.Single(nozzles, z => Math.Abs(z.X - x) < 0.01 && Math.Abs(z.Y - y) < 0.01 && z.FacingLeft == left);
+                    Assert.Null(h.Get(7));   // pas de lien vers une buse : relié, le piège ne tire plus
+                    links.Add($"{z.Lane}{z.FacingLeft}");
+                }
+        Assert.NotEmpty(links);
+        // Chaque lien mène à une buse animée du jeu posée dans le décor neuf, au bord du couloir.
+        var (objects, deps) = MapEffects.DecorObjects(bf, spec);
+        var bases = objects.Where(o => o.GetMessage(11)?.GetMessage(1)?.Get(1)?.String == NewMapBuilder.FlameThrowerBase).ToList();
+        Assert.Equal(6, bases.Count);
+        Assert.All(bases, b => Assert.Null(b.GetMessage(11)!.Get(20)));   // simple décor
+        foreach (var z in nozzles)
+            Assert.Contains(bases, b => Math.Abs(b.GetMessage(11)!.GetMessage(2)!.Get(1)!.Varint switch { var v => unchecked((long)v) } / 100.0
+                - (z.X + (z.FacingLeft ? 1 : -1) * NewMapBuilder.NozzleToFire)) < 0.02);
+        Assert.Contains(deps, d => d.Name == NewMapBuilder.FlameThrowerBase);
+        Assert.Empty(NewMapBuilder.FlameNozzles(NewMapBuilder.NewArena("survival_factory_1")));
+    }
+
+    [SampleFact]
+    public void Retro_place_hazards_are_not_kept_on_a_painted_arena()
+    {
+        var bf = Samples.Vanilla();
+        var spec = NewMapBuilder.NewArena("survival_retro_6");
+        var lvl = ProtoMessage.Parse(NewMapBuilder.BuildArenaLevel(bf, "f1a2b3c5", "levels/custom/f1a2b3c5", spec).Payload);
+        Assert.Single(lvl.GetAll(101));
+        Assert.DoesNotContain("ball_alien", System.Text.Encoding.UTF8.GetString(lvl.ToBytes()));
+    }
+
+    [Fact]
+    public void Every_place_has_its_own_scene_and_the_prompt_forbids_sketches()
+    {
+        var keys = new[] { "survival_dojo_0", "survival_retro_6", "survival_factory_1", "survival_volcano_2", "survival_gladiator_3", "survival_carrier_4", "survival_temple_5" };
+        var scenes = keys.Select(NewMapBuilder.ArenaScene).ToList();
+        Assert.Equal(keys.Length, scenes.Distinct().Count());
+        Assert.All(scenes, s => Assert.Contains("sol", s));
+        Assert.All(keys, k => Assert.Equal(3, NewMapBuilder.ArenaScenes(k).Distinct().Count()));
+        Assert.Contains("buses", NewMapBuilder.ArenaHazardHint(NewMapBuilder.NewArena("survival_gladiator_3")));
+        Assert.Contains("ciel", NewMapBuilder.ArenaHazardHint(NewMapBuilder.NewArena("survival_carrier_4")));
+        Assert.Equal("", NewMapBuilder.ArenaHazardHint(NewMapBuilder.NewArena("survival_retro_6")));
+        var noHazards = NewMapBuilder.NewArena("survival_gladiator_3"); noHazards.GameHazards = false;
+        Assert.Equal("", NewMapBuilder.ArenaHazardHint(noHazards));
+        Assert.All(keys, k => Assert.All(NewMapBuilder.ArenaScenes(k), v => Assert.Contains("sol", v)));
+        Assert.Equal(NewMapBuilder.ArenaScene("survival_volcano_2"), NewMapBuilder.NewArena("survival_volcano_2").Prompt);
+        string prompt = Sor4.Core.Story.StoryGenerator.ImagePrompt(scenes[2], 0, 2, "mon style");
+        Assert.Contains("Pas un croquis", prompt);
+        Assert.Contains("mon style", prompt);
+        Assert.Contains("usine", prompt);
     }
 
     [SampleFact]

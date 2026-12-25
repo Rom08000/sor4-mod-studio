@@ -8,19 +8,21 @@ namespace Sor4.App;
 public static class AiMaps
 {
     /// <summary>Crée l'image d'une carte de <paramref name="width"/> pixels (1 400 de haut) à partir d'une description.</summary>
-    public static async Task<RgbaImage> DrawAsync(string scene, int width, IProgress<double>? progress, string? title = null)
+    /// <param name="arena">Arène de Survie : largeur d'un écran, une seule image (pas de raccord), réglage « images par carte » ignoré.</param>
+    public static async Task<RgbaImage> DrawAsync(string scene, int width, IProgress<double>? progress, string? title = null, bool arena = false)
     {
         var client = AiKeyStore.Client();
         if (!client.CanDraw) throw new InvalidOperationException("Aucune IA d'images n'est prête : réglez-la dans Réglages ➜ 🤖 Intelligence artificielle (IA locale avec son adresse, ou OpenAI avec sa clé).");
         var (w, h) = client.ImageSize;
         string style = Services.Studio?.State.Ai.CustomImageStyle ?? "";
-        int target = Math.Clamp(width, NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx);
-        int wanted = Services.Studio?.State.Ai.ImagesPerMap ?? 0;
+        int minW = arena ? NewMapBuilder.ArenaMinWidthPx : NewMapBuilder.MinWidthPx, maxW = arena ? NewMapBuilder.ArenaMaxWidthPx : NewMapBuilder.MaxWidthPx;
+        int target = Math.Clamp(width, minW, maxW);
+        int wanted = arena ? 1 : Services.Studio?.State.Ai.ImagesPerMap ?? 0;
         if (client.CanChain)
         {
             // Une rue continue : chaque image prolonge la précédente, la limite mur / sol reste à la même hauteur.
             int n;
-            (n, target) = ChainedMap.Plan(target, wanted, w, h, NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx);
+            (n, target) = ChainedMap.Plan(target, wanted, w, h, minW, maxW);
             long seed = Random.Shared.NextInt64(1, 1L << 40);
             var chain = new List<RgbaImage>();
             byte[] mask = await Task.Run(() => TextureCodec.EncodePng(ChainedMap.Mask(w, h)));
@@ -49,6 +51,7 @@ public static class AiMaps
             return await Task.Run(() => ChainedMap.ToMap(ChainedMap.Stitch(chain), target));
         }
         int parts = wanted > 0 ? Math.Clamp(wanted, 1, 12) : StoryGenerator.PartsFor(width, w, h);
+        if (arena) parts = 1;
         var images = new List<RgbaImage>();
         for (int i = 0; i < parts; i++)
         {
@@ -58,6 +61,6 @@ public static class AiMaps
             images.Add(await Task.Run(() => TextureCodec.DecodePng(bytes)));
         }
         progress?.Report(1);
-        return await Task.Run(() => StoryGenerator.Compose(images, Math.Clamp(width, NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx)));
+        return await Task.Run(() => StoryGenerator.Compose(images, Math.Clamp(width, minW, maxW)));
     }
 }

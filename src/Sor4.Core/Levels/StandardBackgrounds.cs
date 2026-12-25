@@ -20,7 +20,7 @@ public sealed record StandardBackground(string Id, string Label, string Scene, i
 /// </summary>
 public static class StandardBackgrounds
 {
-    public const string Repo = "Rom08000/sor4-mod-studio", Tag = "fonds-v1";
+    public const string Repo = "Romain08000/sor4-mod-studio", Tag = "fonds-v1";
 
     public static IReadOnlyList<StandardBackground> Parse(string json)
     {

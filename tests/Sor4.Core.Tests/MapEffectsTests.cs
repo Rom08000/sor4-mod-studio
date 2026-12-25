@@ -137,6 +137,26 @@ public class MapEffectsTests
     }
 
     [SampleFact]
+    public void Level_flame_throwers_have_a_game_nozzle_in_the_decor_inside_the_screen()
+    {
+        var bf = Samples.Vanilla();
+        var s = Spec(null, StopEvent.FlameThrowers, StopEvent.None, StopEvent.FlameThrowers);
+        var flames = MapEffects.StopFlames(s);
+        Assert.Equal(4, flames.Count);
+        var (objects, _) = MapEffects.DecorObjects(bf, s);
+        var bases = objects.Where(o => o.GetMessage(11)?.GetMessage(1)?.Get(1)?.String == NewMapBuilder.FlameThrowerBase).ToList();
+        Assert.Equal(4, bases.Count);
+        Assert.All(bases, b => Assert.Null(b.GetMessage(11)!.Get(20)));
+        foreach (var st in s.Stops.Where(st => st.Event == StopEvent.FlameThrowers))
+        {
+            double ax = NewMapBuilder.StopX(s, st);
+            var xs = bases.Select(b => unchecked((long)b.GetMessage(11)!.GetMessage(2)!.Get(1)!.Varint) / 100.0).Where(x => x > ax - 1 && x < ax + NewMapBuilder.ArenaWidth + 1).ToList();
+            Assert.Equal(2, xs.Count);
+            Assert.All(xs, x => Assert.InRange(x, ax, ax + NewMapBuilder.ArenaWidth));   // buses dans l'écran de l'étape
+        }
+    }
+
+    [SampleFact]
     public void Every_ambience_and_flame_comes_from_the_game_and_is_declared()
     {
         var bf = Samples.Vanilla();
@@ -177,7 +197,7 @@ public class MapEffectsTests
         Assert.Contains(MapEffects.Door, Text(groups[1]));
         Assert.Contains("DoorBreak", Text(groups[1]));
         Assert.Contains(MapEffects.FlameThrower, Text(groups[2]));
-        Assert.DoesNotContain("flame_thrower_left", Text(groups[2])); // pas de lien vers une buse absente
+        Assert.DoesNotContain("flame_thrower_left", Text(groups[2])); // pas de lien : relié à une buse, le piège ne tire plus
         Assert.DoesNotContain("door", Text(groups[3]));
         var deps = NewMapBuilder.DepsOf(bf, LevelPath, "LevelData").Select(d => d.Name).ToList();
         Assert.Contains(MapEffects.GateHazard, deps);

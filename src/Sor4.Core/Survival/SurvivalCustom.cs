@@ -67,6 +67,12 @@ public static class SurvivalConfig
     public const int FBiome = 3, FStep = 14, FMaxRank = 19, FFirstRank = 23, FBossPercent = 26, FWeaponPercent = 28,
         FPause = 34, FHealing = 43, FStars = 44;
     public const int FBiomeLevel = 1, FBiomeAudio = 4;
+    /// <summary>Entrée d'arène : champ 2 = nombre d'états successifs du décor (decorStateStepCount, 4 pour l'usine).</summary>
+    public const int FDecorSteps = 2;
+    /// <summary>Racine : niveaux joués de suite dans un même lieu (levelsByLayer) et niveaux avant le premier lieu (levelsBeforeLayers, le dojo).</summary>
+    public const int FLevelsByLayer = 29, FLevelsBeforeLayers = 30;
+    /// <summary>Arènes au plus dans un lieu : la plus longue liste du jeu (8, lieu « rétro »). Au-delà, rien n'a été vérifié.</summary>
+    public const int MaxArenasPerBiome = 8;
 
     public static readonly (string Path, string Label)[] HealingItems =
     {
@@ -93,6 +99,13 @@ public static class SurvivalConfig
             string label = BiomeNames.TryGetValue(word, out var l) ? l : key;
             return new SurvivalBiome(key, label, i == 0, b.GetAll(FBiomeLevel).Count());
         }).ToList();
+    }
+
+    /// <summary>Niveaux avant le premier lieu (le dojo) et niveaux joués de suite dans un même lieu.</summary>
+    public static (int BeforePlaces, int ByPlace) Rhythm(Bigfile bf)
+    {
+        var m = Read(bf) ?? throw new InvalidDataException("Réglages de la Survie introuvables dans le jeu.");
+        return ((int)(m.Get(FLevelsBeforeLayers)?.Varint ?? 1), (int)(m.Get(FLevelsByLayer)?.Varint ?? 4));
     }
 
     /// <summary>Lieux où l'on peut ajouter une arène : tous, y compris le départ (le dojo, toujours joué en premier).</summary>
@@ -125,9 +138,15 @@ public static class SurvivalConfig
             }
             void AddAll()
             {
+                int total = (only ? 0 : entries.Count) + levels.Count;
+                if (total > MaxArenasPerBiome)
+                    throw new InvalidDataException($"Trop d'arènes dans le lieu « {key} » : {total}, le jeu en a au plus {MaxArenasPerBiome} dans un lieu.");
                 foreach (var lv in levels)
                 {
                     var e = ProtoMessage.Parse(model.ToBytes());
+                    // Le décor créé n'a pas d'états successifs (l'usine du jeu en a 4) : un seul, comme les arènes « rétro ».
+                    foreach (var old in e.GetAll(FDecorSteps).ToList()) e.Remove(old);
+                    e.Insert(ProtoField.CreateVarint(FDecorSteps, 1));
                     var r = new ProtoMessage();
                     r.Insert(ProtoField.CreateBytes(1, System.Text.Encoding.UTF8.GetBytes(lv)));
                     foreach (var old in e.GetAll(1).ToList()) e.Remove(old);

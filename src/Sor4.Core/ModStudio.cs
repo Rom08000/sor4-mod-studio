@@ -95,7 +95,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 29; // 29 = arènes de Survie créées (0.2.4) ; 28 = objets au sol et pièges (0.2.3)
+    public const int TweakEngineRevision = 32; // 32 = lance-flammes sans lien vers la buse (ils ne tiraient plus), buses aussi aux étapes des niveaux ; 31 = buses animées du jeu pour les lance-flammes, pas de pièges rétro dans les arènes (0.2.5) ; 30 = pièges du lieu dans les arènes, arène modèle la plus variée (0.2.5) ; 29 = arènes de Survie créées (0.2.4) ; 28 = objets au sol et pièges (0.2.3)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>
@@ -201,6 +201,9 @@ public sealed class ModStudio
 
     /// <summary>Arènes de la Survie du jeu (base actuelle).</summary>
     public List<Sor4.Core.Survival.SurvivalBiome> ReadSurvivalBiomes() => Sor4.Core.Survival.SurvivalConfig.Biomes(LoadBase());
+
+    /// <summary>Rythme de la Survie du jeu : niveaux avant le premier lieu (dojo) et niveaux joués de suite par lieu.</summary>
+    public (int BeforePlaces, int ByPlace) ReadSurvivalRhythm() => Sor4.Core.Survival.SurvivalConfig.Rhythm(LoadBase());
 
     /// <summary>Fonds de carte, ennemis et boss proposés par la page Niveaux.</summary>
     public (List<Sor4.Core.Levels.LevelBase> Bases, List<Sor4.Core.Levels.EnemyKind> Enemies) ReadLevelCatalog()

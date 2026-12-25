@@ -117,7 +117,7 @@ public sealed partial class LevelsPage
         var draw = Ui.Button("✨ Créer l'image", async (_, _) =>
         {
             spec.Prompt = prompt.Text.Trim();
-            if (spec.Prompt.Length < 5) { MainWindow.ShowWarning("Décrivez le décor en quelques mots (en anglais de préférence), par exemple : harbour docks at night with containers."); return; }
+            if (spec.Prompt.Length < 5) { MainWindow.ShowWarning("Décrivez le décor en quelques mots, par exemple : docks du port la nuit, avec des conteneurs."); return; }
             if (!await DrawAiAsync(spec)) return;
             // Animations assorties à la description, si rien n'est encore choisi (modifiables ensuite).
             var rnd = new Random();
