@@ -5,6 +5,21 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.3.1] - 2026-12-26
+
+### Ajouté
+- ✨ **Case « Qualité haute »** à côté de chaque création d'image (Histoires ➜ Créer automatiquement, éditeur de niveau, arènes de Survie et « Une arène par lieu »). Cochée, la carte est repassée à 1 400 px de haut (la taille des cartes du jeu) par morceaux de 1 024 px, avec une consigne de peinture détaillée et douce dans l'esprit des décors de SOR4, au lieu d'un simple agrandissement.
+- ⏱️ **Temps estimé** sous la case, recalculé selon ce qui est choisi : nombre de niveaux, volume (nombre d'étapes, donc longueur des cartes), modèle d'images, avec et sans qualité haute. Le message de confirmation avant de générer une histoire donne aussi ce total.
+
+### Changé
+- La qualité haute marche aussi avec 🌟 FLUX.3 klein : le ✨ 9B (ou le ⚡ 4B) est chargé pour ce passage. Sur une image de FLUX.3, il repasse à la force 0,6 (à 0,35, il la recopiait presque à l'identique).
+- Réglages : « Finition haute définition » renommée en « Qualité haute » (même réglage que la case).
+
+### Mesuré (RTX 3060 12 Go)
+- Qualité haute : environ 18 à 20 s par morceau avec le 9B ; un tronçon de 3 258 px = 8 morceaux ≈ 2 min 30, chargement compris.
+- Exemple affiché par le studio : 6 niveaux en volume Normal avec le 4B ≈ 23 min, ou ≈ 1 h 09 en qualité haute. Avec FLUX.3, environ 10 min par niveau, ou 25 à 30 min en qualité haute (estimation).
+- Limite : le gain est réel mais modeste. Les contours s'adoucissent et les matières sont mieux peintes, mais le dessin d'ensemble reste celui du modèle.
+
 ## [0.3.0] - 2026-12-26
 
 ### Changé

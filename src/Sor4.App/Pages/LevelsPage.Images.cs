@@ -102,10 +102,14 @@ public sealed partial class LevelsPage
         catch (Exception ex) { MainWindow.ShowWarning("Décor illisible 😕\n\n" + ex.Message); return false; }
     }
 
+    /// <summary>Largeur demandée à l'IA pour la carte de ce niveau (ses étapes, plus de quoi marcher).</summary>
+    private static int AiMapWidth(NewMapSpec spec) =>
+        Math.Max(spec.Source == NewMapSpec.SourceDrawn ? 0 : spec.WidthPx, NewMapBuilder.WidthFor(Math.Max(spec.Stops.Count, NewMapBuilder.MinStops)) + 3000);
+
     /// <summary>Fait créer l'image de la carte par l'IA d'après la description <see cref="NewMapSpec.Prompt"/>.</summary>
     private async Task<bool> DrawAiAsync(NewMapSpec spec)
     {
-        int width = Math.Max(spec.Source == NewMapSpec.SourceDrawn ? 0 : spec.WidthPx, NewMapBuilder.WidthFor(Math.Max(spec.Stops.Count, NewMapBuilder.MinStops)) + 3000);
+        int width = AiMapWidth(spec);
         if (await AiStatus.CheckLocalAsync(true, false) is { } problem) { MainWindow.ShowWarning(problem); return false; }
         RgbaImage? made = null;
         bool done = await MainWindow.Instance.RunBusy("✨ Création de l'image de la carte…", async p => made = await AiMaps.DrawAsync(spec.Prompt!, width, p), "✨");

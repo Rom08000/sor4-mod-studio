@@ -494,7 +494,7 @@ public static class StoryGenerator
                 spec.Stops.Add(stop);
             }
             // Carte assez longue pour marcher un peu entre deux combats (sans longue marche à vide).
-            spec.WidthPx = Math.Clamp((int)Math.Ceiling((58 + (stops - 1) * (NewMapBuilder.ArenaWidth + 9)) * NewMapBuilder.PxPerUnit), NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx);
+            spec.WidthPx = LevelWidth(stops);
             spec.HeightPx = MapImage.StandardHeight;
             NewMapBuilder.Spread(spec);
             spec.Ambience = idea.Ambience;
@@ -515,6 +515,18 @@ public static class StoryGenerator
     public static List<List<string>> Chapters(IEnumerable<CustomLevel> levels) => levels.Select(l => new List<string> { l.StagePath(0) }).ToList();
 
     // ---------- Images (IA) ----------
+
+    /// <summary>Largeur de la carte d'un niveau d'histoire de <paramref name="stops"/> étapes (assez pour marcher un peu entre deux combats).</summary>
+    public static int LevelWidth(int stops) =>
+        Math.Clamp((int)Math.Ceiling((58 + (stops - 1) * (NewMapBuilder.ArenaWidth + 9)) * NewMapBuilder.PxPerUnit), NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx);
+
+    /// <summary>Largeurs des cartes d'une histoire : étapes selon le volume (4, 5 ou 6 au départ, jusqu'à 2 de plus vers la fin).</summary>
+    public static IReadOnlyList<int> StoryWidths(int levels, int volume) =>
+        Enumerable.Range(0, Math.Max(1, levels)).Select(i =>
+        {
+            double p = levels == 1 ? 0.5 : i / (double)(levels - 1);
+            return LevelWidth(Math.Clamp(new[] { 4, 5, 6 }[Math.Clamp(volume, 0, 2)] + (int)Math.Round(p * 2), NewMapBuilder.MinStops, 8));
+        }).ToList();
 
     /// <summary>Description complète envoyée à l'IA d'images pour une partie de la carte.</summary>
     public static string ImagePrompt(string scene, int part, int parts, string? style = null) =>

@@ -178,6 +178,9 @@ public sealed partial class LevelsPage
         card.Children.Add(AssembleCard(spec, assemble));
         card.Children.Add(ai);
         card.Children.Add(Ui.Row(prompt, draw));
+        var (quality, _) = QualityBox.Build(() => new[] { AiMapWidth(spec) }, arena: false);
+        if (quality is FrameworkElement qe) qe.Margin = new Thickness(24, 0, 0, 0);
+        card.Children.Add(quality);
         var studio = Services.Studio!;
         var aiSet = studio.State.Ai;
         var style = PromptEditor.Build("Style demandé à l'IA des images",

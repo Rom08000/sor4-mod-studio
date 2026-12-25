@@ -208,3 +208,10 @@ Chaque mod sera converti en **liste de modifications** par rapport au jeu d'orig
 - `AiMaps.DrawAsync` (IA locale) : tronçons sans esquisse (`DrawFromAsync` avec `init` vide ➜ pas d'`init_image`), puis `SeamsAsync` avec `AiClient.SeamModelAsync` (modèle choisi s'il repeint, sinon 9B s'il est sur le PC, sinon 4B s'il est sur le PC, sinon aucun) et `EnsureLoadedAsync`. Finition HD seulement si les tronçons viennent d'un modèle qui repeint (4B / 9B).
 - L'ancienne chaîne (`ChainedMap.FirstGuide`/`NextGuide`/`Mask`/`MatchColors`/`Stitch`) n'est plus appelée pour les cartes ; `ChainedMap.Resize`, `ToMap` et `FloorLine` restent utilisés.
 
+## Qualité haute et temps estimé (0.3.1)
+
+- `Ai/MapTime.cs` : `Seconds(preset, width, arena, high, wanted)` d'après les mesures sur RTX 3060 (tronçon FLUX.3 58 s, 9B 38 s, 4B 20 s ; raccord 30 s (15 s pour le 4B) ; morceau HD 20 s (9 s pour le 4B) ; chargement 25 s aller et retour pour FLUX.3) ; `Text` (« environ 6 min », « environ 1 h 05 »). Null hors modèle local connu.
+- `StoryGenerator.LevelWidth(stops)` / `StoryWidths(levels, volume)` : même calcul que la génération (4, 5 ou 6 étapes, jusqu'à 2 de plus vers la fin).
+- `App/QualityBox.cs` : case + ligne de temps ; cochée = `AiSettings.HdAll`, décochée = `HdNever` (même réglage que Réglages ➜ 🤖). Utilisée dans `StoriesPage` (avec `count` et `vol`), `LevelsPage.Editeur` (`AiMapWidth`) et `SurvivalPage.Arenes` (arène seule, et une par lieu ouvert).
+- `AiMaps.FinishAsync` : si le modèle chargé ne repeint pas une zone (FLUX.3), charge `SeamModelAsync()` et passe à `HdStrengthOverFlux` = 0,6 ; ajoute `HdDetail` à la consigne. La finition n'est plus sautée après des tronçons FLUX.3.
+

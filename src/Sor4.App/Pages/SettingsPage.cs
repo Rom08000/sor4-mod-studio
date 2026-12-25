@@ -308,7 +308,7 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
         perMap.SelectedItem = perMap.Items.Cast<ComboBoxItem>().FirstOrDefault(c => (int)c.Tag == ai.ImagesPerMap) ?? perMap.Items[0];
         AutomationProperties.SetName(perMap, "Nombre d'images par carte");
         var hd = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 2) };
-        hd.Items.Add(new ComboBoxItem { Content = "✨ Arènes et niveaux (conseillé, le plus beau)", Tag = AiSettings.HdAll });
+        hd.Items.Add(new ComboBoxItem { Content = "✨ Qualité haute : arènes et niveaux (le plus proche du jeu, bien plus long)", Tag = AiSettings.HdAll });
         hd.Items.Add(new ComboBoxItem { Content = "🏟️ Arènes seulement (niveaux plus rapides)", Tag = AiSettings.HdArenas });
         hd.Items.Add(new ComboBoxItem { Content = "⚡ Jamais (le plus rapide, images moins fines)", Tag = AiSettings.HdNever });
         hd.SelectedItem = hd.Items.Cast<ComboBoxItem>().FirstOrDefault(c => (string)c.Tag == ai.HdFinish) ?? hd.Items[0];

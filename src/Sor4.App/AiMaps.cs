@@ -37,13 +37,10 @@ public static class AiMaps
                 sections.Add(await Task.Run(() => ChainedMap.Resize(TextureCodec.DecodePng(bytes), w, h)));
             }
             var strip = await Task.Run(() => { SectionMap.Harmonize(sections, ChainedMap.FloorLine); return SectionMap.Stitch(sections); });
-            var sectionModel = await client.LoadedImageModelAsync();
             if (n > 1) await SeamsAsync(client, strip, n, w, scene, style, title, seed);
             progress?.Report(1);
             var map = await Task.Run(() => ChainedMap.ToMap(strip, target));
-            // Un modèle qui ne repeint pas une zone (FLUX.3) peint déjà net : pas de finition par-dessus ses tronçons.
-            bool sectionsCanInpaint = sectionModel is not { } sm || Sor4.Core.Ai.ImageModelPreset.Find(sm.Repo) is not { } sp || sp.Inpaint;
-            return sectionsCanInpaint ? await FinishAsync(client, map, StoryGenerator.ImagePrompt(scene, 0, 1, style), title, arena) : map;
+            return await FinishAsync(client, map, StoryGenerator.ImagePrompt(scene, 0, 1, style), title, arena);
         }
         int parts = wanted > 0 ? Math.Clamp(wanted, 1, 12) : StoryGenerator.PartsFor(width, w, h);
         if (arena) parts = 1;
@@ -100,8 +97,16 @@ public static class AiMaps
     {
         string mode = Services.Studio?.State.Ai.HdFinish ?? Sor4.Core.Ai.AiSettings.HdAll;
         if (mode == Sor4.Core.Ai.AiSettings.HdNever || (mode == Sor4.Core.Ai.AiSettings.HdArenas && !arena)) return map;
-        // FLUX.3 dessine déjà net à 2 048 px mais ne sait pas repeindre une zone masquée : pas de finition.
-        if (!await client.LoadedCanInpaintAsync()) { Services.Log("Finition HD : non disponible avec ce modèle d'images (il ne repeint pas une zone), image agrandie seulement."); return map; }
+        // Qualité haute avec FLUX.3 (qui ne repeint pas une zone) : le 9B, ou le 4B, fait ce passage s'il est sur le PC.
+        double strength = HdStrength;
+        if (!await client.LoadedCanInpaintAsync())
+        {
+            strength = HdStrengthOverFlux;
+            if (await client.SeamModelAsync() is { } fix && await client.EnsureLoadedAsync(fix, t => MainWindow.Instance.SetBusyText(t)))
+                Services.Log($"Qualité haute : {fix.Short} chargé pour repasser l'image à {map.Height} px de haut.");
+            if (!await client.LoadedCanInpaintAsync()) { Services.Log("Qualité haute : ni le 9B ni le 4B sur le PC, image agrandie seulement."); return map; }
+        }
+        prompt += HdDetail;
         var tiles = ImageScale.Tiles(map.Width, map.Height);
         byte[] mask = await Task.Run(() => TextureCodec.EncodePng(new RgbaImage(tiles[0].Size, tiles[0].Size, Enumerable.Repeat((byte)255, tiles[0].Size * tiles[0].Size * 4).ToArray(), false)));
         var done = new List<((int X, int Y, int Size) Tile, RgbaImage Image)>();
@@ -114,7 +119,7 @@ public static class AiMaps
             try
             {
                 byte[] part = await Task.Run(() => TextureCodec.EncodePng(Crop(map, t.X, t.Y, t.Size)));
-                var bytes = await client.DrawFromAsync(prompt, part, mask, HdStrength, seed + i, default, t.Size, t.Size);
+                var bytes = await client.DrawFromAsync(prompt, part, mask, strength, seed + i, default, t.Size, t.Size);
                 done.Add((t, await Task.Run(() => TextureCodec.DecodePng(bytes))));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -128,8 +133,17 @@ public static class AiMaps
         return done.Count == 0 ? map : await Task.Run(() => ImageScale.Blend(map, done));
     }
 
+    /// <summary>Ce que la qualité haute demande en plus : le rendu des décors peints du jeu, détaillé et doux.</summary>
+    public const string HdDetail = " Peinture numérique détaillée et douce, comme les décors peints de Streets of Rage 4 : textures fines (briques, béton, métal, bois), petits détails nets, lumières douces, pas de gros contours noirs.";
+
     /// <summary>Force de la finition : assez pour redessiner les traits et les textures, trop faible pour changer le décor.</summary>
     public const double HdStrength = 0.35;
+
+    /// <summary>
+    /// Force quand le 9B repasse une image de FLUX.3 : à 0,35 il la recopiait presque à l'identique (essai : aucune différence) ;
+    /// à 0,6 il adoucit les contours et peint les matières sans changer le décor ni laisser de raccord entre morceaux ; à 0,8 il change le décor.
+    /// </summary>
+    public const double HdStrengthOverFlux = 0.6;
 
     static RgbaImage Crop(RgbaImage src, int x0, int y0, int size)
     {

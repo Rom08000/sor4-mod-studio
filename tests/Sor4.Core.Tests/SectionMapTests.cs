@@ -52,3 +52,21 @@ public class SectionSeamInitTests
         Assert.InRange(At(512), 100, 155); Assert.Equal(0, At(0)); Assert.Equal(255, At(1023));
     }
 }
+
+public class MapTimeTests
+{
+    [Fact]
+    public void Estimates_grow_with_quality_and_length()
+    {
+        var f3 = Sor4.Core.Ai.ImageModelPreset.Best;
+        double low = Sor4.Core.Ai.MapTime.Seconds(f3, 13032, false, false)!.Value, high = Sor4.Core.Ai.MapTime.Seconds(f3, 13032, false, true)!.Value;
+        Assert.InRange(low, 300, 420);          // mesuré : environ 6 min pour 4 tronçons
+        Assert.True(high >= low + 600);
+        Assert.True(Sor4.Core.Ai.MapTime.Seconds(f3, 21300, false, false) > low);
+        Assert.Null(Sor4.Core.Ai.MapTime.Seconds(null, 13032, false, true));
+        Assert.Equal("environ 6 min", Sor4.Core.Ai.MapTime.Text(355));
+        Assert.Equal("environ 1 h 05", Sor4.Core.Ai.MapTime.Text(3900));
+        var widths = StoryGenerator.StoryWidths(6, 1);
+        Assert.Equal(6, widths.Count); Assert.True(widths[^1] > widths[0]);
+    }
+}

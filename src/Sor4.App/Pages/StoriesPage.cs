@@ -198,7 +198,9 @@ public sealed class StoriesPage : UserControl, IRefreshable
         var imageStyle = PromptEditor.Build("Style demandé à l'IA des images",
             "Ce texte est envoyé avant la description du décor de chaque carte. Gardez « Aucun personnage, aucun texte » pour éviter des personnages ou du texte dans le décor.",
             () => StoryGenerator.StylePrompt, () => ai.CustomImageStyle, v => { ai.CustomImageStyle = v; studio.SaveState(); });
-        void Gate() { storyPrompt.IsEnabled = useDesign.IsChecked == true; imageStyle.IsEnabled = useDraw.IsChecked == true; }
+        var (quality, refreshQuality) = QualityBox.Build(() => StoryGenerator.StoryWidths((int)count.Value, vol.SelectedIndex), arena: false);
+        count.ValueChanged += (_, _) => refreshQuality(); vol.SelectionChanged += (_, _) => refreshQuality();
+        void Gate() { quality.IsEnabled = useDraw.IsChecked == true; storyPrompt.IsEnabled = useDesign.IsChecked == true; imageStyle.IsEnabled = useDraw.IsChecked == true; }
         useDesign.Checked += (_, _) => Gate(); useDesign.Unchecked += (_, _) => Gate();
         useDraw.Checked += (_, _) => Gate(); useDraw.Unchecked += (_, _) => Gate();
         Gate();
@@ -210,7 +212,12 @@ public sealed class StoriesPage : UserControl, IRefreshable
             var req = new StoryRequest { Name = n, Levels = (int)count.Value, Difficulty = diff.SelectedIndex, Volume = vol.SelectedIndex, Retro = retro.IsChecked == true };
             bool design = useDesign.IsChecked == true, draw = useDraw.IsChecked == true, reusing = reuse.IsChecked == true;
             if (await AiStatus.CheckLocalAsync(draw, design) is { } problem) { MainWindow.ShowWarning(problem); return; }
-            if (draw && !MainWindow.Confirm($"L'IA va créer environ {req.Levels * 5} images ({req.Levels} cartes). Avec une IA locale, comptez souvent une minute par image ; avec OpenAI, c'est payant. On y va ?")) return;
+            var chosenModel = studio.State.Ai.ImageProvider == AiSettings.Local ? Sor4.Core.Ai.ImageModelPreset.Find(studio.State.Ai.LocalImageModel) : null;
+            double total = chosenModel == null ? 0 : StoryGenerator.StoryWidths(req.Levels, req.Volume)
+                .Sum(w => Sor4.Core.Ai.MapTime.Seconds(chosenModel, w, false, studio.State.Ai.HdFinish == AiSettings.HdAll, studio.State.Ai.ImagesPerMap) ?? 0);
+            if (draw && !MainWindow.Confirm(total > 0
+                    ? $"L'IA va peindre {req.Levels} cartes avec {chosenModel!.Short}{(studio.State.Ai.HdFinish == AiSettings.HdAll ? " en qualité haute" : "")} : {Sor4.Core.Ai.MapTime.Text(total)} au total (ordre de grandeur). On y va ?"
+                    : $"L'IA va créer les images de {req.Levels} cartes. Avec OpenAI, c'est payant. On y va ?")) return;
             List<CustomLevel>? made = null;
             string? title = null;
 
@@ -283,7 +290,7 @@ public sealed class StoriesPage : UserControl, IRefreshable
             countLabel, count,
             Ui.Text("🎚️ Difficulté", 13, FontWeights.SemiBold), diff,
             Ui.Text("📏 Volume (longueur des niveaux)", 13, FontWeights.SemiBold), vol,
-            retro, WithHint(useDesign, false), WithHint(useDraw, true), reuse, storyPrompt, imageStyle,
+            retro, WithHint(useDesign, false), WithHint(useDraw, true), quality, reuse, storyPrompt, imageStyle,
             aiLine,
             go), Ui.Res("J3"));
     }

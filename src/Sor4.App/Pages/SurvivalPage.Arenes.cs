@@ -87,6 +87,7 @@ public sealed partial class SurvivalPage
                      "Les vagues, la musique, les armes et la sortie vers le niveau suivant restent celles du jeu ; c'est le décor qui est nouveau, " +
                      "avec les pièges et les objets au sol que vous choisissez. Cochez-la ensuite dans une survie (ci-dessous) pour la jouer."),
             list, Ui.Row(create, random, set),
+            QualityBox.Build(() => Enumerable.Repeat(NewMapBuilder.ArenaDefaultWidthPx, Math.Max(1, OpenBiomes().Count)).ToList(), arena: true).View,
             Ui.Muted("🎲 « Au hasard » tire un lieu, une de ses scènes, l'ambiance et les objets au sol, puis l'IA peint l'image : il ne reste qu'à enregistrer. " +
                      "« Une arène par lieu » en crée une dans chacun des lieux, d'un coup, et prépare une survie qui les joue toutes.")), Ui.Res("J1"));
     }
@@ -378,6 +379,7 @@ public sealed partial class SurvivalPage
         panel.Children.Add(Ui.Text("🖼️ Image de l'arène", 13, FontWeights.SemiBold));
         panel.Children.Add(Ui.Muted("✨ L'IA peint un décor dans le thème du lieu choisi. Vous pouvez changer la description."));
         panel.Children.Add(Ui.Row(prompt, reroll, ai));
+        panel.Children.Add(QualityBox.Build(() => new[] { NewMapBuilder.ArenaDefaultWidthPx }, arena: true).View);
         panel.Children.Add(Ui.Row(file, game, drawn));
         panel.Children.Add(pieces);
         panel.Children.Add(preview); panel.Children.Add(info);
