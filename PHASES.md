@@ -31,3 +31,4 @@ Le clonage de personnage (phase 5) permettra à deux joueurs qui prennent le mê
 - Clonage de personnage (phase 5) : dupliquer une entrée `CharacterData` pour qu'un deuxième joueur ait ses propres réglages.
 - Validation sous Windows et en jeu de toutes les fonctions v0.1.
 - Mods de textures : vérifier en jeu qu'une texture ajoutée en fin de `textures` (dimensions différentes de l'original) s'affiche correctement ; vérifier le thème sombre des listes, onglets et dialogues.
+- Événements de niveau : la porte défoncée est vérifiée en jeu (0.2.1, entrée peinte derrière elle). Restent à voir en jeu : la grille qui s'ouvre et les lance-flammes aux bords.

@@ -57,6 +57,22 @@ public class MapEffectsTests
     }
 
     [Fact]
+    public void Broken_door_gets_a_painted_doorway_behind_it()
+    {
+        var s = Spec(null, StopEvent.None, StopEvent.DoorBreak);
+        var img = MapImage.Generate(s.WidthPx, s.HeightPx, s.FloorBottomPx, s.FloorTopPx);
+        int x = Assert.Single(MapEffects.DoorwaysPx(s));
+        Assert.InRange(x, 0, s.WidthPx);
+        var painted = MapSupports.Paint(img, s);
+        int foot = s.HeightPx - s.FloorTopPx + 20;
+        int Lum(RgbaImage im, int px, int py) { int i = (py * im.Width + px) * 4; return im.Pixels[i] + im.Pixels[i + 1] + im.Pixels[i + 2]; }
+        Assert.True(Lum(painted, x + 40, foot - 300) < 120);                 // ouverture sombre juste derrière la porte
+        Assert.NotEqual(Lum(img, x - 150, foot - 300), Lum(painted, x - 150, foot - 300)); // mur autour
+        Assert.Equal(Lum(img, x - 1200, foot - 300), Lum(painted, x - 1200, foot - 300));  // rien ailleurs
+        Assert.Same(img, MapSupports.Paint(img, Spec(null, StopEvent.Gate)));
+    }
+
+    [Fact]
     public void Scene_picks_matching_effects_and_ai_answer_is_checked()
     {
         var rnd = new Random(1);

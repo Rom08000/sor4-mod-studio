@@ -367,6 +367,16 @@ public static class MapEffects
         return n;
     }
 
+    /// <summary>Position de la porte défoncée dans la zone de combat (unités), partagée avec l'entrée peinte.</summary>
+    public static double DoorX(double arenaX) => arenaX + NewMapBuilder.ArenaWidth * 0.62;
+
+    /// <summary>Écart entre le bord haut du sol et le pied de la porte (unités).</summary>
+    public const double DoorBackOffset = 0.2;
+
+    /// <summary>Pied des portes défoncées dans l'image de la carte (pixels depuis la gauche), une par étape concernée.</summary>
+    public static List<int> DoorwaysPx(NewMapSpec s) => s.Stops.Where(st => st.Event == StopEvent.DoorBreak)
+        .Select(st => (int)Math.Round((DoorX(NewMapBuilder.StopX(s, st)) - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit)).ToList();
+
     /// <summary>Nombre d'ennemis de l'étape qui sortent de la grille (la moitié, au moins 1, au plus 4).</summary>
     public static int GateCount(MapStop stop) => stop.Event == StopEvent.Gate ? Math.Clamp(stop.Total / 2, 1, 4) : 0;
 
@@ -398,8 +408,9 @@ public static class MapEffects
             case StopEvent.DoorBreak:
             {
                 // Comme le début du niveau 1-1 : la porte, et un Donovan derrière qui la défonce dès l'arrivée.
-                double dx = arenaX + NewMapBuilder.ArenaWidth * 0.62;
-                nodes.Add(Node(t.DoorNode, 40, dx, back + 0.2));
+                // L'entrée (mur et ouverture sombre) est peinte dans la carte au même endroit (MapSupports.Paint).
+                double dx = DoorX(arenaX);
+                nodes.Add(Node(t.DoorNode, 40, dx, floorHigh - DoorBackOffset));
                 nodes.Add(Node(t.Breaker, 41, dx + 2.0, back - 0.2));
                 var act = Copy(t.ActivatePlaced);
                 var a4 = act.GetMessage(4)!;

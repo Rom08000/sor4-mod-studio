@@ -62,9 +62,13 @@ public static class MapSupports
     public static RgbaImage Paint(RgbaImage image, NewMapSpec s)
     {
         var lights = Effective(s).Where(l => l.Support).ToList();
-        if (lights.Count == 0) return image;
+        var doors = MapEffects.DoorwaysPx(s);
+        if (lights.Count == 0 && doors.Count == 0) return image;
         var src = image.Premultiplied ? Unpremultiply(image) : image;
         var c = new Canvas(src.Width, src.Height, (byte[])src.Pixels.Clone());
+        // Entrées d'abord : les supports des flammes, posés au bord du sol, restent devant le mur.
+        int doorFoot = src.Height - (s.FloorTopPx - (int)Math.Round(MapEffects.DoorBackOffset * NewMapBuilder.PxPerUnit));
+        foreach (int x in doors) Doorway(c, x, doorFoot);
         foreach (var l in lights)
         {
             double x = l.XPx, y = src.Height - l.YPx; // pied de la flamme, origine en haut
@@ -147,6 +151,38 @@ public static class MapSupports
         c.Shape(Ellipse(x, y + 4, 40, 6), Ember, (255, 214, 120), ink: false); // braises
     }
 
+    private static readonly (byte R, byte G, byte B) Wall = (66, 64, 74), WallLight = (132, 128, 138), Brick = (104, 52, 42), BrickLight = (156, 84, 62),
+        Frame = (48, 44, 50), FrameLight = (96, 90, 98), Dark = (10, 9, 12), DarkLight = (34, 30, 38);
+
+    /// <summary>
+    /// Entrée de service pour la porte défoncée : pan de mur en briques avec corniche, encadrement et ouverture sombre,
+    /// applique allumée au-dessus. La porte du jeu (vue de biais, gonds à gauche, ouverte vers le joueur) a été mesurée en jeu :
+    /// gond à 42 px à gauche de son point d'ancrage, de 87 à 561 px au-dessus de lui (mesures en jeu, chantier, 0.2.1) ; l'ouverture part donc de là vers la droite.
+    /// <paramref name="x"/>, <paramref name="foot"/> : point d'ancrage de la porte dans l'image (origine en haut).
+    /// </summary>
+    private static void Doorway(Canvas c, double x, double foot)
+    {
+        double hinge = x - 42, sill = foot - 87, openW = 240, openH = 480, top = sill - openH;
+        double wl = hinge - 190, wr = hinge + openW + 190, wt = top - 230;
+        c.Shadow(Box(wl + 14, sill - 6, wr - wl, 26, 10), 0.35);                         // ombre au pied du mur
+        c.Shape(Box(wl, wt, wr - wl, sill - wt, 4), Brick, BrickLight);                   // pan de mur
+        for (double by = wt + 46; by < sill - 30; by += 46)                               // joints des briques (encre légère)
+        {
+            c.Shade(Box(wl + 6, by, wr - wl - 12, 3, 1), 0.45);
+            double off = ((int)((by - wt) / 46) % 2) * 45;
+            for (double bx = wl + 20 + off; bx < wr - 20; bx += 90) c.Shade(Box(bx, by - 43, 3, 43, 1), 0.35);
+        }
+        c.Shape(Box(wl - 24, wt - 34, wr - wl + 48, 40, 4), Wall, WallLight);              // corniche
+        c.Shape(Box(wl - 10, sill - 34, wr - wl + 20, 34, 3), Wall, WallLight);            // soubassement
+        c.Shape(Box(hinge - 26, top - 30, openW + 52, openH + 30, 3), Frame, FrameLight);  // encadrement
+        c.Shape(Box(hinge, top, openW, openH, 2), Dark, DarkLight, ink: false);            // ouverture sombre (couloir)
+        c.Shape(Box(hinge - 40, sill - 14, openW + 80, 16, 3), Wall, WallLight);           // seuil
+        double lx = hinge + openW / 2, ly = top - 120;                                     // applique au-dessus de l'entrée
+        c.Glow(lx, ly + 30, 260, (255, 196, 110), 0.30);
+        c.Shape(Box(lx - 34, ly - 16, 68, 14, 4), Frame, FrameLight);
+        c.Shape(Bowl(lx, ly, 30, 30), (230, 190, 110), (255, 236, 180));
+    }
+
     // ---------- Petit moteur de dessin anticrénelé ----------
 
     /// <summary>Forme : test « dedans » avec une marge (pour le contour à l'encre) et rectangle englobant.</summary>
@@ -192,6 +228,13 @@ public static class MapSupports
                 return (Clip(dark.R + (light.R - dark.R) * t + grain), Clip(dark.G + (light.G - dark.G) * t + grain), Clip(dark.B + (light.B - dark.B) * t + grain));
             });
         }
+
+        /// <summary>Trait d'ombre anticrénelé (joints, rainures) : assombrit sans contour.</summary>
+        public void Shade(Form f, double strength) => Fill(f, 0, (_, _, x, y) =>
+        {
+            int i = (y * w + x) * 4;
+            return ((byte)(Px[i] * (1 - strength)), (byte)(Px[i + 1] * (1 - strength)), (byte)(Px[i + 2] * (1 - strength)));
+        });
 
         /// <summary>Ombre douce (assombrissement) posée sous ou derrière un objet.</summary>
         public void Shadow(Form f, double strength)

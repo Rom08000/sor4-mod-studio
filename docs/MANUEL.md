@@ -266,7 +266,7 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
    - **Objets** : de 0 à 8 objets cassables par étape (tonneau, caisse, poubelle, vase, tonneau explosif…), qui contiennent au choix : 🎲 vie et argent, 🎁 de tout (vie, armes, étoile), 🔪 armes variées, 🍎 pommes, 🍗 poulets, 🍗✨ poulets dorés, ⭐ étoiles, 💰 argent, 🎯 un objet précis (une trentaine d'armes et de bonus du jeu : katana, épée de feu, grenade, sabre laser…) ou rien. L'aperçu les montre à leur place.
    - **Événement 🧪** (à l'essai), au début de l'étape, avec les objets du jeu (ils apportent leur propre image) :
      - 🚪 **une grille s'ouvre et des ennemis en sortent** : la grille de cellule du niveau 2, au fond de la zone de combat ; la moitié des ennemis de l'étape (4 au plus) attendent derrière, sortent, puis elle se referme ;
-     - 💥 **un Donovan défonce une porte** (comme au début du niveau 1), en plus des ennemis de l'étape ;
+     - 💥 **un Donovan défonce une porte** (comme au début du niveau 1), en plus des ennemis de l'étape. Le logiciel dessine dans la carte une petite entrée en briques (encadrement, couloir sombre, applique) juste derrière la porte, pour qu'elle ne flotte pas au milieu du décor ;
      - 🔥 **lance-flammes aux bords** : deux lance-flammes du mode Survie, à gauche et à droite de la zone de combat.
      Un rocher qui tombe n'existe pas dans le jeu.
    - **✨ Image créée par l'IA** : après la création, l'ambiance, les flammes automatiques et un événement sont choisis d'après la description (pluie pour une ruelle sous la pluie, torches pour des égouts, grille pour un commissariat…), si vous n'aviez encore rien choisi. Tout reste modifiable. **🎲 Aléatoire** en fait autant.

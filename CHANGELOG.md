@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.1] - 2026-12-25
+
+### Corrigé
+- 🚪 **Porte défoncée au milieu de nulle part** : la porte que Donovan enfonce était posée seule devant le décor (clôture, ciel). Le logiciel dessine maintenant une entrée en briques juste derrière elle dans la carte, la porte s'ouvre depuis son encadrement (vérifié en jeu sur le chantier) ; les niveaux déjà installés sont réécrits automatiquement au démarrage.
+
 ## [0.2.0] - 2026-12-25
 
 Première version stable : menu perso, niveaux créés, flammes, poussière et glisser-déposer essayés dans le vrai jeu.
