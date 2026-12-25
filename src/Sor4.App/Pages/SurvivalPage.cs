@@ -10,7 +10,7 @@ namespace Sor4.App.Pages;
 /// Survie personnalisée : elle remplace le contenu du mode Survie du jeu (même menu, mêmes arènes, mêmes vagues),
 /// en réglant la force des vagues, la montée en puissance, le soin et les étoiles. Réversible à tout moment.
 /// </summary>
-public sealed class SurvivalPage : UserControl, IRefreshable
+public sealed partial class SurvivalPage : UserControl, IRefreshable
 {
     public const string OriginLabel = "🏟️ Survie d'origine";
     private readonly StackPanel _root = new();
@@ -44,7 +44,7 @@ public sealed class SurvivalPage : UserControl, IRefreshable
         _root.Children.Add(Ui.Card(Ui.Stack(
             Ui.Sub("🎬 Survie jouée"),
             Ui.Muted("Dans le jeu : menu « Survie », comme d'habitude. Le menu, les arènes, les ennemis et les bonus restent ceux du jeu ; c'est le dosage qui change " +
-                     "(force des vagues, montée en puissance, soin entre les niveaux, étoiles). Retour à la Survie d'origine quand vous voulez. " +
+                     "(force des vagues, montée en puissance, soin entre les niveaux, étoiles), plus les arènes que vous créez. Retour à la Survie d'origine quand vous voulez. " +
                      "La « Reprise en Survie » (Réglages) marche aussi avec une survie personnalisée."),
             Ui.Muted("🎁 Les améliorations (dégâts, régénération, armes dorées, coups spéciaux de feu…) restent proposées à la fin de chaque niveau, exactement comme dans la Survie d'origine, y compris avec une survie personnalisée."),
             Ui.Text(active == null ? "En ce moment : 🏟️ Survie d'origine" : $"En ce moment : 🔥 {active}", 16, FontWeights.SemiBold, Ui.Res("Violet")),
@@ -62,7 +62,8 @@ public sealed class SurvivalPage : UserControl, IRefreshable
         {
             var t = Ui.Text($"🔥 {sv.Name}  ·  départ {sv.StartPercent} %, montée {sv.GrowthPercent} %, plafond {sv.MaxPercent} %");
             t.VerticalAlignment = VerticalAlignment.Center; t.Width = 520;
-            var b = Ui.Button("✏️ Modifier", (_, _) => { _edit = sv.Clone(); _editOriginal = sv.Name; Build(); });
+            if (sv.Arenas.Count > 0) t.Text += $"  ·  🗺️ {sv.Arenas.Count} arène(s)";
+            var b = Ui.Button("✏️ Modifier", (_, _) => { _edit = sv.Clone(); _editOriginal = sv.Name; _arena = null; Build(); });
             AutomationProperties.SetName(b, "Modifier " + sv.Name);
             list.Children.Add(Ui.Row(t, b));
         }
@@ -70,7 +71,7 @@ public sealed class SurvivalPage : UserControl, IRefreshable
         {
             var sv = CustomSurvival.Preset(kind);
             sv.Name = NewName(sv.Name);
-            _edit = sv; _editOriginal = null; Build();
+            _edit = sv; _editOriginal = null; _arena = null; Build();
         });
         _root.Children.Add(Ui.Card(Ui.Stack(
             Ui.Sub("📚 Mes survies"),
@@ -79,6 +80,10 @@ public sealed class SurvivalPage : UserControl, IRefreshable
             Ui.Row(New("detente", "🙂 Détente"), New("marathon", "🏃 Marathon"), New("boss", "👑 Boss"), New("brutale", "💀 Brutale"), New("", "➕ Vide (comme l'origine)"))), Ui.Res("Orange")));
 
         if (_edit != null) _root.Children.Add(Editor(_edit));
+
+        // 3) Mes arènes (cartes neuves)
+        _root.Children.Add(ArenasCard());
+        if (_arena != null) _root.Children.Add(ArenaEditor(_arena));
     }
 
     private string NewName(string baseName)
@@ -120,6 +125,7 @@ public sealed class SurvivalPage : UserControl, IRefreshable
         heal.SelectionChanged += (_, _) => sv.HealingItem = (heal.SelectedItem as ComboBoxItem)?.Tag as string ?? SurvivalConfig.Apple;
         panel.Children.Add(Ui.Text("🍎 Soin donné entre les niveaux", 13, FontWeights.SemiBold));
         panel.Children.Add(heal);
+        ArenaChoices(panel, sv);
 
         var save = Ui.Button("💾 Enregistrer", (_, _) => Save(sv, name.Text.Trim(), false));
         var play = Ui.Button("▶️ Enregistrer et utiliser", (_, _) => Save(sv, name.Text.Trim(), true), big: true);

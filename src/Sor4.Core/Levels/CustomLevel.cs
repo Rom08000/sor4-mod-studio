@@ -35,6 +35,8 @@ public sealed class CustomLevel
 
     public const string Folder = "levels/mes_niveaux/";
     public string StagePath(int index) => $"{Folder}{Id}/etape{index + 1}";
+    /// <summary>Vrai pour une arène de Survie (elle ne va pas dans les histoires).</summary>
+    public bool IsArena => Map?.Arena != null;
     public IEnumerable<string> StagePaths() => Map != null ? new[] { StagePath(0) } : Stages.Select((_, i) => StagePath(i));
 }
 
@@ -266,7 +268,8 @@ public static class LevelBuilder
     {
         var names = new List<string>();
         foreach (var lv in levels.Where(l => l.Map != null))
-            names.AddRange(NewMapBuilder.Write(bf, lv.Id, lv.StagePath(0), lv.Map!).Select(e => e.Name));
+            names.AddRange((lv.Map!.Arena != null ? NewMapBuilder.WriteArena(bf, lv.Id, lv.StagePath(0), lv.Map)
+                                                  : NewMapBuilder.Write(bf, lv.Id, lv.StagePath(0), lv.Map)).Select(e => e.Name));
         foreach (var lv in levels.Where(l => l.Map == null))
             foreach (var entry in Build(bf, lv))
             {

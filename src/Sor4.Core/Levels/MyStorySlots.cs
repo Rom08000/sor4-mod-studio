@@ -15,8 +15,8 @@ public static class MyStorySlots
     /// </summary>
     public static List<string> Normalize(IReadOnlyList<string>? ids, IReadOnlyList<CustomLevel> levels)
     {
-        var known = levels.Select(l => l.Id).ToHashSet();
-        var src = ids ?? levels.Select(l => l.Id).ToList();
+        var known = levels.Where(l => !l.IsArena).Select(l => l.Id).ToHashSet();   // les arènes de Survie ne sont pas des chapitres
+        var src = ids ?? levels.Where(l => !l.IsArena).Select(l => l.Id).ToList();
         return src.Where(known.Contains).Distinct().Take(Count).ToList();
     }
 

@@ -565,7 +565,7 @@ public static class TweakEngine
             list.Add(new EnemyTweak(s.EnemyDamageMultiplier, s.EnemyHealthMultiplier));
         if (s.Levels.Count > 0) list.Add(new Sor4.Core.Levels.LevelsTweak(s.Levels)); // avant l'histoire, qui s'y réfère
         if (s.Story != null) list.Add(new Sor4.Core.Story.StoryTweak(s.Story.Chapters, s.Levels));
-        if (s.Survival != null) list.Add(new Sor4.Core.Survival.SurvivalTweak(s.Survival));
+        if (s.Survival != null) list.Add(new Sor4.Core.Survival.SurvivalTweak(s.Survival, s.Levels));
         // Nombre d'ennemis : demande de modifier les vagues des niveaux (à venir). (emplacement des niveaux de difficulté non confirmé).
         return list;
     }

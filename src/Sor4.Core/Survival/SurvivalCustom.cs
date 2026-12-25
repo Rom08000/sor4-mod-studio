@@ -27,9 +27,14 @@ public sealed class CustomSurvival
     public double PauseSeconds { get; set; } = 2;
     /// <summary>Armes de l'arène posées au sol, en % (20 à l'origine).</summary>
     public int WeaponPercent { get; set; } = 20;
+    /// <summary>Arènes créées (Id des niveaux-arènes) ajoutées aux lieux de la Survie.</summary>
+    public List<string> Arenas { get; set; } = new();
+    /// <summary>Vrai : dans les lieux qui ont une arène créée, on ne joue que les arènes créées.</summary>
+    public bool ArenasOnly { get; set; }
 
     public CustomSurvival Clone() => new()
     {
+        Arenas = Arenas.ToList(), ArenasOnly = ArenasOnly,
         Name = Name, StartPercent = StartPercent, GrowthPercent = GrowthPercent, MaxPercent = MaxPercent,
         BossLevelPercent = BossLevelPercent, StarsPerLevel = StarsPerLevel, HealingItem = HealingItem,
         PauseSeconds = PauseSeconds, WeaponPercent = WeaponPercent,
@@ -61,7 +66,7 @@ public static class SurvivalConfig
     public const string Apple = "objects/pickup_apple", Chicken = "objects/pickup_chicken", GoldenChicken = "objects/pickup_golden_chicken";
     public const int FBiome = 3, FStep = 14, FMaxRank = 19, FFirstRank = 23, FBossPercent = 26, FWeaponPercent = 28,
         FPause = 34, FHealing = 43, FStars = 44;
-    private const int FBiomeLevel = 1, FBiomeAudio = 4;
+    public const int FBiomeLevel = 1, FBiomeAudio = 4;
 
     public static readonly (string Path, string Label)[] HealingItems =
     {
@@ -90,8 +95,55 @@ public static class SurvivalConfig
         }).ToList();
     }
 
+    /// <summary>Lieux où l'on peut ajouter une arène : tous, y compris le départ (le dojo, toujours joué en premier).</summary>
+    public static List<SurvivalBiome> ArenaBiomes(Bigfile bf) => Biomes(bf);
+
+    /// <summary>
+    /// Ajoute des arènes créées aux lieux de la Survie : lieu = champ 3 { 1 répété = arène { 1 { 1 niveau } 2 }, 4 musique,
+    /// 5 armes, 6 objets cassables }. Une arène ajoutée copie l'entrée de la première arène du lieu ; elle profite donc de la
+    /// musique, des armes et des objets cassables du lieu. <paramref name="only"/> : les arènes du jeu de ces lieux sont
+    /// retirées (seules les arènes créées y sont jouées). Renvoie le nombre d'arènes ajoutées.
+    /// </summary>
+    public static int AddArenas(ProtoMessage config, IEnumerable<(string Biome, string Level)> arenas, bool only)
+    {
+        var byBiome = arenas.GroupBy(a => a.Biome).ToDictionary(g => g.Key, g => g.Select(a => a.Level).Distinct().ToList());
+        int added = 0;
+        var fields = config.Fields.ToList();
+        for (int i = 0; i < fields.Count; i++)
+        {
+            if (fields[i].Number != FBiome || fields[i].AsMessage() is not { } b) continue;
+            if (b.Get(FBiomeAudio)?.String is not { } key || !byBiome.TryGetValue(key, out var levels)) continue;
+            var entries = b.GetAll(FBiomeLevel).ToList();
+            if (entries.Count == 0 || entries[0].AsMessage() is not { } model) continue;
+            var nb = new ProtoMessage();
+            bool placed = false;
+            foreach (var f in b.Fields)
+            {
+                if (f.Number == FBiomeLevel && only) { if (!placed) { AddAll(); placed = true; } continue; }
+                nb.Fields.Add(f);
+                if (f == entries[^1] && !placed) { AddAll(); placed = true; }
+            }
+            void AddAll()
+            {
+                foreach (var lv in levels)
+                {
+                    var e = ProtoMessage.Parse(model.ToBytes());
+                    var r = new ProtoMessage();
+                    r.Insert(ProtoField.CreateBytes(1, System.Text.Encoding.UTF8.GetBytes(lv)));
+                    foreach (var old in e.GetAll(1).ToList()) e.Remove(old);
+                    e.Insert(ProtoField.CreateMessage(1, r));
+                    nb.Fields.Add(ProtoField.CreateMessage(FBiomeLevel, e));
+                    added++;
+                }
+            }
+            int at = config.Fields.IndexOf(fields[i]);
+            config.Fields[at] = ProtoField.CreateMessage(FBiome, nb);
+        }
+        return added;
+    }
+
     /// <summary>Applique une Survie personnalisée ; renvoie les entrées modifiées.</summary>
-    public static IReadOnlyList<string> Apply(Bigfile bf, CustomSurvival c)
+    public static IReadOnlyList<string> Apply(Bigfile bf, CustomSurvival c, IReadOnlyList<Sor4.Core.Levels.CustomLevel>? levels = null)
     {
         var e = bf.Find(Type, Name) ?? throw new InvalidDataException("Réglages de la Survie introuvables dans le jeu.");
         var m = ProtoMessage.Parse(e.Payload);
@@ -118,6 +170,10 @@ public static class SurvivalConfig
             heal.Insert(ProtoField.CreateBytes(1, System.Text.Encoding.UTF8.GetBytes(c.HealingItem)));
         }
 
+        var arenas = (levels ?? Array.Empty<Sor4.Core.Levels.CustomLevel>())
+            .Where(l => l.IsArena && c.Arenas.Contains(l.Id)).Select(l => (l.Map!.Arena!, l.StagePath(0))).ToList();
+        if (arenas.Count > 0) AddArenas(m, arenas, c.ArenasOnly);
+
         if (!m.IsModified) return Array.Empty<string>();
         int i = bf.Entries.IndexOf(e);
         bf.Entries[i] = new BigfileEntry(e.TypeName, e.Name, m.ToBytes());
@@ -128,8 +184,10 @@ public static class SurvivalConfig
 public sealed class SurvivalTweak : ITweak
 {
     private readonly CustomSurvival _survival;
-    public SurvivalTweak(CustomSurvival survival) => _survival = survival;
+    private readonly IReadOnlyList<Sor4.Core.Levels.CustomLevel> _levels;
+    public SurvivalTweak(CustomSurvival survival, IReadOnlyList<Sor4.Core.Levels.CustomLevel>? levels = null)
+    { _survival = survival; _levels = levels ?? Array.Empty<Sor4.Core.Levels.CustomLevel>(); }
     public string Id => "survie";
     public string DisplayName => "Survie personnalisée";
-    public IReadOnlyList<string> Apply(Bigfile bigfile) => SurvivalConfig.Apply(bigfile, _survival);
+    public IReadOnlyList<string> Apply(Bigfile bigfile) => SurvivalConfig.Apply(bigfile, _survival, _levels);
 }

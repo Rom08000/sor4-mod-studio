@@ -306,7 +306,7 @@ public sealed partial class LevelsPage
         (SpawnRhythm.Together, "💥 Tous d'un coup"),
     };
 
-    private static readonly (CrateLoot Value, string Label)[] Loots =
+    internal static readonly (CrateLoot Value, string Label)[] Loots =
     {
         (CrateLoot.Mix, "🎲 Vie et argent"),
         (CrateLoot.Everything, "🎁 De tout (vie, armes, étoile)"),
@@ -341,7 +341,7 @@ public sealed partial class LevelsPage
         return combo;
     }
 
-    private static UIElement Stepper(string name, int value, int min, int max, Action<int> set)
+    internal static UIElement Stepper(string name, int value, int min, int max, Action<int> set)
     {
         var text = new TextBlock { Text = value.ToString(), Width = 34, TextAlignment = TextAlignment.Center, FontSize = 14, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
         int v = value;

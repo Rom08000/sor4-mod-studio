@@ -82,7 +82,7 @@ public static class StoryCampaign
         }
         var sorted = list.OrderBy(l => l.Group switch { "Histoire" => 0, "Niveaux bonus (rétro)" => 1, "Défis" => 2, _ => 3 })
             .ThenBy(l => l.Group == "Histoire" ? where[l.Path].ch * 100 + where[l.Path].idx : 0).ThenBy(l => l.Path).ToList();
-        foreach (var lv in mine ?? Enumerable.Empty<Sor4.Core.Levels.CustomLevel>())
+        foreach (var lv in (mine ?? Enumerable.Empty<Sor4.Core.Levels.CustomLevel>()).Where(l => !l.IsArena))   // arènes créées : Survie seulement
         {
             // Carte neuve : un seul niveau, qui contient toutes ses étapes.
             if (lv.Map != null)

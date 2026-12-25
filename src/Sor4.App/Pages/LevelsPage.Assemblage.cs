@@ -19,7 +19,7 @@ public sealed partial class LevelsPage
 
     private const double ThumbScale = 0.125;
 
-    private static (Bigfile Bf, string DataDir) GameData()
+    internal static (Bigfile Bf, string DataDir) GameData()
     {
         var studio = Services.Studio ?? throw new InvalidOperationException("Choisissez d'abord le dossier du jeu dans l'Accueil.");
         // Les décors d'origine : la sauvegarde du jeu d'origine si elle existe, sinon le jeu tel qu'il est.

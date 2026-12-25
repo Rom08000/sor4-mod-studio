@@ -95,7 +95,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 28; // 28 = objets posés au sol et pièges du jeu dans les étapes (0.2.3)
+    public const int TweakEngineRevision = 29; // 29 = arènes de Survie créées (0.2.4) ; 28 = objets au sol et pièges (0.2.3)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>
@@ -185,6 +185,20 @@ public sealed class ModStudio
         return (Sor4.Core.Story.StoryCampaign.ReadChapters(bf), Sor4.Core.Story.StoryCampaign.AvailableLevels(bf, State.Levels));
     }
 
+    /// <summary>
+    /// Ajoute aux réglages les arènes créées que la Survie choisie utilise (les histoires n'emportent que leurs propres niveaux).
+    /// </summary>
+    public TweakSettings WithArenas(TweakSettings settings)
+    {
+        var ids = settings.Survival?.Arenas;
+        if (ids == null || ids.Count == 0) return settings;
+        var missing = State.Levels.Where(l => l.IsArena && ids.Contains(l.Id) && settings.Levels.All(x => x.Id != l.Id)).ToList();
+        if (missing.Count == 0) return settings;
+        var s = settings.Clone();
+        s.Levels.AddRange(missing.Select(l => l.Clone()));
+        return s;
+    }
+
     /// <summary>Arènes de la Survie du jeu (base actuelle).</summary>
     public List<Sor4.Core.Survival.SurvivalBiome> ReadSurvivalBiomes() => Sor4.Core.Survival.SurvivalConfig.Biomes(LoadBase());
 
@@ -202,6 +216,7 @@ public sealed class ModStudio
     public ApplyResult ApplySettings(TweakSettings settings)
     {
         EnsureNotRunning();
+        settings = WithArenas(settings);
         // Une carte neuve sans son image ferait planter le jeu au chargement (texture introuvable) : on arrête avant d'écrire.
         var noImage = settings.Levels.Where(l => l.Map != null && !File.Exists(LevelImagePathIn(l))).Select(l => l.Name).ToList();
         if (noImage.Count > 0)

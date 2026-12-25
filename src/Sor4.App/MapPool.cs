@@ -18,7 +18,7 @@ public static class MapPool
         foreach (var lv in studio.State.Levels)
         {
             var s = lv.Map;
-            if (s == null || s.Source == NewMapSpec.SourceDrawn) continue;
+            if (s == null || s.Source == NewMapSpec.SourceDrawn || s.Arena != null) continue;
             if (!File.Exists(Path.Combine(lib.FolderOf(lv), LevelLibrary.ImageFile))) continue;
             list.Add(new MapChoice(LevelKey + lv.Id, lv.Name, s.Prompt ?? lv.Name, s.WidthPx, s.FloorBottomPx, s.FloorTopPx));
         }

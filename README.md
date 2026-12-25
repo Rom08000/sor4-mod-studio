@@ -59,6 +59,7 @@
 | 🪄 | **Histoire automatique** | Générez une histoire complète de 2 à 12 niveaux neufs, en crescendo (familles d'ennemis du jeu, mini-boss, boss de fin, tonneaux et butin), avec difficulté et volume au choix ; décors et idées par IA en option, ou reprise de cartes déjà créées. |
 | 🧳 | **Configuration** | Export de vos réglages, joueurs, histoires et niveaux dans un seul fichier, et restauration sur ce PC ou un autre (sans les clés de l'IA). |
 | 🏟️ | **Survie** | Des survies personnalisées qui remplacent le contenu du mode Survie : force des vagues, montée en puissance, étoiles, soin, armes. |
+| 🗺️ | **Arènes de Survie** | Des cartes neuves ajoutées aux lieux de la Survie (dessinées, créées par l'IA, votre image ou un décor du jeu), avec lave et objets au sol. Les vagues, bonus et portail restent ceux du jeu. |
 | 🤖 | **IA (facultatif)** | IA locale (ex. FLUX.2 klein dans Unsloth Studio) ou OpenAI pour dessiner les décors ; 🆓 Groq ou Gemini (gratuits), Claude, OpenAI ou IA locale pour imaginer les niveaux. Clés chiffrées sur le PC. |
 | 📝 | **Demande envoyée à l'IA** | Visible (grisée) et modifiable : demande de conception d'une histoire, style des images. Un clic pour revenir à la demande automatique. |
 | 📖 | **Histoire perso** | Le menu principal du jeu gagne **HISTOIRE PERSO** et **NIVEAUX PERSO** (vrais noms des chapitres), sous HISTOIRE et CHOIX DU NIVEAU qui restent d'origine. Ajout en mémoire au lancement, sans modifier SOR4.exe. |

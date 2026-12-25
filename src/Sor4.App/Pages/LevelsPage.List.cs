@@ -22,7 +22,7 @@ public sealed partial class LevelsPage
         if (_list == null) return;
         _list.Children.Clear();
         var studio = Services.Studio!;
-        if (studio.State.Levels.Count == 0)
+        if (studio.State.Levels.All(l => l.IsArena))
             _list.Children.Add(Ui.Muted("Aucun niveau pour l'instant. Cliquez sur « ➕ Créer un niveau » !"));
         string group = "lv" + _list.GetHashCode();
         var active = studio.State.Settings.Story;
@@ -33,6 +33,7 @@ public sealed partial class LevelsPage
         for (int n = 0; n < studio.State.Levels.Count; n++)
         {
             var lv = studio.State.Levels[n];
+            if (lv.IsArena) continue;   // arènes de Survie : page Survie
             string sub = lv.Map != null ? $"{lv.Map.Stops.Count} étape(s) · {lv.Map.Stops.Sum(s => s.Total)} ennemis" : "ancien format";
             if (lv.Map != null && _missing.Contains(lv.Id)) sub += " · 📁❓";
             bool inMine = mineNo.TryGetValue(lv.Id, out int chapter);
@@ -115,11 +116,11 @@ public sealed partial class LevelsPage
             _list.Children.Add(line);
         }
         _selected.IntersectWith(studio.State.Levels.Select(l => l.Id));
-        if (studio.State.Levels.Count > 0)
+        if (studio.State.Levels.Any(l => !l.IsArena))
         {
             _bulkAll = Ui.Button("☑️ Tout cocher", (_, _) =>
             {
-                var all = studio.State.Levels.Select(l => l.Id).ToList();
+                var all = studio.State.Levels.Where(l => !l.IsArena).Select(l => l.Id).ToList();
                 if (all.All(_selected.Contains)) _selected.Clear(); else _selected.UnionWith(all);
                 FillList();
             });

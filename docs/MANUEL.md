@@ -387,6 +387,25 @@ Le menu du jeu ne peut pas recevoir de nouveau mode : une survie personnalisée 
 
 Pour revenir à la Survie normale : **🎬 Survie jouée** = « 🏟️ Survie d'origine », puis **✅ Utiliser cette survie**. La reprise en Survie (Réglages) marche aussi avec une survie personnalisée.
 
+### 13.1 Créer une arène 🗺️
+Une arène est une **carte neuve** de la taille d'un écran, ajoutée à un lieu de la Survie. Le jeu y garde tout le reste : ses vagues d'ennemis, sa musique, ses armes, ses objets cassables, les bonus de fin de niveau et le portail vers le niveau suivant.
+
+1. Page **🏟️ Survie**, carte **🗺️ Mes arènes** : **➕ Créer une arène**.
+2. **📝 Nom**, puis **📍 Lieu de la Survie** : le dojo du départ (la 1re arène, toujours jouée), l'usine, le volcan, le temple… L'arène prend la musique, les armes et le moment de la partie de ce lieu.
+3. **🖼️ Image de l'arène** :
+   - **🎨 Dessinée par le logiciel** (par défaut) ;
+   - **✨ Créer l'image avec l'IA** : décrivez le lieu dans la case (par exemple « toit d'immeuble la nuit, néons ») ;
+   - **🖼️ Mon image…** : une image à vous ; elle est mise à la taille d'une arène (le milieu est gardé, le sol en bas reste) ;
+   - **🧱 Un décor du jeu…** : un morceau de rue, de toit ou de bateau de l'Histoire, redessiné depuis le jeu installé (lu sans le modifier).
+4. **🌧️ Ambiance** (pluie, neige…), **🌋 Pièges de la Survie** (jets de lave, 1 à 3 ; 🎲 « Selon le lieu » choisit pour vous) et **🗡️ Objets posés au sol au début** (0 à 3).
+5. **▶️ Enregistrer et essayer** : le logiciel prépare la survie « 🧪 Essai d'arène », qui ne joue que votre arène dans son lieu, et propose de lancer le jeu. Dans le jeu : **Survie**. Pour une arène du dojo, elle arrive tout de suite ; pour un autre lieu, il faut jouer jusqu'à ce lieu.
+
+Pour jouer vos arènes dans une vraie survie : **📚 Mes survies ➜ ✏️ Modifier**, partie **🗺️ Mes arènes jouées dans cette survie**. Cochez les arènes ; elles s'ajoutent à celles du jeu (tirées au hasard), ou les remplacent dans leur lieu si vous cochez **« ne jouer que mes arènes »**.
+
+Les arènes sont rangées dans le dossier des niveaux, comme les niveaux (image `fond.png` et fichier `niveau.json`). Elles n'apparaissent pas dans 🛠️ Niveaux ni dans la colonne Histoire perso.
+
+Limite : seuls les jets de lave sont proposés. Les jets de vapeur du niveau 5 ne s'affichent pas en Survie.
+
 ## 14. Les réglages 🎛️
 Ouvrez **🎛️ Réglages**. La page a quatre onglets : **🎮 Jeu** (armes, vie, ennemis, nourriture, profils), **🏟️ Survie** (reprise en Survie), **🤖 Intelligence artificielle** et **📁 Dossiers et sauvegardes** (dossier des niveaux, export de la configuration, vos parties).
 

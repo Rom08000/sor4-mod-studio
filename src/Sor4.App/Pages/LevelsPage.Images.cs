@@ -198,7 +198,7 @@ public sealed partial class LevelsPage
         return new RgbaImage(w, h, px, premultiplied: false);
     }
 
-    private static BitmapSource ToBitmap(RgbaImage img, int maxWidth)
+    internal static BitmapSource ToBitmap(RgbaImage img, int maxWidth)
     {
         int step = Math.Max(1, (int)Math.Ceiling(img.Width / (double)maxWidth));
         int w = img.Width / step, h = img.Height / step;

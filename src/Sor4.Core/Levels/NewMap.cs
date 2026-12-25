@@ -112,9 +112,16 @@ public sealed class NewMapSpec
     public List<MapLight> Lights { get; set; } = new();
     /// <summary>Flammes posées automatiquement sur toute la carte, avec leur support dessiné (« torche », « bougie », « feu »).</summary>
     public string? AutoLights { get; set; }
+    /// <summary>
+    /// Arène de Survie : lieu de la Survie du jeu qu'elle rejoint (clé de <see cref="Survival.SurvivalBiome"/>, qui donne
+    /// la musique, les armes et les objets cassables) ; null = niveau ordinaire. Une arène n'a pas d'étapes : les vagues
+    /// sont celles de la Survie.
+    /// </summary>
+    public string? Arena { get; set; }
 
     public NewMapSpec Clone() => new()
     {
+        Arena = Arena,
         Seed = Seed, Prompt = Prompt, FinalBoss = FinalBoss, Ambience = Ambience, Lights = Lights.Select(l => l.Clone()).ToList(), AutoLights = AutoLights,
         Source = Source, WidthPx = WidthPx, HeightPx = HeightPx, FloorBottomPx = FloorBottomPx, FloorTopPx = FloorTopPx,
         Stops = Stops.Select(s => s.Clone()).ToList(),
@@ -126,7 +133,7 @@ public sealed class NewMapSpec
 /// et LevelData (départ, étapes avec leurs ennemis, sortie). Les structures sont reprises d'un niveau du jeu
 /// servant de modèle, puis entièrement réécrites : rien de la carte ni des ennemis du modèle n'est gardé.
 /// </summary>
-public static class NewMapBuilder
+public static partial class NewMapBuilder
 {
     public const int Tile = 1024;
     public const double PxPerUnit = 100;
@@ -416,6 +423,7 @@ public static class NewMapBuilder
     {
         // Sans adversaire de fin, la place de la sortie (portail) reste libre à droite ; avec, la dernière étape
         // va jusqu'au bout de la carte : sa mort termine le niveau, rien ne sert après.
+        if (s.Arena != null) return ArenaCenter(s) - ArenaWidth / 2;   // arène de Survie : une seule zone, au milieu
         double min = Left + 12.0, max = Right(s) - ArenaWidth - (FinalBossOf(s) != null ? 3.0 : 24.0);
         if (max < min) max = min;
         return min + Math.Clamp(stop.Position, 0, 1) * (max - min);
@@ -573,7 +581,9 @@ public static class NewMapBuilder
         var keep = walk.GetAll(5).First(c => c.AsMessage()?.GetMessage(14)?.Get(1)?.Varint == 0);
         foreach (var c in walk.GetAll(5).ToList()) if (c != keep) walk.Remove(c);
         double fb = b + s.FloorBottomPx / PxPerUnit, ft = b + s.FloorTopPx / PxPerUnit;
-        Polygon(keep.AsMessage()!.GetMessage(14)!, new[] { (l + 0.7, fb), (l + 0.7, ft), (r - 0.3, ft), (r - 0.3, fb) });
+        // Arène de Survie : on marche dans ce que montre la caméra (on ne sort pas de l'écran).
+        double wl = s.Arena != null ? ArenaInset : 0.7, wr = s.Arena != null ? ArenaInset : 0.3;
+        Polygon(keep.AsMessage()!.GetMessage(14)!, new[] { (l + wl, fb), (l + wl, ft), (r - wr, ft), (r - wr, fb) });
 
         // Image : un seul objet décor qui porte le sprite neuf, centré sur la carte.
         var dcr = Copy(Top("DCR"));

@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.4] - 2026-12-25
+
+### Ajouté
+- 🗺️ **Créer des arènes de Survie** (page 🏟️ Survie ➜ 🗺️ Mes arènes) : une carte neuve, de la taille d'un écran, ajoutée à un lieu de la Survie (dojo du départ, usine, volcan, temple…). Même création que pour les niveaux : carte dessinée par le logiciel, image créée par l'IA, votre image ou un décor du jeu redessiné. On y ajoute une ambiance, des jets de lave et des objets posés au sol.
+  - Le jeu garde ses vagues, sa musique, ses armes, ses objets cassables, ses bonus de fin de niveau et son portail : seul le décor change. Les points d'apparition des ennemis et les bonus sont recalés sur le sol de la nouvelle carte.
+  - Dans une survie (📚 Mes survies), cochez les arènes à jouer ; elles s'ajoutent à celles du jeu, ou les remplacent dans leur lieu (« ne jouer que mes arènes »).
+  - **▶️ Enregistrer et essayer** prépare une survie d'essai qui ne joue que l'arène, dans son lieu, et propose de lancer le jeu.
+  - ✅ Vérifié en jeu, sur la copie d'essai : arène créée par les boutons de l'écran, au dojo du départ, carte dessinée (toit d'immeuble la nuit), vagues de la Survie qui arrivent et se battent normalement, objets posés au sol, trois bouches de lave, bonus de fin de niveau qui apparaissent une fois les vagues finies.
+  - Limite : seuls les jets de lave sont proposés dans les arènes. Les jets de vapeur du niveau 5 ne s'affichent pas en Survie (vu en jeu).
+
 ## [0.2.3] - 2026-12-25
 
 ### Ajouté
