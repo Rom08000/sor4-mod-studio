@@ -5,6 +5,22 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.10] - 2026-12-25
+
+### Ajouté
+- 🖼️ **Liste des modèles d'images** dans Configuration initiale ➜ étape 4 (après « 🔌 Tester la connexion ») :
+  - votre carte graphique et la place libre sur le disque des modèles ;
+  - pour chaque modèle : chargé, sur le PC ou à télécharger (taille exacte), ce qu'il sait faire, sa durée, et 🎯 celui que vous avez choisi ;
+  - ⭐ le modèle **conseillé pour votre PC** (12 Go ou plus : 🌟 FLUX.3 klein ; 8 à 12 Go : ⚡ 4B ; moins : avertissement) ;
+  - « 📥 Télécharger et utiliser » ou « ✅ Utiliser ce modèle » en un clic, refusé s'il n'y a pas assez de place ;
+  - les autres modèles de votre IA restent proposés (« Choisir »), à charger vous-même ;
+  - si aucun modèle adapté n'est sur le PC, le studio le dit et propose le téléchargement du conseillé.
+- 🌟 **FLUX.3 klein** (Q8_0) pris en charge : le plus beau, environ 1 minute par image. Il ne sait pas repeindre une zone : il dessine les arènes sans finition HD (inutile, il peint déjà net), et pour les niveaux le studio charge de lui-même le 9B (ou le 4B s'il n'est pas sur le PC).
+- « 📥 Charger le modèle conseillé » charge désormais le modèle adapté à votre carte graphique, et plus toujours le 4B.
+
+### Corrigé
+- Finition HD : un modèle qui refuse de repeindre une zone n'est plus sollicité pour chaque morceau (arrêt au premier refus).
+
 ## [0.2.9] - 2026-12-25
 
 ### Ajouté

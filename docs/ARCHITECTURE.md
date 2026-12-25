@@ -192,3 +192,12 @@ Chaque mod sera converti en **liste de modifications** par rapport au jeu d'orig
 - `AiStatus.CheckLocalAsync` : pour un modèle hors préréglages non chargé, avertit au lieu de laisser dessiner avec un autre.
 - Essai comparatif (arène porte-avions, 2048x880 + finition) : 4B 20 s + 73 s ; 9B 38 s + 158 s, nettement plus propre ; Z-Image Turbo écarté (personnages, vue plongeante, style plat).
 - Niveau 16 000 px (7 images + 36 morceaux de finition) : 4B 141 s + 316 s ; 9B 342 s + 759 s.
+
+## Liste et conseil des modèles d'images (0.2.10)
+
+- `ImageModelPreset` : `Best` (FLUX.3 klein Q8_0, `Inpaint=false`), `Pretty` (9B), `Fast` (4B) ; `Recommend(vram)` : ≥ 11,5 Go ➜ Best, ≥ 7,5 ➜ Fast, sinon null, inconnu ➜ Fast ; `Fits(vram)`.
+- `AiClient.HardwareAsync` (`/api/system/hardware`, `/api/system/disk`), `DownloadBytesAsync` (`/api/inference/images/download-plan`, `total_bytes` = reste à télécharger, 0 = déjà là), `LoadedCanInpaintAsync`.
+- FLUX.3 klein : 2 048 px par côté au plus ; `mask_image` refusé (« inpaint is not supported ») ; image de départ sans masque : copie quasi identique, force ignorée. D'où : arènes avec FLUX.3 sans finition ; niveaux (`EnsureImageModelAsync(needInpaint: true)`) avec le 9B s'il est téléchargé, sinon le 4B.
+- `SetupPage.ImageAiStep.ShowModels` : une seule liste à la fois (compteur `listRun`).
+- Mesures : FLUX.3 2 048 x 880 en 57 s ; arène complète dans le studio en 165 s ; bascule FLUX.3 ➜ 9B ➜ FLUX.3 vérifiée.
+

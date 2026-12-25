@@ -184,33 +184,124 @@ public sealed class SetupPage : UserControl, IRefreshable
             if (key.Password.Trim().Length > 0) { AiKeyStore.Save(null, null, key.Password.Trim()); key.Clear(); }
             studio.SaveState();
         }
+        var models = Ui.Stack();
+        ImageModelPreset? recommended = null;
+        bool busy = false;
+        int listRun = 0;
+
+        // Charge (et télécharge la première fois) un modèle connu, puis en fait le modèle d'images du studio.
+        async Task UseModel(ImageModelPreset p)
+        {
+            if (busy) return;
+            busy = true; Keep(); bar.Visibility = Visibility.Visible; bar.Value = 0;
+            try
+            {
+                var prog = new Progress<double>(f => bar.Value = f);
+                await AiKeyStore.Client().LoadImageModelAsync(p, prog, t => Say(t));
+                studio.State.Ai.ImageProvider = AiSettings.Local;
+                studio.State.Ai.LocalImageModel = p.Repo;
+                studio.SaveState();
+                Services.Log($"IA locale : modèle d'images choisi {p.Repo} ({p.File}).");
+                Say($"✅ {p.Short} est chargé et choisi : l'IA locale dessinera vos cartes avec lui. La première image prend quelques minutes (préparation)." +
+                    (p.Inpaint ? "" : " Pour les niveaux, le studio chargera de lui-même le 9B (ou le 4B)."), "J3");
+                await ShowModels();
+            }
+            catch (Exception ex) when (ex is AiException or HttpRequestException or TaskCanceledException or InvalidOperationException)
+            {
+                Say("❌ " + ex.Message, "Rouge");
+            }
+            finally { busy = false; bar.Visibility = Visibility.Collapsed; }
+        }
+
+        // Liste des modèles d'images : ceux de l'IA locale et ceux que le studio sait installer, avec le conseillé pour ce PC.
+        async Task ShowModels()
+        {
+            int run = ++listRun;   // une seule liste à la fois : la dernière demande gagne
+            models.Children.Clear();
+            models.Children.Add(Ui.Muted("⏳ Recherche des modèles d'images et de la carte graphique…"));
+            var client = AiKeyStore.Client();
+            var probe = await client.ProbeLocalAsync();
+            if (run != listRun) return;
+            if (probe.Error != null) { models.Children.Clear(); return; }
+            var hw = await client.HardwareAsync();
+            var current = await client.LoadedImageModelAsync();
+            recommended = ImageModelPreset.Recommend(hw.VramGb);
+            string chosen = studio.State.Ai.LocalImageModel;
+
+            var hwLine = Ui.Muted(hw.Gpu == null && hw.VramGb == null
+                ? "💻 Carte graphique : inconnue (votre IA ne la donne pas) — le conseil part d'une carte de 8 Go."
+                : $"💻 Carte graphique : {hw.Gpu ?? "inconnue"}{(hw.VramGb is { } v ? $", {v:0} Go" : "")}" +
+                  (hw.DiskFreeGb is { } f ? $" · 💾 {f:0.#} Go libres sur le disque des modèles" : ""));
+
+            var plans = new Dictionary<ImageModelPreset, long?>();
+            foreach (var p in ImageModelPreset.All) plans[p] = await client.DownloadBytesAsync(p);
+            if (run != listRun) return;
+            models.Children.Clear();
+            models.Children.Add(Ui.Text("🖼️ Modèles d'images", 13.5, FontWeights.SemiBold));
+            models.Children.Add(hwLine);
+            bool anyAdaptedInstalled = ImageModelPreset.All.Any(p => p.Fits(hw.VramGb) && plans[p] == 0);
+
+            foreach (var p in ImageModelPreset.All)
+            {
+                bool isLoaded = current is { } c && string.Equals(c.Repo, p.Repo, StringComparison.OrdinalIgnoreCase) && string.Equals(c.File, p.File, StringComparison.OrdinalIgnoreCase);
+                bool isChosen = string.Equals(chosen, p.Repo, StringComparison.OrdinalIgnoreCase);
+                long? dl = plans[p];
+                bool tooBig = !p.Fits(hw.VramGb);
+                bool noRoom = dl is > 0 && hw.DiskFreeGb is { } free && dl.Value / 1e9 > free - 1;
+                string state = isLoaded ? "✅ chargé" : dl == 0 ? "💾 sur le PC" : dl is > 0 ? $"📥 à télécharger ({dl.Value / 1e9:0.#} Go)" : "❔ téléchargé si besoin";
+                string head = p.Label + " — " + state + (isChosen ? " · 🎯 choisi" : "") + (p == recommended ? " · conseillé pour votre PC" : "");
+                var line = Ui.Stack(Ui.Text(head, 12.5, FontWeights.SemiBold, Ui.Res(tooBig ? "Texte2" : p == recommended ? "J3" : "Texte"))
+                    , Ui.Muted(p.Hint + $" Place sur le disque : environ {p.DiskGb:0} Go." +
+                        (tooBig ? $" ⚠️ Trop lourd pour votre carte ({p.MinVramGb:0} Go conseillés) : très lent ou refusé." : "") +
+                        (noRoom ? $" ⚠️ Pas assez de place libre pour le télécharger." : "")));
+                var row = Ui.Stack(line);
+                if (!(isLoaded && isChosen))
+                {
+                    var btn = Ui.Button(dl is > 0 ? "📥 Télécharger et utiliser" : "✅ Utiliser ce modèle", async (_, _) => await UseModel(p));
+                    btn.IsEnabled = !noRoom; btn.HorizontalAlignment = HorizontalAlignment.Left; btn.Margin = new Thickness(0, 4, 0, 0);
+                    AutomationProperties.SetName(btn, "Utiliser " + p.Short);
+                    row.Children.Add(btn);
+                }
+                row.Margin = new Thickness(0, 2, 0, 2);
+                models.Children.Add(Ui.Card(row, p == recommended ? Ui.Res("J3") : null));
+            }
+
+            // Autres modèles d'images déjà dans l'IA locale : utilisables, mais à charger soi-même.
+            foreach (var m in probe.Images.Where(m => ImageModelPreset.Find(m.Id) == null))
+            {
+                var row = Ui.Stack(Ui.Stack(Ui.Text("🧩 " + m.Name + (m.Loaded == true ? " — ✅ chargé" : " — 💾 sur le PC") +
+                        (string.Equals(chosen, m.Id, StringComparison.OrdinalIgnoreCase) ? " · 🎯 choisi" : ""), 12.5, FontWeights.SemiBold),
+                    Ui.Muted("Modèle non testé avec le studio : à charger vous-même dans Unsloth Studio. Les modèles ⭐ ci-dessus donnent des cartes dans le style du jeu.")));
+                if (!string.Equals(chosen, m.Id, StringComparison.OrdinalIgnoreCase))
+                {
+                    var pick = Ui.Button("Choisir", (_, _) => { studio.State.Ai.ImageProvider = AiSettings.Local; studio.State.Ai.LocalImageModel = m.Id; studio.SaveState(); _ = ShowModels(); });
+                    pick.HorizontalAlignment = HorizontalAlignment.Left; pick.Margin = new Thickness(0, 4, 0, 0);
+                    row.Children.Add(pick);
+                }
+                models.Children.Add(row);
+            }
+
+            if (recommended == null)
+                models.Children.Add(Ui.Text($"⚠️ Votre carte graphique ({hw.VramGb:0} Go) est trop petite pour un modèle d'images confortable : le ⚡ 4B peut fonctionner, mais très lentement. Sans IA d'images, le studio dessine les cartes lui-même.", 12.5, FontWeights.SemiBold, Ui.Res("Rouge")));
+            else if (!anyAdaptedInstalled)
+                models.Children.Add(Ui.Text($"👉 Aucun modèle adapté n'est encore sur votre PC : « 📥 Télécharger et utiliser » sur ⭐ {recommended.Short} ({(plans[recommended] is > 0 ? $"{plans[recommended]!.Value / 1e9:0.#} Go" : $"environ {recommended.DiskGb:0} Go")}).", 12.5, FontWeights.SemiBold, Ui.Res("J3")));
+        }
+
         var test = Ui.Button("🔌 Tester la connexion", async (s, _) =>
         {
             Keep();
             Say("⏳ Interrogation de l'IA locale…");
             var r = await AiKeyStore.Client().ProbeLocalAsync();
             Say(AiStatus.Describe(r), r.Error == null ? "J3" : "Rouge");
+            if (r.Error == null) await ShowModels();
         });
-        var load = Ui.Button("📥 Charger le modèle d'images conseillé", async (s, _) =>
+        var load = Ui.Button("📥 Charger le modèle conseillé", async (s, _) =>
         {
-            var btn = (Button)s;
             Keep();
-            btn.IsEnabled = false; bar.Visibility = Visibility.Visible; bar.Value = 0;
-            try
-            {
-                var prog = new Progress<double>(f => bar.Value = f);
-                await AiKeyStore.Client().LoadRecommendedImageModelAsync(prog, t => Say(t));
-                studio.State.Ai.ImageProvider = AiSettings.Local;
-                studio.State.Ai.LocalImageModel = "";
-                studio.SaveState();
-                Say("✅ FLUX.2 klein (Q4) est chargé : l'IA locale dessinera vos cartes. La première image prend 3 à 4 minutes (préparation), les suivantes environ 20 secondes.", "J3");
-            }
-            catch (Exception ex) when (ex is AiException or HttpRequestException or TaskCanceledException or InvalidOperationException)
-            {
-                Say("❌ " + ex.Message, "Rouge");
-            }
-            finally { btn.IsEnabled = true; bar.Visibility = Visibility.Collapsed; }
+            if (recommended == null) await ShowModels();
+            await UseModel(recommended ?? ImageModelPreset.Fast);
         });
+        if (chosen) _ = ShowModels();
         var use = Ui.Button("✅ Utiliser l'IA locale pour les images", (_, _) =>
         {
             Keep();
@@ -225,12 +316,12 @@ public sealed class SetupPage : UserControl, IRefreshable
                   "Lancez Unsloth et laissez-le finir sa première installation (plusieurs minutes).",
                   "Laissez l'adresse http://localhost:8888 si Unsloth est sur ce PC ; sinon mettez l'adresse du PC qui l'héberge.",
                   "Si vous avez créé une clé d'accès dans Unsloth Studio, collez-la ; sinon laissez vide.",
-                  "« 🔌 Tester la connexion », puis « 📥 Charger le modèle d'images conseillé » (environ 8 Go à télécharger la première fois)."),
+                  "« 🔌 Tester la connexion » : la liste des modèles d'images apparaît, avec ⭐ celui qui convient à votre carte graphique. « 📥 Charger le modèle conseillé » le télécharge (la première fois) et le choisit."),
             Ui.Row(Link("🌐 Télécharger Unsloth pour Windows", "https://unsloth.ai/download/windows"), Link("📘 Guide d'installation", "https://unsloth.ai/docs/get-started/install/windows-installation")),
             Ui.Text("🌍 Adresse", 12.5, FontWeights.SemiBold), url,
             Ui.Text("🔑 Clé d'accès (facultative)" + (keys.Local != null ? " — 🔐 déjà enregistrée" : ""), 12.5, FontWeights.SemiBold), key,
-            Ui.Row(test, load, use), bar, status,
-            Ui.Muted("⭐ Modèles conseillés · Images : FLUX.2 klein 4B en Q4_K_M, mode mémoire « balanced » (environ 10 Go, tient sur une carte de 12 Go). " +
+            Ui.Row(test, load, use), bar, status, models,
+            Ui.Muted("⭐ Modèles conseillés · Images : 🌟 FLUX.3 klein dès 12 Go de carte graphique (le studio charge le 9B ou le 4B pour les niveaux), ⚡ FLUX.2 klein 4B de 8 à 12 Go. " +
                      "Texte : Groq ou Gemini (étape 3) font mieux et plus vite qu'un modèle local ; si vous tenez au local, un petit modèle de 4 milliards de paramètres en Q4 (environ 3 Go) tient à côté de FLUX."));
     }
 }

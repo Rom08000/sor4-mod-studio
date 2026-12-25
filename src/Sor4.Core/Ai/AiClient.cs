@@ -57,16 +57,40 @@ public sealed class AiSettings
 /// <summary>
 /// Modèle d'images que le studio sait charger lui-même dans Unsloth Studio (téléchargé la première fois).
 /// <see cref="BaseRepo"/> null : Unsloth Studio choisit les fichiers d'accompagnement.
+/// <see cref="Inpaint"/> faux : le modèle ne sait pas repeindre une zone masquée (prolonger une rue, finition HD) ;
+/// il dessine alors les arènes, et les niveaux passent par un modèle qui le sait.
+/// <see cref="MinVramGb"/> : mémoire de carte graphique conseillée ; <see cref="DiskGb"/> : place totale sur le disque.
 /// </summary>
-public sealed record ImageModelPreset(string Repo, string File, string? BaseRepo, string Label, string Hint)
+public sealed record ImageModelPreset(string Repo, string File, string? BaseRepo, string Label, string Hint, bool Inpaint, double MinVramGb, double DiskGb)
 {
     public static readonly ImageModelPreset Fast = new("unsloth/FLUX.2-klein-4B-GGUF", "flux-2-klein-4b-Q4_K_M.gguf", "black-forest-labs/FLUX.2-klein-4B",
-        "⚡ FLUX.2 klein 4B : rapide", "Environ 1 min 30 pour une arène. Le plus léger : convient dès 8 Go de carte graphique (téléchargement d'environ 8 Go la première fois).");
+        "⚡ FLUX.2 klein 4B : rapide", "Arènes et niveaux. Environ 1 min 30 pour une arène, 7 min 30 pour un long niveau. Le plus léger : convient dès 8 Go de carte graphique.", true, 8, 10.8);
     public static readonly ImageModelPreset Pretty = new("unsloth/FLUX.2-klein-9B-GGUF", "flux-2-klein-9b-Q5_K_M.gguf", null,
-        "✨ FLUX.2 klein 9B : plus beau", "Décors plus riches et plus propres, vraie vue de côté. Environ 2 fois plus lent (3 min 15 pour une arène). Demande 12 Go de carte graphique (téléchargement d'environ 24 Go la première fois).");
-    public static readonly IReadOnlyList<ImageModelPreset> All = new[] { Fast, Pretty };
+        "✨ FLUX.2 klein 9B : plus beau", "Arènes et niveaux. Décors plus riches et plus propres que le 4B, environ 2 fois plus lent (3 min 15 pour une arène, 18 min pour un long niveau).", true, 12, 23.6);
+    public static readonly ImageModelPreset Best = new("unsloth/flux-3-image-klein-GGUF", "flux-3-image-klein-Q8_0.gguf", null,
+        "🌟 FLUX.3 klein : le plus beau", "Le plus beau et le plus fidèle à la consigne, environ 1 minute pour une arène. Il ne sait pas prolonger une rue : pour les niveaux, le studio charge de lui-même le 9B (ou le 4B).", false, 12, 11.7);
+    public static readonly IReadOnlyList<ImageModelPreset> All = new[] { Best, Pretty, Fast };
     public static ImageModelPreset? Find(string? repo) => All.FirstOrDefault(p => string.Equals(p.Repo, repo?.Trim(), StringComparison.OrdinalIgnoreCase));
+    public string Short => Label.Split(':')[0].Trim();
+
+    /// <summary>
+    /// Modèle conseillé selon la carte graphique : 12 Go ou plus ➜ FLUX.3 klein ; 8 à 12 Go ➜ 4B ;
+    /// moins de 8 Go ➜ aucun (null). Mémoire inconnue ➜ 4B, le plus sûr.
+    /// </summary>
+    public static ImageModelPreset? Recommend(double? vramGb) => vramGb switch
+    {
+        null => Fast,
+        >= 11.5 => Best,
+        >= 7.5 => Fast,
+        _ => null,
+    };
+
+    /// <summary>Le modèle tient-il dans cette carte graphique (mémoire inconnue = oui) ?</summary>
+    public bool Fits(double? vramGb) => vramGb is not { } v || v + 0.5 >= MinVramGb;
 }
+
+/// <summary>Matériel du PC qui fait tourner l'IA locale (Unsloth Studio) ; null si inconnu.</summary>
+public sealed record LocalHardware(string? Gpu, double? VramGb, double? DiskFreeGb);
 
 /// <summary>Clés d'accès (jamais enregistrées dans l'état ni dans le dépôt).</summary>
 public sealed record AiKeys(string? OpenAi, string? Anthropic, string? Local, string? Groq = null, string? Gemini = null);
@@ -245,14 +269,66 @@ public sealed class AiClient
     /// le charge à sa place. Sans cela, Unsloth Studio dessinerait sans rien dire avec le modèle déjà chargé.
     /// Renvoie vrai si un chargement a eu lieu.
     /// </summary>
-    public async Task<bool> EnsureImageModelAsync(Action<string>? say, CancellationToken ct = default)
+    public async Task<bool> EnsureImageModelAsync(Action<string>? say, CancellationToken ct = default, bool needInpaint = false)
     {
         if (_s.ImageProvider != AiSettings.Local || ImageModelPreset.Find(_s.LocalImageModel) is not { } want) return false;
+        // Modèle qui ne sait pas prolonger une rue (FLUX.3) : les niveaux passent par le 9B s'il est déjà téléchargé, sinon le 4B.
+        if (needInpaint && !want.Inpaint)
+        {
+            var partner = await DownloadBytesAsync(ImageModelPreset.Pretty, ct) == 0 ? ImageModelPreset.Pretty : ImageModelPreset.Fast;
+            say?.Invoke($"ℹ️ {want.Short} ne sait pas prolonger une rue : ce niveau est dessiné avec {partner.Short}.");
+            want = partner;
+        }
         if (await LoadedImageModelAsync(ct) is { } cur && string.Equals(cur.Repo, want.Repo, StringComparison.OrdinalIgnoreCase)
             && (cur.File.Length == 0 || string.Equals(cur.File, want.File, StringComparison.OrdinalIgnoreCase))) return false;
-        say?.Invoke($"🔄 Chargement de {want.Label.Split(':')[0].Trim()} dans votre IA locale…");
+        say?.Invoke($"🔄 Chargement de {want.Short} dans votre IA locale…");
         await LoadImageModelAsync(want, null, say, ct);
         return true;
+    }
+
+    /// <summary>
+    /// Le modèle d'images chargé sait-il repeindre une zone masquée ? Faux pour un modèle connu qui ne le sait pas (FLUX.3) ;
+    /// vrai sinon (modèle inconnu : on essaie, et la finition s'arrête au premier refus).
+    /// </summary>
+    public async Task<bool> LoadedCanInpaintAsync(CancellationToken ct = default)
+        => _s.ImageProvider != AiSettings.Local || await LoadedImageModelAsync(ct) is not { } cur || ImageModelPreset.Find(cur.Repo) is not { } p || p.Inpaint;
+
+    async Task<JsonObject?> LocalJsonAsync(HttpMethod m, string path, JsonObject? body, CancellationToken ct, int timeoutSec = 30)
+    {
+        if (LocalBase() is not { } b) return null;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(timeoutSec));
+        using var req = new HttpRequestMessage(m, b + path);
+        if (!string.IsNullOrWhiteSpace(_keys.Local)) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _keys.Local.Trim());
+        if (body != null) req.Content = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+        try
+        {
+            using var res = await _http.SendAsync(req, cts.Token);
+            if (!res.IsSuccessStatusCode) return null;
+            return JsonNode.Parse(await res.Content.ReadAsStringAsync(cts.Token)) as JsonObject;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException && !ct.IsCancellationRequested) { return null; }
+    }
+
+    static double? Num(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
+
+    /// <summary>Carte graphique et place libre du PC de l'IA locale (Unsloth Studio) ; champs null si l'IA ne le dit pas.</summary>
+    public async Task<LocalHardware> HardwareAsync(CancellationToken ct = default)
+    {
+        var hw = await LocalJsonAsync(HttpMethod.Get, "/api/system/hardware", null, ct, 10);
+        var disk = await LocalJsonAsync(HttpMethod.Get, "/api/system/disk", null, ct, 10);
+        var gpu = hw?["gpu"] as JsonObject;
+        return new LocalHardware(Str(gpu?["gpu_name"]), Num(gpu?["vram_total_gb"]), Num(disk?["free_gb"]));
+    }
+
+    /// <summary>Octets qu'il reste à télécharger pour ce modèle (0 = déjà sur le PC) ; null si l'IA ne sait pas le dire.</summary>
+    public async Task<long?> DownloadBytesAsync(ImageModelPreset model, CancellationToken ct = default)
+    {
+        var body = new JsonObject { ["model_path"] = model.Repo, ["gguf_filename"] = model.File };
+        if (model.BaseRepo != null) body["base_repo"] = model.BaseRepo;
+        var plan = await LocalJsonAsync(HttpMethod.Post, "/api/inference/images/download-plan", body, ct, 60);
+        if (plan == null || plan["plan_failed"] is JsonValue f && f.TryGetValue<bool>(out var failed) && failed) return null;
+        return Num(plan["total_bytes"]) is { } t ? (long)t : null;
     }
 
     /// <summary>Charge (et télécharge la première fois) un modèle d'images dans Unsloth Studio, puis attend qu'il soit prêt.</summary>

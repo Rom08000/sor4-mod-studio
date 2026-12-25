@@ -93,8 +93,28 @@ public class ImageModelPresetTests
     {
         Assert.Same(ImageModelPreset.Fast, ImageModelPreset.Find("unsloth/FLUX.2-klein-4B-GGUF"));
         Assert.Same(ImageModelPreset.Pretty, ImageModelPreset.Find(" unsloth/flux.2-klein-9b-gguf "));
-        Assert.Null(ImageModelPreset.Find("unsloth/Z-Image-Turbo-GGUF"));
+        Assert.Null(ImageModelPreset.Find("unsloth/Z-Image-Turbo-GGUF")); Assert.Equal(3, ImageModelPreset.All.Count);
         Assert.Null(ImageModelPreset.Find(""));
         Assert.All(ImageModelPreset.All, p => Assert.EndsWith(".gguf", p.File));
+    }
+}
+
+public class ImageModelRecommendTests
+{
+    [Theory]
+    [InlineData(24.0, "unsloth/flux-3-image-klein-GGUF")]
+    [InlineData(12.0, "unsloth/flux-3-image-klein-GGUF")]
+    [InlineData(8.0, "unsloth/FLUX.2-klein-4B-GGUF")]
+    [InlineData(null, "unsloth/FLUX.2-klein-4B-GGUF")]
+    [InlineData(6.0, null)]
+    public void Recommendation_follows_the_graphics_card(double? vram, string? repo)
+        => Assert.Equal(repo, ImageModelPreset.Recommend(vram)?.Repo);
+
+    [Fact]
+    public void Fits_and_inpaint_capabilities()
+    {
+        Assert.True(ImageModelPreset.Fast.Fits(8)); Assert.False(ImageModelPreset.Pretty.Fits(8)); Assert.True(ImageModelPreset.Best.Fits(12)); Assert.True(ImageModelPreset.Best.Fits(null));
+        Assert.False(ImageModelPreset.Best.Inpaint); Assert.True(ImageModelPreset.Fast.Inpaint && ImageModelPreset.Pretty.Inpaint);
+        Assert.Same(ImageModelPreset.Best, ImageModelPreset.Find("unsloth/flux-3-image-klein-GGUF"));
     }
 }

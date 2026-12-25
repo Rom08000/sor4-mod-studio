@@ -13,8 +13,9 @@ public static class AiMaps
     {
         var client = AiKeyStore.Client();
         if (!client.CanDraw) throw new InvalidOperationException("Aucune IA d'images n'est prête : réglez-la dans Réglages ➜ 🤖 Intelligence artificielle (IA locale avec son adresse, ou OpenAI avec sa clé).");
-        // Le modèle choisi (4B ou 9B) est chargé s'il ne l'est pas : sinon l'IA dessinerait avec l'autre sans le dire.
-        if (await client.EnsureImageModelAsync(t => MainWindow.Instance.SetBusyText(t)))
+        // Le modèle choisi (4B, 9B ou FLUX.3) est chargé s'il ne l'est pas : sinon l'IA dessinerait avec un autre sans le dire.
+        // Un niveau prolonge la rue image après image (zone masquée) : FLUX.3 ne le sait pas, le studio prend alors le 9B ou le 4B.
+        if (await client.EnsureImageModelAsync(t => { MainWindow.Instance.SetBusyText(t); if (t.StartsWith("ℹ️")) Services.Log(t); }, default, needInpaint: !arena && client.CanChain))
             Services.Log($"IA locale : modèle d'images {Services.Studio?.State.Ai.LocalImageModel} chargé avant de dessiner.");
         var (w, h) = client.ImageSize;
         string style = Services.Studio?.State.Ai.CustomImageStyle ?? "";
@@ -78,6 +79,8 @@ public static class AiMaps
     {
         string mode = Services.Studio?.State.Ai.HdFinish ?? Sor4.Core.Ai.AiSettings.HdAll;
         if (mode == Sor4.Core.Ai.AiSettings.HdNever || (mode == Sor4.Core.Ai.AiSettings.HdArenas && !arena)) return map;
+        // FLUX.3 dessine déjà net à 2 048 px mais ne sait pas repeindre une zone masquée : pas de finition.
+        if (!await client.LoadedCanInpaintAsync()) { Services.Log("Finition HD : non disponible avec ce modèle d'images (il ne repeint pas une zone), image agrandie seulement."); return map; }
         var tiles = ImageScale.Tiles(map.Width, map.Height);
         byte[] mask = await Task.Run(() => TextureCodec.EncodePng(new RgbaImage(tiles[0].Size, tiles[0].Size, Enumerable.Repeat((byte)255, tiles[0].Size * tiles[0].Size * 4).ToArray(), false)));
         var done = new List<((int X, int Y, int Size) Tile, RgbaImage Image)>();
@@ -93,7 +96,12 @@ public static class AiMaps
                 var bytes = await client.DrawFromAsync(prompt, part, mask, HdStrength, seed + i, default, t.Size, t.Size);
                 done.Add((t, await Task.Run(() => TextureCodec.DecodePng(bytes))));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException) { failed++; Services.Log($"Finition HD : morceau {i + 1} sur {tiles.Count} non repeint ({ex.Message})."); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                failed++; Services.Log($"Finition HD : morceau {i + 1} sur {tiles.Count} non repeint ({ex.Message}).");
+                // Modèle qui refuse de repeindre une zone : inutile d'essayer les autres morceaux.
+                if (done.Count == 0 && ex.Message.Contains("inpaint", StringComparison.OrdinalIgnoreCase)) { failed = tiles.Count; break; }
+            }
         }
         Services.Log($"Finition HD : {done.Count} morceau(x) sur {tiles.Count} repeints à {map.Width} x {map.Height}{(failed > 0 ? $", {failed} gardé(s) tel(s) quel(s)" : "")}.");
         return done.Count == 0 ? map : await Task.Run(() => ImageScale.Blend(map, done));
