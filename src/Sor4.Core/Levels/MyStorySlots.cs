@@ -43,6 +43,24 @@ public static class MyStorySlots
         return true;
     }
 
+    /// <summary>
+    /// Pose plusieurs niveaux d'un coup à partir de l'emplacement <paramref name="slot"/>, dans l'ordre donné : chacun prend
+    /// la place suivante, comme <see cref="Place"/>. S'arrête au 12e chapitre ; renvoie le nombre de niveaux posés.
+    /// </summary>
+    public static int PlaceMany(List<string> slots, IReadOnlyList<string> ids, int slot)
+    {
+        int placed = 0;
+        int s = Math.Clamp(slot, 0, Count - 1);
+        foreach (var id in ids.Distinct())
+        {
+            if (s >= Count) break;
+            if (s > slots.Count) s = slots.Count;   // pas de trou : un emplacement libre met le niveau en dernier
+            if (slots.IndexOf(id) == s || Place(slots, id, s)) placed++;
+            s = slots.IndexOf(id) + 1;
+        }
+        return placed;
+    }
+
     /// <summary>Retire un niveau de la colonne (les suivants remontent d'un chapitre).</summary>
     public static bool Remove(List<string> slots, string id) => slots.Remove(id);
 

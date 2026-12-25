@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Microsoft.Win32;
+using Sor4.Core.Ai;
 using Sor4.Core.Levels;
 using Sor4.Core.Story;
 using Sor4.Core.Textures;
@@ -201,13 +202,18 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                 if (Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance && Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance) return;
                 _dragStart = null;
                 row.Opacity = 0.5;
-                DragDrop.DoDragDrop(row, new DataObject(LevelDragFormat, level.Id), DragDropEffects.Move);
+                // Ligne cochée parmi d'autres : on emporte tous les niveaux cochés, dans l'ordre de la liste.
+                var data = new DataObject(LevelDragFormat, level.Id);
+                if (_selected.Contains(level.Id) && _selected.Count > 1)
+                    data.SetData(LevelsDragFormat, string.Join("\n", studio.State.Levels.Where(l => _selected.Contains(l.Id)).Select(l => l.Id)));
+                DragDrop.DoDragDrop(row, data, DragDropEffects.Move);
                 row.Opacity = 1;
             };
             row.PreviewMouseLeftButtonUp += (_, _) => _dragStart = null;
             row.DragOver += (_, e) =>
             {
                 if (e.Data.GetDataPresent(SlotDragFormat)) return;   // chapitre lâché sur la liste : géré par la carte
+                if (e.Data.GetDataPresent(LevelsDragFormat)) { e.Effects = DragDropEffects.None; e.Handled = true; return; }   // plusieurs : seulement vers l'histoire perso
                 e.Effects = e.Data.GetDataPresent(LevelDragFormat) ? DragDropEffects.Move : DragDropEffects.None;
                 if (e.Effects != DragDropEffects.None)
                     row.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Color.FromRgb(0x9B, 0x59, 0xF6), BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
@@ -217,7 +223,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             row.Drop += (_, e) =>
             {
                 row.Effect = null;
-                if (e.Data.GetDataPresent(SlotDragFormat)) return;
+                if (e.Data.GetDataPresent(SlotDragFormat) || e.Data.GetDataPresent(LevelsDragFormat)) return;
                 e.Handled = true;
                 if (e.Data.GetData(LevelDragFormat) is not string id) return;
                 var levels = studio.State.Levels;
@@ -238,7 +244,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             var pick = new CheckBox
             {
                 IsChecked = _selected.Contains(level.Id), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = "Cocher pour supprimer ce niveau avec d'autres (bouton « 🗑️ Supprimer les niveaux cochés » sous la liste).",
+                ToolTip = "Cocher pour agir sur plusieurs niveaux : les glisser ensemble dans « 🎮 Histoire perso », les analyser ou les supprimer (boutons sous la liste).",
             };
             AutomationProperties.SetName(pick, $"Cocher le niveau {n + 1} {lv.Name}");
             pick.Checked += (_, _) => { _selected.Add(level.Id); UpdateBulkBar(); };
@@ -258,10 +264,20 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                 if (all.All(_selected.Contains)) _selected.Clear(); else _selected.UnionWith(all);
                 FillList();
             });
-            _bulkDelete = Ui.Button("🗑️ Supprimer les niveaux cochés", async (_, _) => await DeleteManyAsync());
+            _bulkDelete = Ui.Button("🗑️ Supprimer les cochés", async (_, _) => await DeleteManyAsync());
+            _bulkStory = Ui.Button("🎮 Cochés ➜ histoire perso", async (_, _) => await AddCheckedToStoryAsync());
+            _bulkAnalyze = Ui.Button("🔍 Analyser les cochés", async (_, _) => await AnalyzeCheckedAsync());
+            _bulkStory.ToolTip = "Ajoute les niveaux cochés aux places libres de « 🎮 Histoire perso », dans l'ordre de la liste. Vous pouvez aussi glisser une ligne cochée : tous les cochés suivent.";
+            _bulkAnalyze.ToolTip = "Regarde le décor de chaque niveau coché et ajoute ambiance, flammes (supports dessinés) et événements seulement s'il s'y prête.";
             AutomationProperties.SetName(_bulkAll, "Tout cocher ou tout décocher");
             AutomationProperties.SetName(_bulkDelete, "Supprimer les niveaux cochés");
-            _list.Children.Add(Ui.Row(_bulkAll, _bulkDelete));
+            AutomationProperties.SetName(_bulkStory, "Mettre les niveaux cochés dans l'histoire perso");
+            AutomationProperties.SetName(_bulkAnalyze, "Analyser les niveaux cochés");
+            // Un bouton par ligne : la colonne est étroite (les textes coupés gênaient).
+            _list.Children.Add(Ui.Row(_bulkAll));
+            _list.Children.Add(Ui.Row(_bulkStory));
+            _list.Children.Add(Ui.Row(_bulkAnalyze));
+            _list.Children.Add(Ui.Row(_bulkDelete));
             UpdateBulkBar();
         }
         FillSlots();
@@ -333,7 +349,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             }
             cell.DragOver += (_, e) =>
             {
-                bool ok = e.Data.GetDataPresent(LevelDragFormat) || e.Data.GetDataPresent(SlotDragFormat);
+                bool ok = e.Data.GetDataPresent(LevelDragFormat) || e.Data.GetDataPresent(SlotDragFormat) || e.Data.GetDataPresent(LevelsDragFormat);
                 e.Effects = ok ? DragDropEffects.Move : DragDropEffects.None;
                 if (ok) cell.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Color.FromRgb(0x9B, 0x59, 0xF6), BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 };
                 e.Handled = true;
@@ -343,6 +359,15 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             {
                 cell.Effect = null;
                 e.Handled = true;
+                if (e.Data.GetData(LevelsDragFormat) is string many)
+                {
+                    var ids = many.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                    int placed = 0;
+                    await ChangeSlotsAsync(s => (placed = MyStorySlots.PlaceMany(s, ids, slot)) > 0, null);
+                    MainWindow.Instance.SetStatus(placed == ids.Length ? $"🎮 {placed} niveaux placés à partir du chapitre {slot + 1}."
+                        : $"🎮 {placed} niveau(x) placé(s) sur {ids.Length} : l'histoire perso s'arrête au chapitre {MyStorySlots.Count}.");
+                    return;
+                }
                 string? dropped = e.Data.GetData(SlotDragFormat) as string ?? e.Data.GetData(LevelDragFormat) as string;
                 if (dropped == null) return;
                 var cur = MyStorySlots.Normalize(studio.State.MyStoryIds, studio.State.Levels);
@@ -394,7 +419,8 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
 
     /// <summary>Niveaux cochés dans la liste (par identifiant), gardés quand la liste est redessinée.</summary>
     private readonly HashSet<string> _selected = new();
-    private Button? _bulkAll, _bulkDelete;
+    private Button? _bulkAll, _bulkDelete, _bulkStory, _bulkAnalyze;
+    private const string LevelsDragFormat = "Sor4.Levels";
 
     private void UpdateBulkBar()
     {
@@ -402,8 +428,115 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         if (levels == null || _bulkDelete == null || _bulkAll == null) return;
         int n = _selected.Count;
         _bulkDelete.IsEnabled = n > 0;
-        _bulkDelete.Content = n > 0 ? $"🗑️ Supprimer les {n} niveau(x) coché(s)" : "🗑️ Supprimer les niveaux cochés";
+        _bulkDelete.Content = n > 0 ? $"🗑️ Supprimer les cochés ({n})" : "🗑️ Supprimer les cochés";
+        if (_bulkStory != null) { _bulkStory.IsEnabled = n > 0; _bulkStory.Content = n > 0 ? $"🎮 Cochés ➜ histoire perso ({n})" : "🎮 Cochés ➜ histoire perso"; }
+        if (_bulkAnalyze != null) { _bulkAnalyze.IsEnabled = n > 0; _bulkAnalyze.Content = n > 0 ? $"🔍 Analyser les cochés ({n})" : "🔍 Analyser les cochés"; }
         _bulkAll.Content = levels.Count > 0 && levels.All(l => _selected.Contains(l.Id)) ? "⬜ Tout décocher" : "☑️ Tout cocher";
+    }
+
+    /// <summary>Niveaux cochés (dans l'ordre de la liste) ajoutés aux places libres de l'histoire perso.</summary>
+    private async Task AddCheckedToStoryAsync()
+    {
+        var studio = Services.Studio!;
+        var ids = studio.State.Levels.Where(l => _selected.Contains(l.Id)).Select(l => l.Id).ToList();
+        var cur = MyStorySlots.Normalize(studio.State.MyStoryIds, studio.State.Levels);
+        var toAdd = ids.Where(id => !cur.Contains(id)).ToList();
+        if (toAdd.Count == 0) { MainWindow.ShowInfo("Les niveaux cochés sont déjà dans « 🎮 Histoire perso »."); return; }
+        int room = MyStorySlots.Count - cur.Count;
+        if (room == 0)
+        {
+            MainWindow.ShowInfo($"« 🎮 Histoire perso » est pleine (12 chapitres). Retirez des chapitres (✖), ou glissez une ligne cochée sur un chapitre : " +
+                                "les niveaux cochés prennent alors la place des chapitres à partir de celui-ci.");
+            return;
+        }
+        int added = 0;
+        await ChangeSlotsAsync(s => { foreach (var id in toAdd) if (MyStorySlots.AddIfRoom(s, id)) added++; return added > 0; }, null);
+        MainWindow.Instance.SetStatus($"🎮 {added} niveau(x) ajouté(s) à l'histoire perso" + (added < toAdd.Count ? $" ; {toAdd.Count - added} n'ont pas trouvé de place (12 chapitres au plus)." : "."));
+    }
+
+    /// <summary>
+    /// Analyse des décors : l'IA de conception regarde l'image si elle le peut, sinon le nom du lieu sert.
+    /// Après une erreur de l'IA, les images suivantes sont analysées sans elle (un seul message).
+    /// </summary>
+    private sealed class DecorAnalyzer
+    {
+        private AiClient? _ai;
+        public string? AiError { get; private set; }
+        public int ByAi, ByName;
+        public DecorAnalyzer() { try { var c = AiKeyStore.Client(); if (c.CanSee) _ai = c; } catch (Exception) { } }
+        public bool UsesAi => _ai != null;
+
+        public async Task<MapAnalysis> AnalyzeAsync(RgbaImage img, string file, string scene, int stops)
+        {
+            if (_ai != null)
+            {
+                try
+                {
+                    int h = Math.Clamp((int)(2400.0 * img.Height / Math.Max(1, img.Width)), 120, 320);
+                    var small = await Task.Run(() => TextureCodec.EncodePng(MapImage.FitHeight(img, h, 1, 2400)));
+                    var (sys, prompt) = MapAnalyzer.VisionPrompt(file);
+                    var a = MapAnalyzer.Parse(await _ai.SeeAsync(sys, prompt, small), scene, stops);
+                    if (a != null) { ByAi++; return a; }
+                }
+                catch (AiException ex) { AiError = ex.Message; _ai = null; }
+            }
+            ByName++;
+            return MapAnalyzer.FromScene(scene, stops);
+        }
+
+        public string Explain() => (ByAi > 0 ? $"🧠 {ByAi} décor(s) regardé(s) par l'IA. " : "") +
+                                   (ByName > 0 ? $"🏷️ {ByName} analysé(s) d'après le nom du lieu (sans IA qui regarde les images, rien n'est ajouté au hasard). " : "") +
+                                   (AiError != null ? $"\n😕 L'IA n'a pas pu regarder les images : {AiError}" : "");
+    }
+
+    private static string AnalyzerIntro(DecorAnalyzer an) => an.UsesAi
+        ? "🧠 L'IA de conception regarde chaque image et choisit ce qui va avec le décor."
+        : "🏷️ Aucune IA réglée ne regarde les images : l'analyse se fait d'après le nom du lieu (« egouts » ➜ torches, « prison » ➜ grille…). " +
+          "Pour une vraie analyse de l'image : Réglages ➜ Intelligence artificielle (Claude, OpenAI, Gemini ou IA locale qui voit les images).";
+
+    /// <summary>Analyse les niveaux cochés et leur ajoute ambiance, flammes et événements si le décor s'y prête.</summary>
+    private async Task AnalyzeCheckedAsync()
+    {
+        var studio = Services.Studio!;
+        if (!MayLeaveEdit()) return;
+        var levels = studio.State.Levels.Where(l => _selected.Contains(l.Id) && l.Map != null).ToList();
+        if (levels.Count == 0) return;
+        var an = new DecorAnalyzer();
+        if (!MainWindow.Confirm($"🔍 Analyser {levels.Count} niveau(x) ?\n\n{AnalyzerIntro(an)}\n\nAmbiance, flammes (avec supports dessinés par le logiciel) et événements sont " +
+                                "ajoutés seulement si le décor s'y prête ; ces choix remplacent ceux déjà faits pour ces niveaux. Les ennemis ne changent pas.")) return;
+        var lib = studio.LevelLibrary;
+        var lines = new List<string>();
+        var rnd = new Random();
+        await MainWindow.Instance.RunBusy($"🔍 Analyse de {levels.Count} niveau(x)…", async prog =>
+        {
+            for (int k = 0; k < levels.Count; k++)
+            {
+                var lv = levels[k];
+                MainWindow.Instance.SetBusyText($"🔍 Niveau {k + 1} sur {levels.Count} : {lv.Name}…");
+                prog.Report(k / (double)levels.Count);
+                try
+                {
+                    string file = System.IO.Path.Combine(lib.FolderOf(lv), LevelLibrary.ImageFile);
+                    string scene = string.IsNullOrWhiteSpace(lv.Map!.Prompt) || lv.Map.Prompt == lv.Name ? MapAnalyzer.SceneFromFileName(lv.Name) : lv.Map.Prompt;
+                    MapAnalysis a;
+                    if (lv.Map.Source == NewMapSpec.SourceImage && System.IO.File.Exists(file))
+                        a = await an.AnalyzeAsync(await Task.Run(() => ReadImage(file)), file, scene, lv.Map.Stops.Count);
+                    else { an.ByName++; a = MapAnalyzer.FromScene(scene, lv.Map.Stops.Count); }
+                    MapAnalyzer.Apply(lv.Map, a, rnd);
+                    await Task.Run(() => lib.Save(lv, null));
+                    lines.Add($"• {lv.Name} : {a.Summary()}" + (a.Why.Length > 0 ? $" — {a.Why}" : ""));
+                }
+                catch (Exception ex) { lines.Add($"• {lv.Name} : 😕 {ex.Message}"); }
+            }
+        }, "🔍");
+        studio.SaveState();
+        if (_edit != null && levels.FirstOrDefault(l => l.Id == _edit.Id) is { } open) StartEdit(open.Clone(), false);
+        FillList();
+        var mine = SyncMyStory(studio);
+        if (studio.State.Settings.Story?.Name == MyStoryName && mine.Chapters.Count > 0 && levels.Any(l => studio.State.MyStoryIds?.Contains(l.Id) == true))
+        { studio.SaveState(); await StoriesPage.UseStoryAsync(mine); FillSlots(); }
+        MainWindow.ShowInfo($"🔍 Analyse terminée.\n{an.Explain()}\n\n" + string.Join("\n", lines.Take(15)) + (lines.Count > 15 ? $"\n… et {lines.Count - 15} autre(s)." : "") +
+                            "\n\nTout reste modifiable dans l'éditeur du niveau (partie « Animations »).");
     }
 
     private async Task DeleteManyAsync()
@@ -543,6 +676,11 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
         };
         if (dlg.ShowDialog() != true || dlg.FileNames.Length == 0) return;
         var files = dlg.FileNames.OrderBy(f => f, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var an = new DecorAnalyzer();
+        bool analyze = MainWindow.Confirm($"🔍 Analyser les {files.Count} carte(s) pendant l'import ?\n\n{AnalyzerIntro(an)}\n\n" +
+            "Oui : ambiance (pluie, feuilles…), flammes (torches, bougies, braseros, avec leurs supports dessinés par le logiciel) et événements (grille, porte, lance-flammes) " +
+            "sont ajoutés seulement si le décor s'y prête.\nNon : import sans animation (vous pourrez analyser plus tard avec « 🔍 Analyser les cochés »).");
+        var found = new List<string>();
         var made = new List<CustomLevel>();
         var errors = new List<string>();
         var names = studio.State.Levels.Select(l => l.Name).ToHashSet();
@@ -567,6 +705,12 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
                     for (int i = 0; i < n; i++) spec.Stops.Add(new MapStop());
                     ExistingMaps.FitTo(spec, new MapChoice("", name, name, img.Width, spec.FloorBottomPx, spec.FloorTopPx));
                     StoryGenerator.RandomizeLevel(spec, _kinds, rnd);
+                    if (analyze)
+                    {
+                        var a = await an.AnalyzeAsync(img, f, MapAnalyzer.SceneFromFileName(f), spec.Stops.Count);
+                        MapAnalyzer.Apply(spec, a, rnd);
+                        found.Add($"• {name} : {a.Summary()}" + (a.Why.Length > 0 ? $" — {a.Why}" : ""));
+                    }
                     var lv = new CustomLevel { Name = name, Map = spec };
                     await Task.Run(() => lib.Save(lv, img));
                     made.Add(lv);
@@ -582,6 +726,7 @@ public sealed class LevelsPage : UserControl, IRefreshable, IShotStep
             FillList();
         }
         string report = $"📥 {made.Count} niveau(x) créé(s) sur {files.Count} image(s), avec des étapes tirées au hasard (à retoucher dans l'éditeur).";
+        if (analyze) report += $"\n\n🔍 {an.Explain()}\n" + string.Join("\n", found.Take(12)) + (found.Count > 12 ? $"\n… et {found.Count - 12} autre(s)." : "");
         if (errors.Count > 0) report += "\n\n😕 Images non importées :\n" + string.Join("\n", errors.Take(10)) + (errors.Count > 10 ? $"\n… et {errors.Count - 10} autre(s)." : "");
         if (made.Count < 2) { if (made.Count == 0) MainWindow.ShowWarning(report); else MainWindow.ShowInfo(report); return; }
         int chapters = Math.Min(made.Count, StoryCampaign.MaxChapters);

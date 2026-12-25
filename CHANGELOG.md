@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.55] - 2026-12-25
+
+### Ajouté
+- 🎮 **Plusieurs niveaux glissés d'un coup** dans « Histoire perso » : cochez-les, glissez une des lignes cochées sur un chapitre, tous suivent dans l'ordre. Bouton **🎮 Cochés ➜ histoire perso** pour les ajouter aux places libres.
+- 🔍 **Analyse des décors** à l'import des cartes (proposée) et pour les niveaux cochés (**🔍 Analyser les cochés**) : ambiance, flammes avec supports dessinés et événements, seulement si le décor s'y prête. L'IA de conception regarde l'image quand elle le peut (Claude, OpenAI, Gemini, IA locale qui voit les images) ; sinon le nom du lieu sert, sans rien tirer au hasard. Récapitulatif par niveau.
+
+### Corrigé
+- Boutons sous « Mes niveaux » au texte coupé : un bouton par ligne, textes raccourcis.
+- Choix d'après le lieu insensible aux accents (« egouts » d'un nom de fichier trouve « égout »).
+
 ## [0.1.54] - 2026-12-25
 
 ### Corrigé

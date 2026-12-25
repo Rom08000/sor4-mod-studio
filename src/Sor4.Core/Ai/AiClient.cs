@@ -365,6 +365,62 @@ public sealed class AiClient
         return ExtractJson(text);
     }
 
+    /// <summary>L'IA de conception réglée peut-elle regarder une image ? (Groq : modèle texte seulement.)</summary>
+    public bool CanSee => _s.TextProvider is AiSettings.Anthropic or AiSettings.OpenAi or AiSettings.Gemini or AiSettings.Local;
+
+    /// <summary>
+    /// Montre une image (PNG) à l'IA de conception et demande une réponse JSON (objet). Une IA qui ne voit pas
+    /// les images répond par une erreur : l'appelant se replie alors sur une analyse sans IA.
+    /// </summary>
+    public async Task<string> SeeAsync(string system, string prompt, byte[] png, CancellationToken ct = default)
+    {
+        string b64 = Convert.ToBase64String(png);
+        string text;
+        if (_s.TextProvider == AiSettings.Anthropic)
+        {
+            var body = new JsonObject
+            {
+                ["model"] = _s.AnthropicModel, ["max_tokens"] = 1000, ["system"] = system,
+                ["messages"] = new JsonArray(new JsonObject
+                {
+                    ["role"] = "user",
+                    ["content"] = new JsonArray(
+                        new JsonObject { ["type"] = "image", ["source"] = new JsonObject { ["type"] = "base64", ["media_type"] = "image/png", ["data"] = b64 } },
+                        new JsonObject { ["type"] = "text", ["text"] = prompt }),
+                }),
+            };
+            var json = await PostAsync(AnthropicBase + "/v1/messages", body, _keys.Anthropic, "Claude (Anthropic)", bearer: false, ct);
+            text = string.Concat(json["content"]?.AsArray().Select(c => c?["type"]?.GetValue<string>() == "text" ? c["text"]?.GetValue<string>() : null) ?? Array.Empty<string>());
+        }
+        else if (_s.TextProvider is AiSettings.OpenAi or AiSettings.Local or AiSettings.Gemini)
+        {
+            var (url, model, key, who) = _s.TextProvider switch
+            {
+                AiSettings.Local => ((LocalBase() ?? throw new AiException("Adresse de l'IA locale invalide.")) + "/v1/chat/completions",
+                                     string.IsNullOrWhiteSpace(_s.LocalTextModel) ? "local" : _s.LocalTextModel, _keys.Local, "l'IA locale"),
+                AiSettings.Gemini => (GeminiBase + "/chat/completions", OrDefault(_s.GeminiModel, "gemini-2.5-flash"), _keys.Gemini, "Gemini (Google)"),
+                _ => (OpenAiBase + "/v1/chat/completions", _s.OpenAiTextModel, _keys.OpenAi, "OpenAI"),
+            };
+            var body = new JsonObject
+            {
+                ["model"] = model,
+                ["messages"] = new JsonArray(
+                    new JsonObject { ["role"] = "system", ["content"] = system },
+                    new JsonObject
+                    {
+                        ["role"] = "user",
+                        ["content"] = new JsonArray(
+                            new JsonObject { ["type"] = "text", ["text"] = prompt },
+                            new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = "data:image/png;base64," + b64 } }),
+                    }),
+            };
+            var json = await PostAsync(url, body, key, who, bearer: true, ct);
+            text = json["choices"]?.AsArray().FirstOrDefault()?["message"]?["content"]?.GetValue<string>() ?? "";
+        }
+        else throw new AiException("L'IA de conception réglée ne regarde pas les images.");
+        return ExtractJson(text);
+    }
+
     private static string OrDefault(string? v, string d) => string.IsNullOrWhiteSpace(v) ? d : v.Trim();
 
     /// <summary>Garde l'objet JSON d'une réponse (l'IA ajoute parfois du texte ou des balises ```).</summary>

@@ -75,20 +75,36 @@ public static class MapEffects
     // ---------- Choix automatique (sans IA, ou pour compléter l'IA) ----------
 
     /// <summary>Mot entier présent dans la description (« abandonn* » : début de mot).</summary>
-    private static bool Has(string scene, params string[] words) => words.Any(w => System.Text.RegularExpressions.Regex.IsMatch(scene,
-        @"(?<![\p{L}])" + System.Text.RegularExpressions.Regex.Escape(w.TrimEnd('*')) + (w.EndsWith('*') ? "" : @"s?(?![\p{L}])"),
+    // Sans accents des deux côtés : « egouts » (nom de fichier) trouve « égout ».
+    private static bool Has(string scene, params string[] words) => words.Any(w => System.Text.RegularExpressions.Regex.IsMatch(Plain(scene),
+        @"(?<![\p{L}])" + System.Text.RegularExpressions.Regex.Escape(Plain(w.TrimEnd('*'))) + (w.EndsWith('*') ? "" : @"s?(?![\p{L}])"),
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant));
 
-    /// <summary>Ambiance qui va avec le lieu décrit (null : aucune).</summary>
-    public static string? SuggestAmbience(string scene, Random rnd)
+    private static string Plain(string s) =>
+        new string(s.Normalize(NormalizationForm.FormD).Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
+
+    /// <summary>Ambiance appelée par le lieu (sans tirage au hasard ; null : le lieu n'en appelle pas).</summary>
+    public static string? AmbienceFor(string scene)
     {
         if (Has(scene, "pluie", "pluvieu*", "orage", "rain", "storm")) return "pluie";
         if (Has(scene, "jardin", "temple", "japon*", "cerisier", "garden", "cherry", "sakura", "pagode")) return "petales";
         if (Has(scene, "parc", "forêt*", "automne", "feuille*", "park", "forest", "autumn", "cimetière", "cemetery")) return "feuilles";
-        if (Has(scene, "usine", "entrepôt", "chantier", "casse", "désert", "factory", "warehouse", "construction", "junkyard", "mine", "grenier", "abandonn*"))
+        if (Has(scene, "usine", "entrepôt", "chantier", "casse", "désert", "factory", "warehouse", "construction", "junkyard", "mine", "grenier", "abandonn*", "acierie", "steel"))
             return "poussiere";
-        return rnd.NextDouble() < 0.2 ? "poussiere" : null;
+        return null;
     }
+
+    /// <summary>Événement appelé par le lieu (sans tirage au hasard ; None : le lieu n'en appelle pas).</summary>
+    public static StopEvent EventFor(string scene)
+    {
+        if (Has(scene, "prison", "cellule", "cell", "commissariat", "police", "pénitenc*")) return StopEvent.Gate;
+        if (Has(scene, "usine", "factory", "forge", "fonderie", "aciérie", "arène", "arena", "raffinerie", "chaufferie", "boiler")) return StopEvent.FlameThrowers;
+        if (Has(scene, "rue", "street", "ruelle", "alley", "bar", "métro", "subway", "immeuble", "hôtel", "hotel", "club")) return StopEvent.DoorBreak;
+        return StopEvent.None;
+    }
+
+    /// <summary>Ambiance qui va avec le lieu décrit (null : aucune).</summary>
+    public static string? SuggestAmbience(string scene, Random rnd) => AmbienceFor(scene) ?? (rnd.NextDouble() < 0.2 ? "poussiere" : null);
 
     /// <summary>Flammes qui vont avec le lieu (null : aucune). Des lieux modernes et éclairés n'en ont pas.</summary>
     public static string? SuggestLights(string scene)
@@ -100,13 +116,7 @@ public static class MapEffects
     }
 
     /// <summary>Événement qui va avec le lieu, pour une ou deux étapes du niveau.</summary>
-    public static StopEvent SuggestEvent(string scene, Random rnd)
-    {
-        if (Has(scene, "prison", "cellule", "cell", "commissariat", "police", "pénitenc*")) return StopEvent.Gate;
-        if (Has(scene, "usine", "factory", "forge", "fonderie", "arène", "arena", "raffinerie", "chaufferie", "boiler")) return StopEvent.FlameThrowers;
-        if (Has(scene, "rue", "street", "ruelle", "alley", "bar", "métro", "subway", "immeuble", "hôtel", "hotel", "club", "commissariat")) return StopEvent.DoorBreak;
-        return (StopEvent)rnd.Next(1, 4);
-    }
+    public static StopEvent SuggestEvent(string scene, Random rnd) => EventFor(scene) is var e && e != StopEvent.None ? e : (StopEvent)rnd.Next(1, 4);
 
     /// <summary>Étapes qui reçoivent un événement : une ou deux, jamais la première ni celle de l'adversaire de fin.</summary>
     public static void AssignEvents(NewMapSpec spec, IReadOnlyList<StopEvent> wanted, Random rnd)

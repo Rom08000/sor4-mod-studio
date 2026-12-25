@@ -281,10 +281,23 @@ Un niveau se joue sur une **carte entièrement neuve** : rien n'est repris des n
 ### 11.0 🎮 La colonne « Histoire perso » (12 chapitres)
 À côté de la liste **🗺️ Mes niveaux**, la colonne **🎮 Histoire perso** compte **12 places**, une par chapitre :
 - **glissez un niveau** de la liste sur une place : il devient ce chapitre (l'ancien occupant revient dans la liste) ; lâché sur une place libre, il se met à la suite ;
+- **plusieurs niveaux d'un coup** : cochez-les dans la liste, puis glissez **une des lignes cochées** sur une place : tous les cochés suivent, dans l'ordre de la liste, à partir de ce chapitre (ils prennent la place des chapitres suivants ; au-delà du 12e, ils restent dans la liste). **🎮 Cochés ➜ histoire perso** les ajoute plutôt aux places libres ;
 - **glissez un chapitre** sur un autre pour les **échanger** ; lâchez-le sur la liste, ou cliquez sur **✖**, pour le **retirer** ;
 - on ne peut pas choisir plus de 12 niveaux ;
 - **avec moins de 12 niveaux, la fin est complétée par les chapitres d'origine du jeu** : avec 3 niveaux, les chapitres 4 à 12 sont ceux du jeu (chaque place libre indique lequel) ;
 - **🎮 Mettre dans le jeu** prépare cette histoire (« 🛠️ Mes niveaux ») et propose de lancer le jeu. Si elle est déjà dans le jeu, chaque changement de la colonne y est reporté aussitôt.
+
+### 11.0 bis 🔍 Analyser les décors (import et niveaux cochés)
+**📥 Importer des cartes** propose d'**analyser** les images, et **🔍 Analyser les cochés** fait de même pour des niveaux déjà créés. Pour chaque décor, le logiciel ajoute **seulement si le décor s'y prête** :
+- une **ambiance** : pluie, feuilles, pétales ou poussière ;
+- des **flammes** avec leurs supports dessinés par le logiciel : torches (égout, cave, temple…), bougies (église, manoir…), braseros (port, ruelle, chantier…). Rien pour un lieu moderne éclairé à l'électricité ;
+- 0 à 2 **événements** : grille (prison), porte défoncée (façades, rues), lance-flammes (usine, forge), jamais à la première ni à la dernière étape.
+
+Deux façons d'analyser :
+- 🧠 **l'IA regarde l'image**, si l'IA de conception réglée sait voir les images (Claude, OpenAI, Gemini, ou une IA locale qui voit les images). Elle explique son choix en une phrase ;
+- 🏷️ sinon, **d'après le nom du lieu** (nom du fichier ou du niveau : « 11_egouts » ➜ torches, « prison » ➜ grille). Rien n'est alors ajouté au hasard.
+
+Un récapitulatif montre ce qui a été ajouté à chaque niveau. Les ennemis ne changent pas, et tout reste modifiable dans l'éditeur (partie « Animations »).
 
 Dans la liste, un niveau placé dans la colonne porte **🎮 Chapitre N** ; les autres gardent leur N° de rangement (glissez-les plus haut ou plus bas pour ranger la liste, sans effet sur les chapitres).
 
