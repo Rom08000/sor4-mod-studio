@@ -571,9 +571,11 @@ public static class NewMapBuilder
         pos.SetVarint(1, unchecked((ulong)(long)Math.Round((l + r) / 2 * PxPerUnit)));
         pos.SetVarint(2, unchecked((ulong)(long)Math.Round((b + t) / 2 * PxPerUnit)));
         SetMessage(sprite, 2, pos);
+        // Ambiance et flammes : objets animés du jeu. Ils passent AVANT l'image dans la liste : à profondeur égale (z = 0),
+        // le jeu dessine le premier objet par-dessus les suivants ; placés après, les flammes restaient cachées derrière l'image
+        // (vérifié en jeu, 0.1.57).
+        foreach (var fx in MapEffects.DecorObjects(bf, s).Objects) dcr.Insert(ProtoField.CreateMessage(5, fx));
         dcr.Insert(ProtoField.CreateMessage(5, spriteObj));
-        // Ambiance et flammes : objets animés du jeu, posés devant l'image.
-        foreach (var fx in MapEffects.DecorObjects(bf, s).Objects) dcr.Fields.Add(ProtoField.CreateMessage(5, fx));
 
         var m = new ProtoMessage();
         foreach (var f in tpl.Fields.Where(f => f.Number != 8)) m.Fields.Add(f);

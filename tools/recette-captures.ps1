@@ -17,6 +17,9 @@ if ($Data -ne "") {
     # Copie des données : le mode capture peut créer des niveaux d'essai, jamais dans les vraies données.
     $copy = Join-Path $env:TEMP ("sor4ms-donnees-" + [guid]::NewGuid().ToString("N"))
     Copy-Item -Recurse $Data $copy
+    # Les niveaux (Documents\SOR4 Mod Studio\Niveaux) suivent dans la copie, sinon ils apparaissent tous « introuvables ».
+    $levels = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "SOR4 Mod Studio\Niveaux"
+    if (Test-Path $levels) { Copy-Item -Recurse $levels (Join-Path $copy "mes-niveaux") }
     $env:SOR4MS_DATA = $copy
 }
 $env:SOR4MS_SHOTS = $Out

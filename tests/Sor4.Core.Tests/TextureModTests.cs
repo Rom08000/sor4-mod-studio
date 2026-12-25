@@ -334,6 +334,20 @@ public class TextureInstallTests
     }
 
     [Fact]
+    public void Carte_neuve_sans_image_refusee_sans_rien_ecrire()
+    {
+        using var tmp = new TempDir();
+        var fake = new FakeGame(tmp);
+        var studio = new ModStudio(fake.Locate(), new AppPaths(fake.AppRoot), () => false);
+        string sha = FileHash.Sha256File(fake.Bigfile);
+        var lv = new Levels.CustomLevel { Id = "absent01", Name = "Chantier", Map = new Levels.NewMapSpec(), FolderName = "09_chantier" };
+        var s = new Tweaks.TweakSettings { HealthMultiplier = 2.0, Levels = new() { lv } };
+        var ex = Assert.Throws<FileNotFoundException>(() => studio.ApplySettings(s));
+        Assert.Contains("Chantier", ex.Message);
+        Assert.Equal(sha, FileHash.Sha256File(fake.Bigfile));
+    }
+
+    [Fact]
     public void Cohabite_avec_les_reglages_maison_et_un_mod_bigfile()
     {
         using var tmp = new TempDir();

@@ -202,6 +202,11 @@ public sealed class ModStudio
     public ApplyResult ApplySettings(TweakSettings settings)
     {
         EnsureNotRunning();
+        // Une carte neuve sans son image ferait planter le jeu au chargement (texture introuvable) : on arrête avant d'écrire.
+        var noImage = settings.Levels.Where(l => l.Map != null && !File.Exists(LevelImagePathIn(l))).Select(l => l.Name).ToList();
+        if (noImage.Count > 0)
+            throw new FileNotFoundException("Image de la carte introuvable pour : " + string.Join(", ", noImage) +
+                                            ". Vérifiez le dossier des niveaux (page Niveaux) ; rien n'a été changé dans le jeu.");
         Backups.EnsureBackup(Game, BigfileRel);
         string basePath = BaseBigfilePath();
         TweakReport report;
@@ -550,9 +555,15 @@ public sealed class ModStudio
     public string LevelImagePath(string levelId)
     {
         var lv = State.Levels.FirstOrDefault(l => l.Id == levelId) ?? State.Settings.Levels.FirstOrDefault(l => l.Id == levelId);
-        if (lv?.FolderName is { Length: > 0 } f) return Path.Combine(LevelsFolder, f, Sor4.Core.Levels.LevelLibrary.ImageFile);
-        string old = OldLevelImagePath(levelId);
-        return File.Exists(old) || lv == null ? old : Path.Combine(LevelsFolder, Sor4.Core.Levels.LevelLibrary.SafeName(lv.Name), Sor4.Core.Levels.LevelLibrary.ImageFile);
+        return lv == null ? OldLevelImagePath(levelId) : LevelImagePathIn(lv);
+    }
+
+    private string LevelImagePathIn(Sor4.Core.Levels.CustomLevel lv)
+    {
+        var known = State.Levels.FirstOrDefault(l => l.Id == lv.Id) ?? lv;
+        if (known.FolderName is { Length: > 0 } f) return Path.Combine(LevelsFolder, f, Sor4.Core.Levels.LevelLibrary.ImageFile);
+        string old = OldLevelImagePath(lv.Id);
+        return File.Exists(old) ? old : Path.Combine(LevelsFolder, Sor4.Core.Levels.LevelLibrary.SafeName(known.Name), Sor4.Core.Levels.LevelLibrary.ImageFile);
     }
 
     private List<(string Name, byte[] Data)> LevelTextures(TextureInstallReport report)

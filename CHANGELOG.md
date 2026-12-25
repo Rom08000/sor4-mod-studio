@@ -5,6 +5,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.57] - 2026-12-25
+
+### Corrigé
+- 🔥 **Flammes invisibles en jeu** dans les niveaux créés : elles étaient cachées derrière l'image de la carte. Elles brûlent maintenant sur leurs supports dessinés (vérifié en jeu sur le chantier).
+- 🛑 Un niveau dont l'image de carte a disparu (dossier déplacé ou supprimé) faisait planter le jeu au chargement. Le logiciel s'arrête maintenant avant de toucher au jeu et nomme le niveau à vérifier.
+- Script de captures : les niveaux suivent dans la copie de données (ils n'apparaissent plus « introuvables »).
+
 ## [0.1.56] - 2026-12-25
 
 ### Ajouté

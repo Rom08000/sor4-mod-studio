@@ -115,6 +115,8 @@ public class MapEffectsTests
             var entries = NewMapBuilder.Write(bf, "essai_fx", LevelPath, s);
             var fx = Dcr(entries).GetAll(5).Select(f => f.AsMessage()!).Where(o => o.Get(1)!.String.StartsWith("effet_")).ToList();
             Assert.True(fx.Count >= 3, amb.Key);
+            // L'image vient après les effets : à profondeur égale, le jeu dessine le premier par-dessus (sinon flammes cachées).
+            Assert.Equal("fond", Dcr(entries).GetAll(5).Last().AsMessage()!.Get(1)!.String);
             var deps = NewMapBuilder.DepsOf(bf, NewMapBuilder.DecorPath("essai_fx"), "DecorData").Select(d => d.Name).ToList();
             Assert.Contains(amb.Anim, deps);
             Assert.Contains("animatedsprites/sor4/decor/sprtorch01", deps);

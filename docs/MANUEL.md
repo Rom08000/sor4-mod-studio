@@ -1,4 +1,4 @@
-# Manuel d'utilisation — SOR4 Mod Studio 0.1.47
+# Manuel d'utilisation — SOR4 Mod Studio
 
 *Mode d'emploi simple, pas à pas. Aucune ligne de commande n'est nécessaire.*
 
@@ -313,12 +313,13 @@ Dans la page Niveaux, onglet **📁 Dossier des niveaux** :
 - **➕ Nouveau sous-dossier** : tapez un nom (ce sera le nom du niveau), le sous-dossier est créé et ouvert. Déposez-y une ou plusieurs images de décor (PNG ou JPEG) : elles seront remises à 1 400 px de haut et mises bout à bout, dans l'ordre de leur nom (`1.png`, `2.png`…).
 - **🔄 Actualiser** relit le dossier : un sous-dossier qui ne contient que des images devient un **nouveau niveau** (5 étapes de base, à régler en cliquant sur le niveau dans la liste) ; un sous-dossier copié devient un niveau à part ; un sous-dossier encore vide est signalé « ⏳ ». La page se relit aussi toute seule à chaque ouverture.
 - Un niveau supprimé n'est pas effacé : son sous-dossier part dans `_corbeille` (les dossiers qui commencent par « _ » sont ignorés).
+- Si le `fond.png` d'un niveau utilisé a disparu (sous-dossier déplacé, renommé ou supprimé), le logiciel refuse de le mettre dans le jeu et nomme ce niveau : remettez le sous-dossier en place, ou retirez le niveau de l'histoire perso. Sans cette précaution, le jeu planterait au chargement.
 
 Les nouveaux niveaux, y compris ceux d'une histoire générée 🪄, vont dans ce dossier. **Réglages ➜ onglet 📁 Dossiers et sauvegardes ➜ Changer…** en choisit un autre : vos niveaux y sont copiés (l'ancien dossier reste intact), et les sous-dossiers déjà présents deviennent des niveaux. Les niveaux créés avant la version 0.1.36 sont rangés automatiquement dans le dossier à la première ouverture de la page Niveaux.
 
 Les niveaux créés avec la version 0.1.22 (copies de cartes du jeu) restent jouables et peuvent être supprimés, mais plus modifiés : choisissez-les dans la liste, puis **▶ Jouer** ou **🗑️ Supprimer**.
 
-À l'essai (🧪) : les cartes neuves n'ont pas encore été jouées en jeu. Les fichiers produits ont été vérifiés (étapes, ennemis, image découpée et relue), pas encore leur rendu ni le comportement de la caméra.
+Essais en jeu (0.1.57, chantier) : la carte neuve se charge et se joue, la caméra suit, les flammes brûlent sur leurs supports dessinés. La poussière dans l'air reste très discrète (comme dans le jeu d'origine) et n'a pas été repérée sur les captures.
 
 ## 12. Les histoires 📖
 Lancé par **▶ JOUER**, le jeu gagne **deux entrées dans son menu principal**, sous **CHOIX DU NIVEAU** :
@@ -467,7 +468,7 @@ L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss 
 - **« Votre jeu n'est pas la version prise en charge par le menu perso »** : Steam a mis le jeu à jour. ▶ JOUER le lance alors normalement, sans « HISTOIRE PERSO » ni « NIVEAUX PERSO » ; rien n'est abîmé et vos niveaux restent intacts. Cherchez une version plus récente de SOR4 Mod Studio, sinon envoyez le diagnostic.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
-## 16. Ce que la version 0.1.47 ne fait pas encore
+## 16. Ce que le logiciel ne fait pas encore
 - Demander « Reprendre ? » dans le jeu en Survie (la reprise est automatique pour l'instant).
 - Assembler une carte à partir de décors du jeu ; ajouter des pièges ou des objets posés au sol sur une carte neuve.
 - Ajouter un vrai nouveau mode au menu du jeu (la Survie personnalisée remplace la Survie d'origine tant qu'elle est choisie).
