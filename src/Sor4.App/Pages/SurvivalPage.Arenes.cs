@@ -77,12 +77,104 @@ public sealed partial class SurvivalPage
             StartArena(lv);
         }, big: true);
         AutomationProperties.SetName(create, "Créer une arène");
+        var random = Ui.Button("🎲 Arène au hasard", async (_, _) => await RandomArenaAsync());
+        AutomationProperties.SetName(random, "Créer une arène au hasard");
+        var set = Ui.Button("🎲 Une arène par lieu", async (_, _) => await ArenaSetAsync());
+        AutomationProperties.SetName(set, "Créer une arène au hasard dans chaque lieu");
         return Ui.Card(Ui.Stack(
             Ui.Sub("🗺️ Mes arènes"),
             Ui.Muted("Une arène est une carte neuve, de la taille d'un écran, ajoutée à un lieu de la Survie (usine, volcan, temple…). " +
                      "Les vagues, la musique, les armes et la sortie vers le niveau suivant restent celles du jeu ; c'est le décor qui est nouveau, " +
                      "avec les pièges et les objets au sol que vous choisissez. Cochez-la ensuite dans une survie (ci-dessous) pour la jouer."),
-            list, Ui.Row(create)), Ui.Res("J1"));
+            list, Ui.Row(create, random, set),
+            Ui.Muted("🎲 « Au hasard » tire un lieu, une de ses scènes, l'ambiance et les objets au sol, puis l'IA peint l'image : il ne reste qu'à enregistrer. " +
+                     "« Une arène par lieu » en crée une dans chacun des lieux, d'un coup, et prépare une survie qui les joue toutes.")), Ui.Res("J1"));
+    }
+
+    /// <summary>Lieux qui peuvent encore recevoir une arène (au plus <see cref="SurvivalConfig.MaxArenasPerBiome"/>, celles du jeu comprises).</summary>
+    private List<SurvivalBiome> OpenBiomes()
+    {
+        var mine = Services.Studio!.State.Levels.Where(l => l.IsArena).GroupBy(l => l.Map!.Arena ?? "").ToDictionary(g => g.Key, g => g.Count());
+        return ArenaBiomes().Where(b => b.Levels + mine.GetValueOrDefault(b.Key) < SurvivalConfig.MaxArenasPerBiome).ToList();
+    }
+
+    /// <summary>Image de l'IA mise à la taille d'une arène ; les hauteurs du sol suivent la mise à l'échelle.</summary>
+    private static RgbaImage FitArenaImage(NewMapSpec spec, RgbaImage img, string source)
+    {
+        var fit = NewMapBuilder.FitArena(img, out double k);
+        spec.Source = source; spec.WidthPx = fit.Width; spec.HeightPx = fit.Height;
+        spec.FloorBottomPx = (int)Math.Round(spec.FloorBottomPx * k); spec.FloorTopPx = (int)Math.Round(spec.FloorTopPx * k);
+        if (spec.FloorTopPx > spec.HeightPx - 40) spec.FloorTopPx = 420;
+        return fit;
+    }
+
+    private static string ArenaAiPrompt(NewMapSpec spec) =>
+        spec.Prompt + " ; une arène de combat fermée, courte, au même décor sur toute sa largeur. " + NewMapBuilder.ArenaHazardHint(spec);
+
+    /// <summary>« 🎲 Arène au hasard » : lieu, scène, ambiance et objets tirés au hasard ; l'IA peint l'image, l'éditeur s'ouvre pour enregistrer.</summary>
+    private async Task RandomArenaAsync()
+    {
+        var open = OpenBiomes();
+        if (open.Count == 0) { MainWindow.ShowWarning(ArenaBiomes().Count == 0 ? "Lieux de la Survie introuvables dans le jeu 😕 Vérifiez le dossier du jeu dans l'Accueil." : "Tous les lieux sont complets 🔒 (" + SurvivalConfig.MaxArenasPerBiome + " arènes par lieu, celles du jeu comprises)."); return; }
+        var spec = NewMapBuilder.RandomArena(open[Random.Shared.Next(open.Count)].Key, Random.Shared);
+        var lv = new CustomLevel { Name = NewArenaName(NewMapBuilder.ArenaName(spec.Prompt!)), Map = spec };
+        if (!AiKeyStore.Client().CanDraw) { StartArena(lv); MainWindow.Instance.SetStatus("🎲 Arène tirée au hasard : choisissez son image (aucune IA d'images n'est réglée)."); return; }
+        RgbaImage? made = null;
+        bool ok = await MainWindow.Instance.RunBusy($"🎲 {BiomeLabel(spec.Arena)} : création de l'image…",
+            async p => made = await AiMaps.DrawAsync(ArenaAiPrompt(spec), NewMapBuilder.ArenaDefaultWidthPx, p, BiomeLabel(spec.Arena), arena: true), "🎲");
+        StartArena(lv, ok && made != null ? FitArenaImage(spec, made, NewMapSpec.SourceAi) : null);
+    }
+
+    /// <summary>« 🎲 Une arène par lieu » : une arène au hasard dans chaque lieu, peinte par l'IA et enregistrée, puis une survie qui les joue.</summary>
+    private async Task ArenaSetAsync()
+    {
+        var studio = Services.Studio!;
+        var open = OpenBiomes();
+        if (ArenaBiomes().Count == 0) { MainWindow.ShowWarning("Lieux de la Survie introuvables dans le jeu 😕 Vérifiez le dossier du jeu dans l'Accueil."); return; }
+        if (!AiKeyStore.Client().CanDraw) { MainWindow.ShowWarning("Aucune IA d'images n'est prête : réglez-la dans Réglages ➜ 🤖 Intelligence artificielle."); return; }
+        if (open.Count == 0) { MainWindow.ShowWarning("Tous les lieux sont complets 🔒"); return; }
+        if (!MainWindow.Confirm($"Créer {open.Count} arène(s) au hasard, une par lieu ({string.Join(", ", open.Select(b => b.Label))}) ?\n\n" +
+                                $"L'IA peint chaque image : comptez environ une demi-minute par arène avec une IA rapide, davantage avec une IA locale.")) return;
+        var made = new List<CustomLevel>();
+        var failed = new List<string>();
+        await MainWindow.Instance.RunBusy("🎲 Création des arènes…", async p =>
+        {
+            for (int i = 0; i < open.Count; i++)
+            {
+                var b = open[i];
+                p.Report(i / (double)open.Count);
+                MainWindow.Instance.SetBusyText($"🎲 Arène {i + 1} sur {open.Count} : {b.Label}…");
+                try
+                {
+                    var spec = NewMapBuilder.RandomArena(b.Key, Random.Shared);
+                    var img = await AiMaps.DrawAsync(ArenaAiPrompt(spec), NewMapBuilder.ArenaDefaultWidthPx, null, $"{b.Label} ({i + 1}/{open.Count})", arena: true);
+                    var fit = FitArenaImage(spec, img, NewMapSpec.SourceAi);
+                    NewMapBuilder.ValidateArena(spec);
+                    var lv = new CustomLevel { Name = NewArenaName(NewMapBuilder.ArenaName(spec.Prompt!)), Map = spec };
+                    while (made.Any(m => m.Name == lv.Name)) lv.Name += " bis";
+                    await Task.Run(() => studio.LevelLibrary.Save(lv, fit));
+                    made.Add(lv);
+                    // Enregistrée au fur et à mesure : une panne de l'IA en cours de route ne perd pas les arènes déjà faites.
+                    await MainWindow.Instance.Dispatcher.InvokeAsync(() => { studio.State.Levels.Add(lv.Clone()); studio.SaveState(); });
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Services.Log($"Arène au hasard ({b.Label}) : échec - {ex.Message}");
+                    failed.Add($"{b.Label} : {ex.Message}");
+                }
+            }
+            p.Report(1);
+        }, "🎲");
+        if (made.Count == 0) { MainWindow.ShowWarning("Aucune arène n'a pu être créée 😕\n\n" + string.Join("\n", failed)); Build(); return; }
+        var sv = new CustomSurvival { Name = NewName("🎲 Une arène par lieu") };
+        sv.Arenas.AddRange(made.Select(m => m.Id));
+        studio.State.Survivals.Add(sv.Clone());
+        studio.SaveState();
+        Build();
+        string msg = $"🎉 {made.Count} arène(s) créée(s) : " + string.Join(", ", made.Select(m => $"« {m.Name} »")) + "." +
+                     (failed.Count > 0 ? "\n\n⚠️ Échec pour : " + string.Join(" ; ", failed) : "") +
+                     $"\n\nLa survie « {sv.Name} » les joue toutes, en plus des arènes du jeu. L'utiliser maintenant ?";
+        if (MainWindow.Confirm(msg)) await UseAsync(sv);
     }
 
     private string NewArenaName(string baseName)
@@ -92,11 +184,11 @@ public sealed partial class SurvivalPage
         for (int i = 2; ; i++) if (!names.Contains($"{baseName} {i}")) return $"{baseName} {i}";
     }
 
-    private void StartArena(CustomLevel lv)
+    private void StartArena(CustomLevel lv, RgbaImage? image = null)
     {
         _arena = lv; _edit = null;
-        _arenaImage = null;
-        if (lv.Map!.Source != NewMapSpec.SourceDrawn)
+        _arenaImage = image;
+        if (image == null && lv.Map!.Source != NewMapSpec.SourceDrawn)
         {
             string file = Services.Studio!.LevelImagePath(lv.Id);
             if (File.Exists(file)) try { _arenaImage = LevelsPage.ReadImage(file); } catch (Exception ex) when (ex is IOException or NotSupportedException) { }
@@ -152,10 +244,7 @@ public sealed partial class SurvivalPage
         }
         void SetImage(RgbaImage img, string source)
         {
-            _arenaImage = NewMapBuilder.FitArena(img, out double k);
-            spec.Source = source; spec.WidthPx = _arenaImage.Width; spec.HeightPx = _arenaImage.Height;
-            spec.FloorBottomPx = (int)Math.Round(spec.FloorBottomPx * k); spec.FloorTopPx = (int)Math.Round(spec.FloorTopPx * k);
-            if (spec.FloorTopPx > spec.HeightPx - 40) spec.FloorTopPx = 420;
+            _arenaImage = FitArenaImage(spec, img, source);
             ShowPreview();
         }
 
@@ -185,12 +274,18 @@ public sealed partial class SurvivalPage
             var variants = NewMapBuilder.ArenaScenes(spec.Arena);
             if (string.IsNullOrWhiteSpace(spec.Prompt) || variants.Contains(spec.Prompt!.Trim()))
                 prompt.Text = lastScene = variants[Random.Shared.Next(variants.Count)];
-            string scene = spec.Prompt!;
             RgbaImage? made = null;
             bool ok = await MainWindow.Instance.RunBusy("✨ Création de l'image de l'arène…",
-                async p => made = await AiMaps.DrawAsync(scene + " ; une arène de combat fermée, courte, au même décor sur toute sa largeur. " + NewMapBuilder.ArenaHazardHint(spec), NewMapBuilder.ArenaDefaultWidthPx, p, arena: true), "✨");
+                async p => made = await AiMaps.DrawAsync(ArenaAiPrompt(spec), NewMapBuilder.ArenaDefaultWidthPx, p, arena: true), "✨");
             if (ok && made != null) SetImage(made, NewMapSpec.SourceAi);
         });
+        // Autre scène du lieu, tirée au hasard (différente de celle affichée).
+        var reroll = Ui.Button("🎲 Autre scène", (_, _) =>
+        {
+            var others = NewMapBuilder.ArenaScenes(spec.Arena).Where(s => s != prompt.Text.Trim()).ToList();
+            if (others.Count > 0) prompt.Text = lastScene = others[Random.Shared.Next(others.Count)];
+        });
+        AutomationProperties.SetName(reroll, "Autre scène du lieu au hasard");
         var file = Ui.Button("🖼️ Mon image…", (_, _) =>
         {
             var dlg = new OpenFileDialog { Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp", Title = "Image de l'arène" };
@@ -255,7 +350,7 @@ public sealed partial class SurvivalPage
         AutomationProperties.SetName(game, "Choisir un décor du jeu pour l'arène");
         panel.Children.Add(Ui.Text("🖼️ Image de l'arène", 13, FontWeights.SemiBold));
         panel.Children.Add(Ui.Muted("✨ L'IA peint un décor dans le thème du lieu choisi. Vous pouvez changer la description."));
-        panel.Children.Add(Ui.Row(prompt, ai));
+        panel.Children.Add(Ui.Row(prompt, reroll, ai));
         panel.Children.Add(Ui.Row(file, game, drawn));
         panel.Children.Add(pieces);
         panel.Children.Add(preview); panel.Children.Add(info);

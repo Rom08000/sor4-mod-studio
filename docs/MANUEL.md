@@ -393,13 +393,17 @@ Une arène est une **carte neuve** de la taille d'un écran, ajoutée à un lieu
 1. Page **🏟️ Survie**, carte **🗺️ Mes arènes** : **➕ Créer une arène**.
 2. **📝 Nom**, puis **📍 Lieu de la Survie** : le dojo du départ (la 1re arène, toujours jouée), l'usine, le volcan, le temple… L'arène prend la musique, les armes et le moment de la partie de ce lieu.
 3. **🖼️ Image de l'arène** :
-   - **✨ Image par l'IA (conseillé)** : la case contient déjà la description du lieu choisi (usine, volcan, temple…), pour que le décor peint garde le thème et la lumière de ce lieu dans le jeu ; vous pouvez la changer ;
+   - **✨ Image par l'IA (conseillé)** : la case contient déjà la description du lieu choisi (usine, volcan, temple…), pour que le décor peint garde le thème et la lumière de ce lieu dans le jeu ; vous pouvez la changer, ou cliquer **🎲 Autre scène** pour tirer une autre des 3 scènes du lieu ;
    - **🖼️ Mon image…** : une image à vous ; elle est mise à la taille d'une arène (le milieu est gardé, le sol en bas reste) ;
    - **🧱 Un décor du jeu…** : un morceau de rue, de toit ou de bateau de l'Histoire, redessiné depuis le jeu installé (lu sans le modifier) ;
    - **🎨 Dessin rapide (pour essayer)** : une carte simple dessinée par le logiciel, sans IA.
 4. **🎪 Pièges du lieu, comme dans le jeu** (coché par défaut) : les pièges que le jeu tire au hasard pendant les vagues dans ce lieu — lasers, presses et tapis roulants à l'usine ; jets de feu et météores au volcan ; boules à pointes et lance-flammes chez les gladiateurs ; éclairs sur le porte-avions ; boules, rochers sur lianes et flèches au temple. Le dojo n'en a pas ; le lieu rétro non plus (la boule de l'alien de SOR2, en pixels d'époque, jurerait sur un décor peint). Les lance-flammes ont leurs buses du jeu, posées au sol. La description pour l'IA est tirée parmi 3 scènes du lieu et laisse la place aux pièges.
 5. **🌧️ Ambiance** (pluie, neige…), **🌋 Jets de lave en plus** (1 à 3 ; 🎲 « Selon le lieu » choisit pour vous) et **🗡️ Objets posés au sol au début** (0 à 3).
 6. **▶️ Enregistrer et essayer** : le logiciel prépare la survie « 🧪 Essai d'arène », qui ne joue que votre arène dans son lieu, et propose de lancer le jeu. Dans le jeu : **Survie**. Pour une arène du dojo, elle arrive tout de suite ; pour un autre lieu, il faut jouer jusqu'à ce lieu.
+
+**Au hasard** (carte 🗺️ Mes arènes, il faut une IA d'images réglée) :
+- **🎲 Arène au hasard** : le logiciel tire un lieu qui a encore de la place, une de ses scènes, l'ambiance qui va avec et des objets au sol ; l'IA peint l'image, puis l'éditeur s'ouvre avec tout rempli. Vous pouvez encore changer ce que vous voulez, puis **💾 Enregistrer**. Sans IA d'images, l'éditeur s'ouvre quand même, il reste à choisir l'image.
+- **🎲 Une arène par lieu** : une arène au hasard dans chaque lieu qui a encore de la place (7 au plus), peintes et enregistrées d'un coup (environ une demi-minute par arène avec une IA rapide). Chaque arène est enregistrée dès qu'elle est prête : si l'IA échoue pour un lieu, les autres sont gardées et le lieu en échec est signalé. Le logiciel crée ensuite la survie **« 🎲 Une arène par lieu »**, qui les joue toutes en plus des arènes du jeu, et propose de l'utiliser.
 
 Pour jouer vos arènes dans une vraie survie : **📚 Mes survies ➜ ✏️ Modifier**, partie **🗺️ Mes arènes jouées dans cette survie**. Cochez les arènes ; elles s'ajoutent à celles du jeu (tirées au hasard), ou les remplacent dans leur lieu si vous cochez **« ne jouer que mes arènes »**.
 

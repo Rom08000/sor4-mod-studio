@@ -100,6 +100,49 @@ public static partial class NewMapBuilder
     };
 
     /// <summary>
+    /// Arène tirée au hasard dans un lieu : une des scènes du lieu (description pour l'IA), l'ambiance qu'elle appelle,
+    /// 0 à 3 objets au sol d'un genre tiré au hasard, et les pièges du lieu comme dans le jeu.
+    /// </summary>
+    public static NewMapSpec RandomArena(string biome, Random rnd)
+    {
+        var s = NewArena(biome);
+        var scenes = ArenaScenes(biome);
+        s.Prompt = scenes[rnd.Next(scenes.Count)];
+        s.Ambience = MapEffects.AmbienceFor(s.Prompt);
+        var st = s.Stops[0];
+        st.GroundItems = rnd.Next(0, MapEffects.MaxGroundItems + 1);
+        CrateLoot[] loots = { CrateLoot.Weapons, CrateLoot.Weapons, CrateLoot.Mix, CrateLoot.Everything, CrateLoot.Apple, CrateLoot.Chicken, CrateLoot.Money };
+        st.GroundLoot = loots[rnd.Next(loots.Length)];
+        return s;
+    }
+
+    static readonly HashSet<string> NameLinkWords = new(StringComparer.OrdinalIgnoreCase)
+        { "au", "aux", "du", "de", "des", "d'un", "d'une", "un", "une", "le", "la", "les", "l'", "et", "en", "à", "sur", "sous", "dans", "par", "avec", "bord", "cœur", "pleine", "d'arts" };
+
+    /// <summary>
+    /// Nom d'arène tiré de sa scène : le début de la description (avant « : » ou la première virgule), en 40 caractères au plus,
+    /// coupé avant un complément, jamais sur un mot de liaison (« pont d'un porte-avions au coucher du soleil » donne « Pont d'un porte-avions »).
+    /// </summary>
+    public static string ArenaName(string scene)
+    {
+        string t = scene.Split(':', ';', ',')[0].Trim();
+        if (t.Length > 40)
+        {
+            var words = t.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+            while (words.Count > 1 && string.Join(' ', words).Length > 40) words.RemoveAt(words.Count - 1);
+            // Coupé avant le premier complément (mot de liaison précédé d'un mot plein), en gardant au moins 3 mots :
+            // « pont d'un porte-avions | au coucher du » ➜ « Pont d'un porte-avions ».
+            int cut = -1;
+            for (int i = 3; i < words.Count && cut < 0; i++)
+                if (NameLinkWords.Contains(words[i]) && !NameLinkWords.Contains(words[i - 1])) cut = i;
+            if (cut > 0) words = words.Take(cut).ToList();
+            while (words.Count > 2 && NameLinkWords.Contains(words[^1])) words.RemoveAt(words.Count - 1);
+            t = string.Join(' ', words);
+        }
+        return t.Length == 0 ? "Arène" : char.ToUpperInvariant(t[0]) + t[1..];
+    }
+
+    /// <summary>
     /// Met une image à la taille d'une arène : hauteur standard, largeur entre <see cref="ArenaMinWidthPx"/> et
     /// <see cref="ArenaMaxWidthPx"/>. Trop large : on garde le milieu. Trop étroite : agrandie, le haut est coupé (le sol reste).
     /// </summary>

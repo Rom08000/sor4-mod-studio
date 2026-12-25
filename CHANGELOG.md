@@ -5,6 +5,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.6] - 2026-12-25
+
+### Ajouté
+- 🎲 **Arène au hasard** : lieu (parmi ceux qui ont encore de la place), scène, ambiance et objets au sol tirés au hasard ; l'IA peint l'image et l'éditeur s'ouvre tout rempli, prêt à enregistrer.
+- 🎲 **Une arène par lieu** : une arène au hasard dans chaque lieu, peinte et enregistrée d'un coup, puis une survie « 🎲 Une arène par lieu » qui les joue toutes. Une panne de l'IA sur un lieu ne fait pas perdre les autres.
+- 🎲 **Autre scène** dans l'éditeur d'arène : tire une autre scène du lieu pour la description donnée à l'IA.
+
 ## [0.2.5] - 2026-12-25
 
 ### Ajouté

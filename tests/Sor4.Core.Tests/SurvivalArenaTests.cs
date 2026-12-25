@@ -239,4 +239,45 @@ public class SurvivalArenaTests
         Assert.Equal(1, only.First(b => b.Key == biome.Key).Levels);
         Assert.Equal(SurvivalConfig.Biomes(Samples.Vanilla()).Where(b => b.Key != biome.Key).Select(b => b.Levels), only.Where(b => b.Key != biome.Key).Select(b => b.Levels));
     }
+
+    [Fact]
+    public void A_random_arena_takes_one_of_the_place_scenes_and_keeps_the_place_hazards()
+    {
+        var rnd = new Random(7);
+        foreach (var biome in new[] { "survival_dojo_0", "survival_retro_6", "survival_factory_1", "survival_volcano_2", "survival_gladiator_3", "survival_carrier_4", "survival_temple_5" })
+        {
+            var seen = new HashSet<string>();
+            for (int i = 0; i < 30; i++)
+            {
+                var s = NewMapBuilder.RandomArena(biome, rnd);
+                Assert.Equal(biome, s.Arena);
+                Assert.Contains(s.Prompt!, NewMapBuilder.ArenaScenes(biome));
+                Assert.True(s.GameHazards);
+                Assert.Equal(NewMapSpec.SourceDrawn, s.Source);
+                Assert.InRange(s.Stops[0].GroundItems, 0, MapEffects.MaxGroundItems);
+                Assert.NotEqual(CrateLoot.Specific, s.Stops[0].GroundLoot);
+                NewMapBuilder.ValidateArena(s);
+                seen.Add(s.Prompt!);
+            }
+            Assert.Equal(NewMapBuilder.ArenaScenes(biome).Count, seen.Count);   // toutes les scènes du lieu sortent
+        }
+    }
+
+    [Fact]
+    public void Arena_names_come_from_the_scene_and_stay_short()
+    {
+        Assert.Equal("Cour intérieure d'un temple", NewMapBuilder.ArenaName("cour intérieure d'un temple d'arts martiaux : murs de bois laqué rouge"));
+        Assert.Equal("Pont d'un porte-avions", NewMapBuilder.ArenaName("pont d'un porte-avions au coucher du soleil : grand îlot"));
+        Assert.Equal("Ruines dans la jungle", NewMapBuilder.ArenaName("ruines dans la jungle au bord d'une cascade : escaliers"));
+        Assert.Equal("Chaîne de montage robotisée de nuit", NewMapBuilder.ArenaName("chaîne de montage robotisée de nuit, éclairage sombre : bras"));
+        Assert.Equal("Repaire au cœur d'un volcan", NewMapBuilder.ArenaName("repaire au cœur d'un volcan : parois"));
+        Assert.Equal("Dojo", NewMapBuilder.ArenaName("dojo ; sol de parquet"));
+        foreach (var b in new[] { "survival_dojo_0", "survival_retro_6", "survival_factory_1", "survival_volcano_2", "survival_gladiator_3", "survival_carrier_4", "survival_temple_5" })
+            foreach (var sc in NewMapBuilder.ArenaScenes(b))
+            {
+                string n = NewMapBuilder.ArenaName(sc);
+                Assert.InRange(n.Length, 3, 40);
+                Assert.DoesNotMatch(@"\s(au|du|de|des|d'un|d'une|la|le|les|et|à)$", n);
+            }
+    }
 }
