@@ -135,7 +135,14 @@ public sealed class HomePage : UserControl, IRefreshable
             string how = GameLauncher.Play(Services.Game, custom, (ok, msg) =>
             {
                 Services.Log("Menu perso : " + msg);
-                Application.Current?.Dispatcher.BeginInvoke(() => MainWindow.Instance?.SetStatus(ok ? "🎮 " + msg + " Dans le jeu : « HISTOIRE PERSO » ou « NIVEAUX PERSO »." : "⚠️ " + msg));
+                Application.Current?.Dispatcher.BeginInvoke(() => {
+                    if (ok) MainWindow.Instance?.SetStatus("🎮 " + msg + " Dans le jeu : « HISTOIRE PERSO » ou « NIVEAUX PERSO ».");
+                    else
+                    {
+                        MainWindow.Instance?.SetStatus("⚠️ " + msg);
+                        if (msg == Sor4.Core.Game.MenuPatch.UnsupportedVersion) MainWindow.ShowWarning(msg);
+                    }
+                });
             });
             MainWindow.Instance.SetStatus(how == "Steam" ? "Lancement via Steam… Bonne baston ! 🥊"
                 : custom ? "Lancement de SOR4.exe avec le menu perso… ⏳" : "Lancement de SOR4.exe… Bonne baston ! 🥊");

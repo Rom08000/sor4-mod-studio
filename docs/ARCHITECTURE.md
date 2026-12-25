@@ -154,6 +154,14 @@ Chaque mod sera converti en **liste de modifications** par rapport au jeu d'orig
 - Échelle des flammes : le champ 11.3 (deux flottants) du modèle du jeu est conservé et multiplié par `MapSupports.FlameFactor` (torche × 1,2, feu ramené à 1, bougie inchangée). Les ambiances gardent l'échelle d'origine.
 - Décors prêts à l'emploi : `catalogue.json` peut porter `lights` (flammes déjà dessinées, repérées une fois pour toutes) ; `StandardBackground.Lights` → `MapChoice.Lights` → `ExistingMaps.FitTo`, qui remplace alors les flammes automatiques.
 
+## Fiabilité et suivi (0.1.56)
+- `LevelsPage` est découpée en classes partielles : `LevelsPage.cs` (construction, captures), `.List` (liste, histoire perso, cochés), `.Analyse` (`DecorAnalyzer`), `.Import` (dossier, nouveau niveau, import), `.Images` (fonds), `.Editeur` (carte et étapes), `.Enregistrement`.
+- `MenuPatch.CheckFile` contrôle SOR4.exe sur disque (sections PE, octets attendus ; le fichier Steam protégé les garde en clair) avant le lancement : version non prise en charge ➜ lancement normal et `MenuPatch.UnsupportedVersion`, sans `-noonline`.
+- `Diagnostics.Build` (Sor4.Core) : texte du bouton « 📋 Copier le diagnostic » (❓ Aide), dossier utilisateur et clés masqués.
+- `MapAnalyzer` : l'IA peut donner l'endroit d'un événement (`{"kind","x"}`), placé sur l'étape du milieu la plus proche (`MapAnalysis.Spots`).
+- Mode capture : `controle.txt` liste les textes sur une ligne plus larges que leur place ; `tools/recette-captures.ps1` lance la série de captures standard sur une copie des données avant chaque publication.
+- Exe unique compressé (`EnableCompressionInSingleFile`) : 71 Mo au lieu de 152.
+
 ## Assistant de création d'un niveau complet (0.1.52)
 - `LevelRecipe` (Sor4.Core/Story) porte tous les choix ; `ApplyEnemies` (étapes, difficulté via `Strength`, rétro en 2e moitié, adversaire de fin, objets cassables) puis, la carte connue, `ApplyEffects` (ambiance, flammes automatiques sauf décor aux flammes dessinées, événements via `FillEffects`/`AssignEvents`).
 - `Assistant.LevelWish(Name, Map, Value, Scene, Recipe, Save)` ; `LevelsPage` crée le niveau à l'arrivée puis `FinishWishAsync` prépare la carte (`UseStandardAsync`, image, `DrawAiAsync`), retire des étapes du milieu si le décor est trop court, applique les effets et enregistre (`SaveAsync`), puis rouvre le niveau. Échec de la carte : carte dessinée par le logiciel, non enregistré.

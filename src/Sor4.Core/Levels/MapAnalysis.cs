@@ -9,6 +9,9 @@ namespace Sor4.Core.Levels;
 /// </summary>
 public sealed record MapAnalysis(string Scene, string? Ambience, string? Lights, IReadOnlyList<StopEvent> Events, bool ByAi, string Why = "")
 {
+    /// <summary>Endroit de chaque événement le long de l'image (0 = gauche, 1 = droite), si l'IA l'a vu ; null sinon.</summary>
+    public IReadOnlyList<double?> Spots { get; init; } = Array.Empty<double?>();
+
     /// <summary>Résumé lisible (« 🌧️ Pluie · 🔥 Torche · 🚪 grille »), ou « rien à ajouter ».</summary>
     public string Summary()
     {
@@ -55,9 +58,10 @@ public static class MapAnalyzer
         "\"bougie\" (chandelier) pour une église, un manoir, un restaurant chic, \"feu\" (brasero en tonneau) pour un port, une ruelle mal famée, un chantier, un dessous de pont ; " +
         "\"aucune\" pour un lieu moderne et éclairé à l'électricité, une plage, un magasin…), " +
         "\"events\" (0 à 2 événements de combat SEULEMENT si le décor s'y prête : \"grille\" s'il y a des cellules ou des barreaux (prison, commissariat), " +
-        "\"porte\" s'il y a des portes en façade ou un mur avec une porte, \"lance-flammes\" pour une usine, une forge, une chaufferie ; sinon []), " +
+        "\"porte\" s'il y a des portes en façade ou un mur avec une porte, \"lance-flammes\" pour une usine, une forge, une chaufferie ; sinon []). " +
+        "Chaque événement est un objet {\"kind\": \"porte\", \"x\": 0.4} où x est l'endroit de l'image où on voit la porte, les barreaux ou la machine, de 0 (bord gauche) à 1 (bord droit), " +
         "\"why\" (une phrase courte en français qui justifie ces choix). " +
-        "Format : {\"scene\": \"...\", \"ambience\": \"aucune\", \"flames\": \"torche\", \"events\": [\"porte\"], \"why\": \"...\"}");
+        "Format : {\"scene\": \"...\", \"ambience\": \"aucune\", \"flames\": \"torche\", \"events\": [{\"kind\": \"porte\", \"x\": 0.45}], \"why\": \"...\"}");
 
     /// <summary>Lit la réponse de l'IA. Ce qui n'existe pas dans le jeu est écarté ; une réponse illisible renvoie null.</summary>
     public static MapAnalysis? Parse(string json, string fallbackScene, int stops)
@@ -72,16 +76,24 @@ public static class MapAnalyzer
             string scene = Str("scene");
             if (scene.Length > 300) scene = scene[..300];
             string amb = Str("ambience").ToLowerInvariant(), fl = Str("flames").ToLowerInvariant();
-            var events = new List<StopEvent>();
+            // Événements : « "porte" » ou « {"kind": "porte", "x": 0.4} » (endroit vu sur l'image).
+            var found = new List<(StopEvent Ev, double? X)>();
             if (r.TryGetProperty("events", out var ev) && ev.ValueKind == JsonValueKind.Array)
-                events = ev.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String)
-                    .Select(x => MapEffects.EventNames.FirstOrDefault(n => n.Name == x.GetString()!.Trim().ToLowerInvariant()).Value)
-                    .Where(v => v != StopEvent.None).Distinct().Take(Math.Clamp(stops - 2, 0, 2)).ToList();
+                foreach (var x in ev.EnumerateArray())
+                {
+                    string? kind = x.ValueKind == JsonValueKind.String ? x.GetString()
+                        : x.ValueKind == JsonValueKind.Object && x.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() : null;
+                    double? at = x.ValueKind == JsonValueKind.Object && x.TryGetProperty("x", out var px) && px.ValueKind == JsonValueKind.Number && px.GetDouble() is var d && d is >= 0 and <= 1 ? d : null;
+                    var val = MapEffects.EventNames.FirstOrDefault(n => n.Name == (kind ?? "").Trim().ToLowerInvariant()).Value;
+                    if (val != StopEvent.None && found.All(f => f.Ev != val)) found.Add((val, at));
+                }
+            found = found.Take(Math.Clamp(stops - 2, 0, 2)).ToList();
+            var events = found.Select(f => f.Ev).ToList();
             string why = Str("why");
             return new MapAnalysis(scene.Length > 0 ? scene : fallbackScene,
                 MapEffects.Ambiences.FirstOrDefault(x => x.Key == amb)?.Key,
                 MapEffects.LightKinds.FirstOrDefault(x => x.Key == fl)?.Key,
-                events, true, why.Length > 200 ? why[..200] : why);
+                events, true, why.Length > 200 ? why[..200] : why) { Spots = found.Select(f => f.X).ToList() };
         }
         catch (JsonException) { return null; }
     }
@@ -93,5 +105,28 @@ public static class MapAnalyzer
         spec.Ambience = a.Ambience;
         spec.AutoLights = spec.Lights.Any(l => !l.Support) ? null : a.Lights;
         MapEffects.AssignEvents(spec, a.Events, rnd);
+        PlaceAtSpots(spec, a, rnd);
+    }
+
+    /// <summary>
+    /// Événements vus à un endroit précis de l'image : mis sur l'étape du milieu la plus proche (jamais la première ni la dernière),
+    /// les autres gardent l'étape tirée au hasard.
+    /// </summary>
+    private static void PlaceAtSpots(NewMapSpec spec, MapAnalysis a, Random rnd)
+    {
+        if (a.Spots.All(s => s == null) || spec.Stops.Count < 3) return;
+        var middle = Enumerable.Range(1, spec.Stops.Count - 2).ToList();
+        var placed = new Dictionary<int, StopEvent>();
+        var loose = new List<StopEvent>();
+        for (int i = 0; i < a.Events.Count; i++)
+        {
+            double? x = i < a.Spots.Count ? a.Spots[i] : null;
+            var free = middle.Where(m => !placed.ContainsKey(m)).ToList();
+            if (x is { } at && free.Count > 0) placed[free.OrderBy(m => Math.Abs(spec.Stops[m].Position - at)).First()] = a.Events[i];
+            else loose.Add(a.Events[i]);
+        }
+        foreach (var st in spec.Stops) st.Event = StopEvent.None;
+        foreach (var (m, e) in placed) spec.Stops[m].Event = e;
+        foreach (var e in loose) if (middle.Where(m => !placed.ContainsKey(m)).OrderBy(_ => rnd.Next()).FirstOrDefault(-1) is var m && m >= 0) { placed[m] = e; spec.Stops[m].Event = e; }
     }
 }

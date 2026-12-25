@@ -297,6 +297,8 @@ Deux façons d'analyser :
 - 🧠 **l'IA regarde l'image**, si l'IA de conception réglée sait voir les images (Claude, OpenAI, Gemini, ou une IA locale qui voit les images). Elle explique son choix en une phrase ;
 - 🏷️ sinon, **d'après le nom du lieu** (nom du fichier ou du niveau : « 11_egouts » ➜ torches, « prison » ➜ grille). Rien n'est alors ajouté au hasard.
 
+Quand l'IA voit une porte, des barreaux ou une machine à un endroit précis de l'image, l'événement est mis sur l'étape la plus proche de cet endroit.
+
 Un récapitulatif montre ce qui a été ajouté à chaque niveau. Les ennemis ne changent pas, et tout reste modifiable dans l'éditeur (partie « Animations »).
 
 Dans la liste, un niveau placé dans la colonne porte **🎮 Chapitre N** ; les autres gardent leur N° de rangement (glissez-les plus haut ou plus bas pour ranger la liste, sans effet sur les chapitres).
@@ -461,6 +463,8 @@ L'IA ne touche jamais aux règles du jeu : les ennemis, étapes, objets et boss 
 - **« L'IA a répondu, mais pas ce qui était demandé »** ou erreur 503 / 429 : le service gratuit est surchargé ou la limite du jour est atteinte. Réessayez plus tard, ou passez à l'autre IA gratuite (Groq ⇄ Gemini).
 - **Unsloth Studio refuse la demande (401 / 403)** : collez la clé d'accès d'Unsloth Studio dans 🚀 Configuration initiale, étape 4.
 - **Une erreur s'affiche** : le détail est noté dans `%LOCALAPPDATA%\SOR4ModStudio\journal.txt`.
+- **Pour signaler un problème** : ❓ Aide ➜ **📋 Copier le diagnostic**, puis collez le texte (Ctrl+V) dans votre message. Il contient les versions du logiciel et du jeu, l'état du menu perso et la fin du journal ; ni clé, ni mot de passe, et votre dossier personnel est remplacé par `%USERPROFILE%`.
+- **« Votre jeu n'est pas la version prise en charge par le menu perso »** : Steam a mis le jeu à jour. ▶ JOUER le lance alors normalement, sans « HISTOIRE PERSO » ni « NIVEAUX PERSO » ; rien n'est abîmé et vos niveaux restent intacts. Cherchez une version plus récente de SOR4 Mod Studio, sinon envoyez le diagnostic.
 - **Un mod d'images n'installe rien** : ouvrez son **📋 Rapport**. Si les images sont « ambiguës », utilisez **🎯 Remplace quel personnage ?** ; si elles sont « inconnues », le mod vise des textures qui n'existent pas dans votre version du jeu.
 
 ## 16. Ce que la version 0.1.47 ne fait pas encore

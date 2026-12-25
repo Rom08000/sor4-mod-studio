@@ -84,6 +84,50 @@ public sealed class MenuPatch
         return list;
     }
 
+    /// <summary>
+    /// Contrôle sur le fichier SOR4.exe, sans lancer le jeu : vrai si son code est celui attendu (version prise en charge),
+    /// faux sinon (jeu mis à jour), null si le fichier est illisible. Le fichier Steam protégé garde ce code en clair.
+    /// </summary>
+    public static bool? CheckFile(string exePath)
+    {
+        try
+        {
+            byte[] b = File.ReadAllBytes(exePath);
+            var map = PeSections(b);
+            if (map.Count == 0) return null;
+            byte[]? Read(long rva, int n)
+            {
+                foreach (var (va, vsize, raw, rsize) in map)
+                    if (rva >= va && rva + n <= va + Math.Min(vsize, rsize) && raw + (rva - va) + n <= b.Length)
+                        return b.AsSpan((int)(raw + rva - va), n).ToArray();
+                return null;
+            }
+            return Load().Matches(Read);
+        }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>Sections d'un exécutable PE : (adresse virtuelle, taille virtuelle, position dans le fichier, taille dans le fichier).</summary>
+    internal static List<(long Va, long VSize, long Raw, long RSize)> PeSections(byte[] b)
+    {
+        var list = new List<(long, long, long, long)>();
+        if (b.Length < 0x40 || b[0] != 'M' || b[1] != 'Z') return list;
+        int pe = BitConverter.ToInt32(b, 0x3c);
+        if (pe < 0 || pe + 24 > b.Length || BitConverter.ToUInt32(b, pe) != 0x4550) return list;
+        int n = BitConverter.ToUInt16(b, pe + 6), opt = BitConverter.ToUInt16(b, pe + 20);
+        int o = pe + 24 + opt;
+        for (int i = 0; i < n && o + 40 <= b.Length; i++, o += 40)
+            list.Add((BitConverter.ToUInt32(b, o + 12), BitConverter.ToUInt32(b, o + 8), BitConverter.ToUInt32(b, o + 20), BitConverter.ToUInt32(b, o + 16)));
+        return list;
+    }
+
+    /// <summary>Message quand le jeu n'est pas la version prise en charge (en général après une mise à jour Steam).</summary>
+    public const string UnsupportedVersion =
+        "Votre jeu n'est pas la version prise en charge par le menu perso (Steam v08-s r18163M) : il a sans doute été mis à jour par Steam. " +
+        "Les entrées « HISTOIRE PERSO » et « NIVEAUX PERSO » ne sont pas ajoutées et le jeu reste d'origine (rien n'est abîmé). " +
+        "Vos niveaux et vos mods restent intacts. Que faire : vérifiez s'il existe une version plus récente de SOR4 Mod Studio (bouton « Mettre à jour »), " +
+        "sinon envoyez le diagnostic (❓ Aide ➜ 📋 Copier le diagnostic) pour qu'elle soit adaptée.";
+
     /// <summary>Vrai si le jeu contient exactement le code attendu (version connue, pas encore modifié).</summary>
     public bool Matches(Func<long, int, byte[]?> readRva) =>
         _sites.All(s => readRva(s.Rva, s.Orig.Length) is { } cur && cur.AsSpan().SequenceEqual(s.Orig));
@@ -191,7 +235,9 @@ public sealed class MenuPatch
             while (!Matches(Read))
             {
                 if (DateTime.Now > limit || game.HasExited)
-                    throw new InvalidDataException("Version du jeu non reconnue (ou déjà modifiée) : menu perso non ajouté, le jeu reste d'origine.");
+                    throw new InvalidDataException(game.HasExited ? "Le jeu s'est fermé avant que le menu perso soit ajouté."
+                        : CheckFile(game.MainModule!.FileName) == false ? UnsupportedVersion
+                        : "Le code du menu n'a pas été trouvé dans le jeu lancé (déjà modifié par un autre outil ?) : menu perso non ajouté, le jeu reste d'origine.");
                 Thread.Sleep(20);
             }
             // Mémoire pour le code ajouté, à moins de 2 Go du jeu (sauts relatifs).

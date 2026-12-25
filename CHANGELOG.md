@@ -5,6 +5,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.1.56] - 2026-12-25
+
+### Ajouté
+- 📋 **Copier le diagnostic** (❓ Aide) : versions, état du menu perso et fin du journal, à coller dans un message au lieu d'une photo d'écran. Ni clé, ni mot de passe, dossier personnel masqué.
+- 🔍 L'analyse des décors par l'IA place la grille, la porte ou le lance-flammes **sur l'étape la plus proche de l'endroit vu sur l'image**.
+- Contrôle automatique des textes coupés pendant les captures, et script de captures avant publication (`tools/recette-captures.ps1`).
+
+### Modifié
+- 🎮 **Jeu mis à jour par Steam** : le logiciel le détecte avant le lancement, lance le jeu normalement et explique quoi faire, au lieu d'un message technique après coup.
+- 📦 Exe deux fois plus léger (71 Mo au lieu de 152), compressé.
+- Page Niveaux réorganisée en plusieurs fichiers (aucun changement visible).
+
 ## [0.1.55] - 2026-12-25
 
 ### Ajouté

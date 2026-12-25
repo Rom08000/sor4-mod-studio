@@ -63,6 +63,7 @@ public partial class MainWindow
         void Layout() { host.Measure(new Size(1224, 781)); host.Arrange(new Rect(0, 0, 1224, 781)); host.UpdateLayout(); }
         string steps = Environment.GetEnvironmentVariable("SOR4MS_SHOTSTEPS") is { Length: > 0 } s ? s
             : "accueil;demarrage;assistant;mods;joueurs;personnages;niveaux;histoires;survie;reglages;aide";
+        var clipped = new List<string>();
         foreach (var raw in steps.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             try
@@ -81,6 +82,8 @@ public partial class MainWindow
                 ((FrameworkElement)PageHost.Content).Opacity = 1;
                 Layout(); Layout();
                 Save(host, Path.Combine(ShotDir!, name + ".png"));
+                foreach (var cut in ClippedTexts((DependencyObject)PageHost.Content)) clipped.Add($"{name} : texte coupé « {cut} »");
+                Layout();
                 if (FindScroll((DependencyObject)PageHost.Content) is { Content: FrameworkElement inner } sv)
                 {
                     inner.Measure(new Size(sv.ActualWidth, double.PositiveInfinity));
@@ -91,7 +94,32 @@ public partial class MainWindow
             }
             catch (Exception ex) { Services.Log("Capture " + raw + " : " + ex); }
         }
+        // Contrôle automatique : textes sur une ligne plus larges que leur place (bouton au texte coupé…).
+        File.WriteAllLines(Path.Combine(ShotDir!, "controle.txt"),
+            clipped.Count == 0 ? new[] { "Aucun texte coupé." } : clipped.Distinct().ToArray());
         Application.Current.Shutdown();
+    }
+
+    /// <summary>Textes visibles sur une seule ligne, sans « … », plus larges que la place qu'ils ont.</summary>
+    private static IEnumerable<string> ClippedTexts(DependencyObject root)
+    {
+        var found = new List<string>();
+        void Walk(DependencyObject o)
+        {
+            if (o is TextBlock tb && tb.IsVisible && tb.ActualWidth > 0 && tb.TextWrapping == TextWrapping.NoWrap && tb.TextTrimming == TextTrimming.None
+                && !string.IsNullOrWhiteSpace(tb.Text))
+            {
+                var ft = new FormattedText(tb.Text, System.Globalization.CultureInfo.CurrentUICulture, tb.FlowDirection,
+                    new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize, Brushes.Black, 1.0);
+                // Place réellement visible : celle du parent qui le contient (bouton, cellule), moins les marges.
+                double room = tb.ActualWidth;
+                if (VisualTreeHelper.GetParent(tb) is FrameworkElement p && p.ActualWidth > 0) room = Math.Min(room, p.ActualWidth);
+                if (ft.WidthIncludingTrailingWhitespace > room + 2) found.Add(tb.Text.Length > 60 ? tb.Text[..60] + "…" : tb.Text);
+            }
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Walk(VisualTreeHelper.GetChild(o, i));
+        }
+        Walk(root);
+        return found;
     }
 
     private static ScrollViewer? FindScroll(DependencyObject o)

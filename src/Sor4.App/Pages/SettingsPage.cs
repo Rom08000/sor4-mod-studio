@@ -442,7 +442,7 @@ public sealed class HelpPage : UserControl
             {
                 Directory.CreateDirectory(Services.Paths.Root);
                 try { Sor4.Core.Game.GameLauncher.OpenUrl(Services.Paths.Root); } catch (Exception ex) { MainWindow.ShowWarning(ex.Message); }
-            })));
+            }), DiagnosticButton()));
         top.Margin = new Thickness(0, 0, 0, 10);
         DockPanel.SetDock(top, Dock.Top);
         var side = new Border { Width = 220, Margin = new Thickness(0, 0, 10, 0), Background = Ui.Res("Panneau"), CornerRadius = new CornerRadius(10), Padding = new Thickness(8),
@@ -450,5 +450,38 @@ public sealed class HelpPage : UserControl
         DockPanel.SetDock(side, Dock.Left);
         var page = new Border { Background = Ui.Res("Panneau"), CornerRadius = new CornerRadius(10), Child = viewer };
         Content = new DockPanel { Children = { top, side, page } };
+    }
+
+    /// <summary>Bouton « 📋 Copier le diagnostic » : texte à coller dans un message, sans photo d'écran.</summary>
+    public static Button DiagnosticButton()
+    {
+        var b = Ui.Button("📋 Copier le diagnostic", (_, _) =>
+        {
+            try
+            {
+                Clipboard.SetText(BuildDiagnostic());
+                MainWindow.Instance.SetStatus("📋 Diagnostic copié : collez-le dans votre message (Ctrl+V). Il ne contient ni clé ni mot de passe.");
+            }
+            catch (Exception ex) { MainWindow.ShowWarning("Copie impossible : " + ex.Message); }
+        });
+        b.ToolTip = "Copie les versions du logiciel et du jeu, l'état du menu perso et la fin du journal, à coller dans un message pour signaler un problème.";
+        AutomationProperties.SetName(b, "Copier le diagnostic");
+        return b;
+    }
+
+    public static string BuildDiagnostic()
+    {
+        var game = Services.Game;
+        var studio = Services.Studio;
+        bool? compatible = game != null && File.Exists(game.ExePath) ? Sor4.Core.Game.MenuPatch.CheckFile(game.ExePath) : null;
+        bool? steamCopy = game != null && File.Exists(game.ExePath) ? !File.Exists(Path.Combine(Path.GetDirectoryName(game.ExePath)!, "steam_appid.txt")) : null;
+        bool running = false;
+        try { running = System.Diagnostics.Process.GetProcessesByName("SOR4").Length > 0; } catch (Exception) { }
+        var st = studio?.State;
+        var input = new Sor4.Core.Diagnostics.Input(
+            Services.Version, game?.RootPath, game?.BuildKey, steamCopy, compatible, running,
+            st?.Ai?.TextProvider ?? "aucune", st?.Levels.Count ?? 0, st?.MyStoryIds?.Count ?? 0,
+            st?.Settings.Story?.Name == LevelsPage.MyStoryName, Sor4.Core.Diagnostics.Tail(Services.Paths.LogFile, 40));
+        return Sor4.Core.Diagnostics.Build(input);
     }
 }

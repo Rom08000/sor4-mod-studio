@@ -12,6 +12,18 @@ public class MapAnalysisTests
     public void Scene_comes_from_the_file_name(string file, string scene) => Assert.Equal(scene, MapAnalyzer.SceneFromFileName(file));
 
     [Fact]
+    public void Diagnostic_hides_the_user_folder_and_keys()
+    {
+        var text = Diagnostics.Build(new Diagnostics.Input("0.1.56", @"C:\Users\Bob\Games\SOR4", "123", true, false, false, "groq", 27, 12, true,
+            new[] { "Jeu : C:\\Users\\Bob\\x", "clé sk-abcdefghijklmnop", "Authorization: Bearer abc.def" }), @"C:\Users\Bob");
+        Assert.DoesNotContain("Bob", text);
+        Assert.DoesNotContain("sk-abcdefghijklmnop", text);
+        Assert.DoesNotContain("abc.def", text);
+        Assert.Contains("NON prise en charge", text);
+        Assert.Contains("0.1.56", text);
+    }
+
+    [Fact]
     public void Without_ai_only_what_the_place_calls_for_is_added()
     {
         var sewer = MapAnalyzer.FromScene(MapAnalyzer.SceneFromFileName("11_egouts.png"), 6);   // sans accent
@@ -53,6 +65,22 @@ public class MapAnalysisTests
         spec.Lights.Add(new MapLight { Kind = "torche", XPx = 100, YPx = 300 });   // décor aux flammes dessinées
         MapAnalyzer.Apply(spec, new MapAnalysis("égout", null, "torche", Array.Empty<StopEvent>(), true), new Random(1));
         Assert.Null(spec.AutoLights);
+    }
+
+    [Fact]
+    public void Events_seen_on_the_image_go_to_the_nearest_middle_stop()
+    {
+        var a = MapAnalyzer.Parse("{\"events\": [{\"kind\": \"porte\", \"x\": 0.62}, {\"kind\": \"grille\", \"x\": 0.05}]}", "rue", 6)!;
+        Assert.Equal(new double?[] { 0.62, 0.05 }, a.Spots);
+        var spec = new NewMapSpec();
+        foreach (var pos in new[] { 0.05, 0.25, 0.45, 0.65, 0.85, 0.97 }) spec.Stops.Add(new MapStop { Position = pos });
+        for (int seed = 0; seed < 5; seed++)
+        {
+            MapAnalyzer.Apply(spec, a, new Random(seed));
+            Assert.Equal(StopEvent.DoorBreak, spec.Stops[3].Event);   // 0.62 ➜ étape à 0.65
+            Assert.Equal(StopEvent.Gate, spec.Stops[1].Event);        // 0.05 ➜ jamais la 1re étape : la plus proche du milieu
+            Assert.Equal(2, spec.Stops.Count(s => s.Event != StopEvent.None));
+        }
     }
 
     [Fact]

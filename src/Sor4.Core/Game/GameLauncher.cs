@@ -14,6 +14,12 @@ public static class GameLauncher
     /// </summary>
     public static string Play(GameInstall? game, bool customMenu = false, Action<bool, string>? menuDone = null)
     {
+        if (customMenu && game != null && File.Exists(game.ExePath) && OperatingSystem.IsWindows() && MenuPatch.CheckFile(game.ExePath) == false)
+        {
+            // Jeu mis à jour : inutile de passer par « -noonline », on le lance normalement et on explique.
+            menuDone?.Invoke(false, MenuPatch.UnsupportedVersion);
+            customMenu = false;
+        }
         if (customMenu && game != null && File.Exists(game.ExePath) && OperatingSystem.IsWindows())
         {
             MenuPatch.LaunchPatched(game, menuDone ?? ((_, _) => { }));
