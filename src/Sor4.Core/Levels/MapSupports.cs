@@ -63,12 +63,15 @@ public static class MapSupports
     {
         var lights = Effective(s).Where(l => l.Support).ToList();
         var doors = MapEffects.DoorwaysPx(s);
-        if (lights.Count == 0 && doors.Count == 0) return image;
+        var gates = MapEffects.GatesPx(s);
+        if (lights.Count == 0 && doors.Count == 0 && gates.Count == 0) return image;
         var src = image.Premultiplied ? Unpremultiply(image) : image;
         var c = new Canvas(src.Width, src.Height, (byte[])src.Pixels.Clone());
         // Entrées d'abord : les supports des flammes, posés au bord du sol, restent devant le mur.
         int doorFoot = src.Height - (s.FloorTopPx - (int)Math.Round(MapEffects.DoorBackOffset * NewMapBuilder.PxPerUnit));
         foreach (int x in doors) Doorway(c, x, doorFoot);
+        int gateFoot = src.Height - (s.FloorTopPx - (int)Math.Round(MapEffects.GateBackOffset * NewMapBuilder.PxPerUnit));
+        foreach (int x in gates) Cell(c, x, gateFoot, c.Mean(x - 375, gateFoot - 820, 920, 820));
         foreach (var l in lights)
         {
             double x = l.XPx, y = src.Height - l.YPx; // pied de la flamme, origine en haut
@@ -183,6 +186,40 @@ public static class MapSupports
         c.Shape(Bowl(lx, ly, 30, 30), (230, 190, 110), (255, 236, 180));
     }
 
+    private static readonly (byte R, byte G, byte B) Inside = (16, 18, 24), InsideLight = (46, 50, 60);
+
+    /// <summary>
+    /// Cellule pour la grille qui s'ouvre : mur en parpaings, encadrement d'acier, intérieur sombre avec un sol et un néon.
+    /// La grille du jeu (526 × 556 px, vue de face) a son point d'ancrage 72 px à gauche de son centre et à son pied
+    /// (pivot du sprite 0,72 ; 2,745 unités, confirmé en jeu sur le chantier, 0.2.2) : elle va de x − 191 à x + 335.
+    /// </summary>
+    private static void Cell(Canvas c, double x, double foot, (double R, double G, double B) scene)
+    {
+        // Parpaings teintés par le décor environnant (moyenne assombrie), pour ne pas trancher sur une scène sombre ou colorée.
+        static byte Mix(double grey, double sc, double k) => (byte)Math.Clamp(grey * (1 - k) + sc * k, 0, 255);
+        var Block = (Mix(70, scene.R * 0.8, 0.45), Mix(74, scene.G * 0.8, 0.45), Mix(84, scene.B * 0.8, 0.45));
+        var BlockLight = (Mix(120, scene.R * 1.1, 0.45), Mix(126, scene.G * 1.1, 0.45), Mix(138, scene.B * 1.1, 0.45));
+        double ol = x - 205, or = x + 349, top = foot - 575, sill = foot + 4;
+        double wl = ol - 170, wr = or + 170, wt = top - 210;
+        c.Shadow(Box(wl + 14, sill - 6, wr - wl, 26, 10), 0.35);
+        c.Shape(Box(wl, wt, wr - wl, sill - wt, 4), Block, BlockLight);                   // mur
+        for (double by = wt + 60; by < sill - 30; by += 60)                               // joints des parpaings
+        {
+            c.Shade(Box(wl + 6, by, wr - wl - 12, 3, 1), 0.4);
+            double off = ((int)((by - wt) / 60) % 2) * 80;
+            for (double bx = wl + 30 + off; bx < wr - 20; bx += 160) c.Shade(Box(bx, by - 57, 3, 57, 1), 0.3);
+        }
+        c.Shape(Box(wl - 20, wt - 30, wr - wl + 40, 36, 4), Wall, WallLight);              // chaperon
+        c.Shape(Box(ol - 30, top - 30, or - ol + 60, sill - top + 30, 3), Frame, FrameLight); // encadrement d'acier
+        c.Shape(Box(ol, top, or - ol, sill - top, 2), Inside, InsideLight, ink: false);   // intérieur de la cellule
+        c.Shape(Box(ol, sill - 70, or - ol, 70, 1), (40, 38, 42), (70, 66, 70), ink: false); // sol de la cellule
+        c.Shade(Box(ol, top, or - ol, 40, 1), 0.5);                                       // ombre sous le linteau
+        double nx = (ol + or) / 2;                                                        // néon au plafond de la cellule
+        c.Glow(nx, top + 70, 240, (170, 210, 255), 0.22);
+        c.Shape(Box(nx - 70, top + 52, 140, 10, 4), (190, 220, 240), (240, 250, 255));
+        c.Shape(Box(ol - 40, sill - 14, or - ol + 80, 16, 3), Wall, WallLight);           // seuil
+    }
+
     // ---------- Petit moteur de dessin anticrénelé ----------
 
     /// <summary>Forme : test « dedans » avec une marge (pour le contour à l'encre) et rectangle englobant.</summary>
@@ -227,6 +264,16 @@ public static class MapSupports
                 if (t < 0.35 && (x + y) % 6 == 0) t = Math.Max(0, t - 0.45);
                 return (Clip(dark.R + (light.R - dark.R) * t + grain), Clip(dark.G + (light.G - dark.G) * t + grain), Clip(dark.B + (light.B - dark.B) * t + grain));
             });
+        }
+
+        /// <summary>Couleur moyenne d'une zone (bornée à l'image).</summary>
+        public (double R, double G, double B) Mean(double x, double y, double ww, double hh)
+        {
+            int x0 = Math.Max(0, (int)x), x1 = Math.Min(w, (int)(x + ww)), y0 = Math.Max(0, (int)y), y1 = Math.Min(h, (int)(y + hh));
+            double r = 0, g = 0, b = 0; long n = 0;
+            for (int yy = y0; yy < y1; yy += 4)
+                for (int xx = x0; xx < x1; xx += 4) { int i = (yy * w + xx) * 4; r += Px[i]; g += Px[i + 1]; b += Px[i + 2]; n++; }
+            return n == 0 ? (90, 90, 100) : (r / n, g / n, b / n);
         }
 
         /// <summary>Trait d'ombre anticrénelé (joints, rainures) : assombrit sans contour.</summary>

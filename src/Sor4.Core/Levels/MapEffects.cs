@@ -367,6 +367,16 @@ public static class MapEffects
         return n;
     }
 
+    /// <summary>Position de la grille de cellule dans la zone de combat (unités), partagée avec la cellule peinte.</summary>
+    public static double GateX(double arenaX) => arenaX + NewMapBuilder.ArenaWidth / 2;
+
+    /// <summary>Écart entre le bord haut du sol et le pied de la grille (unités).</summary>
+    public const double GateBackOffset = 0.4;
+
+    /// <summary>Pied des grilles de cellule dans l'image de la carte (pixels depuis la gauche), une par étape concernée.</summary>
+    public static List<int> GatesPx(NewMapSpec s) => s.Stops.Where(st => st.Event == StopEvent.Gate)
+        .Select(st => (int)Math.Round((GateX(NewMapBuilder.StopX(s, st)) - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit)).ToList();
+
     /// <summary>Position de la porte défoncée dans la zone de combat (unités), partagée avec l'entrée peinte.</summary>
     public static double DoorX(double arenaX) => arenaX + NewMapBuilder.ArenaWidth * 0.62;
 
@@ -396,8 +406,9 @@ public static class MapEffects
             {
                 // Comme la cellule du niveau 2-1 : la grille (id 0), les prisonniers derrière (id 0), puis ouverture,
                 // libération et fermeture.
-                double gx = arenaX + NewMapBuilder.ArenaWidth / 2;
-                nodes.Add(Node(t.GateNode, 0, gx, back));
+                // La cellule (mur, encadrement, intérieur sombre) est peinte dans la carte derrière la grille (MapSupports.Paint).
+                double gx = GateX(arenaX);
+                nodes.Add(Node(t.GateNode, 0, gx, floorHigh - GateBackOffset));
                 for (int i = 0; i < gateEnemies.Count; i++)
                     nodes.Add(PlacedCharacter(t.Prisoner, gateEnemies[i], 0, gx - 1.2 + i * 0.8, back + 0.4));
                 keys.Add((6, Copy(t.Opening)));

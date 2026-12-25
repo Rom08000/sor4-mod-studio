@@ -36,10 +36,64 @@
             <TextBlock x:Name="VersionText" Style="{StaticResource Discret}" Margin="0" Text="" />
           </StackPanel>
         </Grid>
-        <Button x:Name="CheckUpdateButton" DockPanel.Dock="Top" Style="{StaticResource Bouton}" Content="🔄  Vérifier les mises à jour"
-                FontSize="11.5" Padding="9,4" Margin="4,2,0,4" HorizontalAlignment="Left"
-                Click="OnCheckUpdateClick" AutomationProperties.Name="Vérifier les mises à jour"
-                ToolTip="Cherche tout de suite une nouvelle version, sans fermer l'appli" />
+        <Grid DockPanel.Dock="Top" Margin="4,2,0,4">
+          <Button x:Name="CheckUpdateButton" Style="{StaticResource Bouton}" Content="🔄  Vérifier les mises à jour"
+                  FontSize="11.5" Padding="9,4" HorizontalAlignment="Left"
+                  Click="OnCheckUpdateClick" AutomationProperties.Name="Vérifier les mises à jour"
+                  ToolTip="Cherche tout de suite une nouvelle version, sans fermer l'appli" />
+          <!-- Bulle « Mise à jour disponible » : remplace le bouton quand une version plus récente est publiée -->
+          <Border x:Name="UpdateBubble" Visibility="Collapsed" HorizontalAlignment="Stretch" Margin="0,0,2,0" CornerRadius="14" Padding="2"
+                  Background="{StaticResource Degrade}">
+            <Border.Triggers>
+              <EventTrigger RoutedEvent="Loaded">
+                <BeginStoryboard>
+                  <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.78" Duration="0:0:1.1" />
+                  </Storyboard>
+                </BeginStoryboard>
+              </EventTrigger>
+            </Border.Triggers>
+            <DockPanel LastChildFill="True">
+              <ToggleButton x:Name="UpdateInfoButton" DockPanel.Dock="Right" Width="22" Height="22" Margin="2,0,2,0" Cursor="Hand"
+                            AutomationProperties.Name="Nouveautés de la prochaine version" ToolTip="Voir les nouveautés">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border CornerRadius="11" Background="#33FFFFFF" BorderBrush="White" BorderThickness="1.5">
+                      <TextBlock Text="i" FontWeight="Black" FontStyle="Italic" FontFamily="Georgia" FontSize="13" Foreground="White"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <Button x:Name="UpdateButton" Click="OnUpdateClick" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                      Foreground="White" FontWeight="SemiBold" FontSize="11" Padding="9,3,2,3" AutomationProperties.Name="Mise à jour disponible"
+                      ToolTip="Télécharger et installer la nouvelle version">
+                <Button.Template>
+                  <ControlTemplate TargetType="Button">
+                    <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                  </ControlTemplate>
+                </Button.Template>
+                <TextBlock x:Name="UpdateBubbleText" Text="Mise à jour disponible" TextTrimming="CharacterEllipsis" />
+              </Button>
+            </DockPanel>
+          </Border>
+          <Popup x:Name="UpdateNotesPopup" PlacementTarget="{Binding ElementName=UpdateBubble}" Placement="Bottom" VerticalOffset="6"
+                 StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
+                 IsOpen="{Binding IsChecked, ElementName=UpdateInfoButton, Mode=TwoWay}">
+            <Border Background="{StaticResource Panneau2}" BorderBrush="{StaticResource Orange}" BorderThickness="1.5" CornerRadius="12"
+                    Padding="14,10" Width="400">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" x:Name="UpdateNotesTitle" FontWeight="Black" FontSize="14" Foreground="{StaticResource Orange}"
+                           Margin="0,0,0,6" Text="✨ Nouveautés" />
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Discret}" FontSize="10.5" Margin="0,8,0,0" TextWrapping="Wrap"
+                           Text="Cliquez sur la bulle pour installer : vos mods et réglages sont conservés." />
+                <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
+                  <StackPanel x:Name="UpdateNotesPanel" />
+                </ScrollViewer>
+              </DockPanel>
+            </Border>
+          </Popup>
+        </Grid>
         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Discret}" FontSize="10.5" Margin="4,6,0,0"
                    Text="Projet de fans non officiel. Aucun fichier du jeu n'est distribué." />
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -70,9 +124,6 @@
     <!-- Barre d'état -->
     <Border Grid.Row="2" Grid.Column="1" Padding="22,3,22,6">
       <DockPanel LastChildFill="True">
-        <!-- Apparaît seulement si une version plus récente est publiée sur GitHub -->
-        <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource Bouton}" Visibility="Collapsed"
-                Click="OnUpdateClick" AutomationProperties.Name="Mettre à jour" Margin="12,0,0,0" />
         <TextBlock x:Name="StatusText" Style="{StaticResource Discret}" Text="Prêt." VerticalAlignment="Center" />
       </DockPanel>
     </Border>

@@ -95,16 +95,38 @@ public partial class MainWindow : Window
         }
         if (_update == null) { Services.Log("Mises à jour : version à jour."); return UpdateCheck.UpToDate; }
         Services.Log($"Mise à jour disponible : {_update.Version}");
-        UpdateButton.Content = $"⬆️  Mettre à jour ({_update.Version})";
-        UpdateButton.Visibility = Visibility.Visible;
+        ShowUpdateBubble(_update);
         SetStatus($"Une nouvelle version ({_update.Version}) est disponible 🎉");
         return UpdateCheck.Available;
+    }
+
+    /// <summary>Remplace « Vérifier les mises à jour » par la bulle, et prépare la fiche ⓘ des nouveautés (extrait du CHANGELOG).</summary>
+    private void ShowUpdateBubble(UpdateInfo u)
+    {
+        UpdateBubbleText.Text = "Mise à jour disponible";
+        UpdateButton.ToolTip = $"Installer la version {u.Version} (vous avez la {Services.Version})";
+        UpdateNotesTitle.Text = $"✨ Nouveautés jusqu'à la version {u.Version}";
+        UpdateNotesPanel.Children.Clear();
+        var lines = UpdateChecker.ReadableNotes(u.Notes);
+        if (lines.Count == 0) lines.Add(("Voir la page des versions : " + u.PageUrl, false));
+        foreach (var (text, title) in lines)
+            UpdateNotesPanel.Children.Add(new TextBlock
+            {
+                Text = text, TextWrapping = TextWrapping.Wrap,
+                FontWeight = title ? FontWeights.Bold : FontWeights.Normal,
+                FontSize = title ? 12.5 : 12,
+                Foreground = (System.Windows.Media.Brush)FindResource(title ? "Orange" : "Texte"),
+                Margin = title ? new Thickness(0, 6, 0, 2) : new Thickness(6, 1, 0, 1),
+            });
+        CheckUpdateButton.Visibility = Visibility.Collapsed;
+        UpdateBubble.Visibility = Visibility.Visible;
     }
 
     private async void OnUpdateClick(object sender, RoutedEventArgs e)
     {
         if (_update is not { } u || Environment.ProcessPath is not { } exe) return;
-        string notes = u.Notes.Length > 600 ? u.Notes[..600] + "…" : u.Notes;
+        string notes = string.Join("\n", UpdateChecker.ReadableNotes(u.Notes).Select(l => l.Text));
+        if (notes.Length > 600) notes = notes[..600] + "…\n(tout est dans la bulle ⓘ)";
         if (!Confirm($"Passer de la version {Services.Version} à la version {u.Version} ?\n\n{notes}\n\n" +
                      "L'appli va télécharger la nouvelle version, vérifier qu'elle est identique à celle publiée, puis redémarrer. " +
                      "Vos mods et réglages sont conservés."))

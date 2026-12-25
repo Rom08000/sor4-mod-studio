@@ -43,11 +43,13 @@ public sealed class UpdateChecker
         using var doc = JsonDocument.Parse(releasesJson);
         if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
         UpdateInfo? best = null;
+        var newer = new List<(Version V, string Body)>();
         foreach (var r in doc.RootElement.EnumerateArray())
         {
             if (r.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) continue;
             string tag = r.TryGetProperty("tag_name", out var tg) ? tg.GetString() ?? "" : "";
             var v = ParseVersion(tag);
+            if (v != null && v > current) newer.Add((v, r.TryGetProperty("body", out var nb) ? nb.GetString() ?? "" : ""));
             if (v == null || v <= current || (best != null && v <= best.Version)) continue;
             if (!r.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) continue;
             foreach (var a in assets.EnumerateArray())
@@ -65,7 +67,30 @@ public sealed class UpdateChecker
                 break;
             }
         }
+        // Notes de toutes les versions sautées, de la plus récente à la plus ancienne (extraits du CHANGELOG publiés).
+        if (best != null && newer.Count > 1)
+            best = best with { Notes = string.Join("\n\n", newer.Where(n => n.V <= best.Version).OrderByDescending(n => n.V)
+                .Select(n => $"## {n.V}\n{n.Body.Trim()}")) };
         return best;
+    }
+
+    /// <summary>
+    /// Notes de version (Markdown du CHANGELOG) en lignes lisibles pour la bulle ⓘ : titres, puces « • », sans ** ni liens.
+    /// </summary>
+    public static List<(string Text, bool Title)> ReadableNotes(string markdown)
+    {
+        var lines = new List<(string, bool)>();
+        foreach (var raw in markdown.Replace("\r", "").Split('\n'))
+        {
+            string l = raw.Trim();
+            if (l.Length == 0) continue;
+            bool title = l.StartsWith('#');
+            l = l.TrimStart('#').Trim();
+            if (l.StartsWith("- ") || l.StartsWith("* ")) l = "• " + l[2..];
+            l = System.Text.RegularExpressions.Regex.Replace(l, @"\[([^\]]+)\]\([^)]*\)", "$1").Replace("**", "").Replace("`", "");
+            lines.Add((l, title));
+        }
+        return lines;
     }
 
     /// <summary>Interroge GitHub ; null si aucune version plus récente (ou pas de réseau : l'appli ne doit jamais bloquer pour ça).</summary>

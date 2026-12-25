@@ -36,7 +36,21 @@ public class UpdateCheckerTests
         Assert.Equal("https://d/0.1.10", u.DownloadUrl);
         Assert.Equal(3, u.Size);
         Assert.Equal("abcdef", u.Sha256);
-        Assert.Equal("Notes", u.Notes);
+        // Notes de toutes les versions sautées (0.1.10, 0.1.9, 0.1.3), la plus récente d'abord ; jamais le brouillon.
+        Assert.StartsWith("## 0.1.10\nNotes", u.Notes);
+        Assert.True(u.Notes.IndexOf("## 0.1.9") < u.Notes.IndexOf("## 0.1.3"));
+        Assert.DoesNotContain("0.2.0", u.Notes);
+        Assert.Equal("Notes", UpdateChecker.Pick(Json, new Version(0, 1, 9))!.Notes);
+    }
+
+    [Fact]
+    public void Notes_lisibles_pour_la_bulle()
+    {
+        var l = UpdateChecker.ReadableNotes("## 0.2.2\n### Corrigé\n- 🚪 **Grille** au milieu de [nulle part](https://x)\n\n`code`");
+        Assert.Equal(("0.2.2", true), l[0]);
+        Assert.Equal(("Corrigé", true), l[1]);
+        Assert.Equal(("• 🚪 Grille au milieu de nulle part", false), l[2]);
+        Assert.Equal(("code", false), l[3]);
     }
 
     [Fact]

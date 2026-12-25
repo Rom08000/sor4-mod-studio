@@ -95,7 +95,7 @@ public sealed class ModStudio
     /// À augmenter dès que le résultat d'un même réglage change (ex. 2 = coups d'arme ajoutés à Roo).
     /// Au démarrage, un bigfile écrit par une révision plus ancienne est réécrit automatiquement.
     /// </summary>
-    public const int TweakEngineRevision = 26; // 26 = entrée peinte derrière la porte défoncée (0.2.1)
+    public const int TweakEngineRevision = 27; // 27 = cellule peinte derrière la grille qui s'ouvre (0.2.2)
 
     /// <summary>Le bigfile du jeu a été écrit par une version plus ancienne du moteur de réglages.</summary>
     public bool SettingsOutdated =>

@@ -69,7 +69,23 @@ public class MapEffectsTests
         Assert.True(Lum(painted, x + 40, foot - 300) < 120);                 // ouverture sombre juste derrière la porte
         Assert.NotEqual(Lum(img, x - 150, foot - 300), Lum(painted, x - 150, foot - 300)); // mur autour
         Assert.Equal(Lum(img, x - 1200, foot - 300), Lum(painted, x - 1200, foot - 300));  // rien ailleurs
-        Assert.Same(img, MapSupports.Paint(img, Spec(null, StopEvent.Gate)));
+        Assert.Same(img, MapSupports.Paint(img, Spec(null, StopEvent.FlameThrowers)));
+    }
+
+    [Fact]
+    public void Prison_gate_gets_a_painted_cell_behind_it()
+    {
+        var s = Spec(null, StopEvent.Gate, StopEvent.None);
+        var img = MapImage.Generate(s.WidthPx, s.HeightPx, s.FloorBottomPx, s.FloorTopPx);
+        int x = Assert.Single(MapEffects.GatesPx(s));
+        Assert.InRange(x, 0, s.WidthPx);
+        var painted = MapSupports.Paint(img, s);
+        int foot = s.HeightPx - s.FloorTopPx + 40;
+        int Lum(RgbaImage im, int px, int py) { int i = (py * im.Width + px) * 4; return im.Pixels[i] + im.Pixels[i + 1] + im.Pixels[i + 2]; }
+        Assert.True(Lum(painted, x + 70, foot - 300) < 150);                 // intérieur sombre derrière les barreaux
+        Assert.True(Lum(painted, x + 330, foot - 300) < 150);                // jusqu'au bord droit de la grille
+        Assert.NotEqual(Lum(img, x - 300, foot - 300), Lum(painted, x - 300, foot - 300)); // mur autour
+        Assert.Equal(Lum(img, x + 1500, foot - 300), Lum(painted, x + 1500, foot - 300));  // rien ailleurs
     }
 
     [Fact]

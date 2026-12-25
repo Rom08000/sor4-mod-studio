@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.2] - 2026-12-25
+
+### Corrigé
+- 🚪 **Grille de cellule au milieu de nulle part** : comme la porte défoncée, la grille qui s'ouvre était posée seule devant le décor. Le logiciel dessine maintenant une cellule derrière elle (mur en parpaings aux couleurs du décor, encadrement d'acier, intérieur sombre avec un néon) ; les ennemis attendent derrière les barreaux. Vérifié en jeu sur le chantier, et contrôlé sur les cartes actuelles qui ont une grille (station balnéaire, prison en révolte, casino). Vaut pour les niveaux créés, importés ou d'histoire ; les niveaux déjà installés sont réécrits automatiquement au démarrage.
+
+### Modifié
+- ✨ **Bulle « Mise à jour disponible »** : quand une nouvelle version existe, le bouton « Vérifier les mises à jour » devient une bulle colorée ; son **ⓘ** montre les nouveautés à venir, tirées du journal des modifications (toutes les versions sautées comprises). Un clic sur la bulle installe la mise à jour.
+
 ## [0.2.1] - 2026-12-25
 
 ### Corrigé
