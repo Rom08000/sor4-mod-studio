@@ -62,6 +62,16 @@ public sealed class MapStop
     public bool Relay { get; set; }
     /// <summary>Animation du jeu déclenchée à l'arrivée de l'étape (grille, porte défoncée, lance-flammes).</summary>
     public StopEvent Event { get; set; }
+    /// <summary>Objets posés au sol dès le début de l'étape, sans caisse à casser (0 à 3, 0.2.3).</summary>
+    public int GroundItems { get; set; }
+    /// <summary>Ce qui est posé au sol (mêmes choix que le contenu des objets cassables).</summary>
+    public CrateLoot GroundLoot { get; set; } = CrateLoot.Weapons;
+    /// <summary>Objet précis posé au sol quand <see cref="GroundLoot"/> vaut <see cref="CrateLoot.Specific"/>.</summary>
+    public string GroundItem { get; set; } = "objects/pickup_lead_pipe";
+    /// <summary>Piège du jeu posé dans la zone de combat (0.2.3).</summary>
+    public TrapKind Trap { get; set; }
+    /// <summary>Nombre de pièges (1 à 3) quand <see cref="Trap"/> n'est pas « aucun ».</summary>
+    public int Traps { get; set; } = 2;
 
     public int Total => Enemies.Sum(e => Math.Max(0, e.Count));
 
@@ -70,6 +80,7 @@ public sealed class MapStop
         Position = Position, Enemies = Enemies.Select(e => e.Clone()).ToList(), Rhythm = Rhythm,
         GroupSize = GroupSize, DelaySeconds = DelaySeconds, Side = Side,
         Crates = Crates, CrateKind = CrateKind, Loot = Loot, LootItem = LootItem, Relay = Relay, Event = Event,
+        GroundItems = GroundItems, GroundLoot = GroundLoot, GroundItem = GroundItem, Trap = Trap, Traps = Traps,
     };
 }
 
@@ -188,12 +199,18 @@ public static class NewMapBuilder
     /// Tirage du butin d'une étape : au hasard selon les poids, mais toujours le même pour un même niveau
     /// (graine de la carte + numéro d'étape), et jamais deux fois le même objet de suite quand c'est possible.
     /// </summary>
-    public static List<string> DrawLoot(NewMapSpec s, int stopIndex, MapStop stop, int count)
+    public static List<string> DrawLoot(NewMapSpec s, int stopIndex, MapStop stop, int count) =>
+        Draw(LootWeights(stop.Loot, stop.LootItem), unchecked(s.Seed * 7919 + (stopIndex + 1) * 104729 + (int)stop.Loot * 31), count);
+
+    /// <summary>Tirage des objets posés au sol d'une étape (même principe que le butin des caisses, autre graine).</summary>
+    public static List<string> DrawGround(NewMapSpec s, int stopIndex, MapStop stop, int count) =>
+        Draw(LootWeights(stop.GroundLoot, stop.GroundItem), unchecked(s.Seed * 6007 + (stopIndex + 1) * 15485863 + (int)stop.GroundLoot * 37), count);
+
+    private static List<string> Draw(IReadOnlyList<(string Item, double Weight)> weights, int seed, int count)
     {
-        var weights = LootWeights(stop.Loot, stop.LootItem);
         var result = new List<string>();
         if (weights.Count == 0 || count <= 0) return result;
-        var rnd = new Random(unchecked(s.Seed * 7919 + (stopIndex + 1) * 104729 + (int)stop.Loot * 31));
+        var rnd = new Random(seed);
         string? last = null;
         for (int i = 0; i < count; i++)
         {
@@ -730,8 +747,10 @@ public static class NewMapBuilder
         return keys;
     }
 
-    private static ProtoMessage StopSection(Models md, NewMapSpec s, MapStop stop, int index, string? finalBoss = null, MapEffects.Templates? fx = null)
+    private static ProtoMessage StopSection(Models md, NewMapSpec s, MapStop stop, int index, string? finalBoss = null, MapEffects.Templates? fx = null, Bigfile? bf = null)
     {
+        // Objets posés au sol et pièges (0.2.3).
+        var placed = bf == null ? new List<ProtoMessage>() : MapEffects.PlacedNodes(bf, s, stop).ToList();
         double x = StopX(s, stop), y = Bottom + (s.FloorBottomPx + s.FloorTopPx) / 2.0 / PxPerUnit;
         // Événement d'étape : les ennemis qui sortent de la grille ne sont plus amenés par la vague.
         var gateEnemies = Order(stop, finalBoss).Where(c => c != finalBoss).Take(MapEffects.GateCount(stop)).ToList();
@@ -788,7 +807,7 @@ public static class NewMapBuilder
             if (fn.GetMessage(25) is { } w) SetMessage(w, 1, Ref("0"));
 
         var main = finalBoss == null ? new[] { cam, tl, arena, tr } : new[] { cam, tl, arena, BossEnd(md, finalBoss, x, y) };
-        foreach (var n in main.Concat(CrateNodes(md, s, stop, x)).Concat(evt.Nodes))
+        foreach (var n in main.Concat(CrateNodes(md, s, stop, x)).Concat(evt.Nodes).Concat(placed))
             group.Fields.Add(ProtoField.CreateMessage(6, n));
         group.SetVarint(7, 0);
         group.SetVarint(17, unchecked((ulong)-1L));
@@ -943,7 +962,7 @@ public static class NewMapBuilder
         var stops = s.Stops.OrderBy(st => st.Position).ToList();
         string? boss = FinalBossOf(s);
         var fx = stops.Any(st => st.Event != StopEvent.None) ? MapEffects.LoadTemplates(bf) : null;
-        for (int i = 0; i < stops.Count; i++) sections.Add(StopSection(md, s, stops[i], i, i == stops.Count - 1 ? boss : null, fx));
+        for (int i = 0; i < stops.Count; i++) sections.Add(StopSection(md, s, stops[i], i, i == stops.Count - 1 ? boss : null, fx, bf));
         // Sans adversaire de fin : étape de sortie avec le portail. Avec : le niveau se termine à sa mort.
         if (boss == null) sections.Add(ExitSection(md, s));
         foreach (var sec in sections) m.Fields.Add(ProtoField.CreateMessage(101, sec));
@@ -1014,6 +1033,10 @@ public static class NewMapBuilder
             if (bf.Find("DestroyableObjectData", c.Object) == null) throw new InvalidDataException("Objet cassable absent du jeu : " + c.Object);
             if (c.Pickup != null && bf.Find("PickupData", c.Pickup) == null) throw new InvalidDataException("Ravitaillement absent du jeu : " + c.Pickup);
         }
+        foreach (var (name, type) in MapEffects.PlacedDeps(s))
+            if (bf.Find(type, name) == null) throw new InvalidDataException(type == "HazardData"
+                ? "Piège absent de votre jeu (il vient peut-être d'un contenu téléchargeable) : " + name
+                : "Objet à ramasser absent du jeu : " + name);
         var entries = new List<BigfileEntry> { BuildSprite(bf, id, s), BuildDecor(bf, id, s), BuildLevel(bf, id, levelPath, s), BuildPortal(bf) };
         if (bossCopy != null) entries.Add(bossCopy.Value.Entry);
         foreach (var entry in entries)
@@ -1027,6 +1050,7 @@ public static class NewMapBuilder
             .Append(("gui/gui_stage_clear", "GuiNodeData")) // « Stage clear » de la fin de chapitre (comme 1-3)
             .Append((PortalPath, "ActivableData"))           // portail de sortie
             .Concat(MapEffects.EventDeps(s))                 // grille, porte, lance-flammes
+            .Concat(MapEffects.PlacedDeps(s))                // objets au sol, pièges
             .Distinct();
         // Dépendances du modèle de départ (Init) et de la sortie : le décor, les personnages, les objets et l'écran de fin.
         RegisterDependencies(bf, new (string, string, IEnumerable<(string, string)>)[]

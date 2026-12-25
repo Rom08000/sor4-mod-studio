@@ -191,6 +191,7 @@ public static class StoryGenerator
         // Décor prêt à l'emploi : ses propres flammes (repérées dans l'image) suffisent.
         spec.AutoLights = spec.Lights.Count > 0 ? null : idea.Lights;
         MapEffects.AssignEvents(spec, idea.Events, rnd);
+        MapEffects.AssignExtras(spec, rnd);   // objets au sol et pièges (0.2.3)
     }
 
     /// <summary>Décors proposés quand aucune IA ne conçoit l'histoire (dans l'esprit des niveaux du jeu).</summary>
@@ -488,6 +489,7 @@ public static class StoryGenerator
             spec.Ambience = idea.Ambience;
             spec.AutoLights = idea.Lights;
             MapEffects.AssignEvents(spec, idea.Events, rnd);
+            MapEffects.AssignExtras(spec, rnd);   // objets au sol et pièges (0.2.3)
 
             string name = string.IsNullOrWhiteSpace(idea.Name) ? $"Niveau {i + 1}" : idea.Name;
             string unique = name;

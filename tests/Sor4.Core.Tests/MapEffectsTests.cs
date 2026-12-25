@@ -184,4 +184,54 @@ public class MapEffectsTests
         Assert.Contains(MapEffects.Door, deps);
         Assert.Contains(MapEffects.FlameThrower, deps);
     }
+
+    [SampleFact]
+    public void Ground_items_and_traps_are_written_with_their_game_objects()
+    {
+        var bf = Samples.Vanilla();
+        var s = Spec(null, StopEvent.None, StopEvent.None, StopEvent.None);
+        s.Stops[0].GroundItems = 2; s.Stops[0].GroundLoot = CrateLoot.Specific; s.Stops[0].GroundItem = "objects/pickup_knife";
+        s.Stops[1].Trap = TrapKind.Steam; s.Stops[1].Traps = 3;
+        s.Stops[2].Trap = TrapKind.Lava; s.Stops[2].Traps = 1;
+        var entries = NewMapBuilder.Write(bf, "essai_fx", LevelPath, s);
+        var groups = ProtoMessage.Parse(entries.First(e => e.TypeName == "LevelData").Payload)
+            .GetAll(101).Select(f => f.AsMessage()!.GetMessage(13)).OfType<ProtoMessage>().Where(g => g.Get(1)!.String.StartsWith("Etape")).ToList();
+        List<ProtoMessage> Nodes(ProtoMessage g) => g.GetAll(6).Select(f => f.AsMessage()!).ToList();
+        string? Ref(ProtoMessage n, int f) => n.GetMessage(f)?.GetMessage(1)?.Get(1)?.String;
+        Assert.Equal(2, Nodes(groups[0]).Count(n => Ref(n, 10) == "objects/pickup_knife"));
+        var steam = Nodes(groups[1]).Where(n => Ref(n, 16) == "objects/hazard_steam_jet_up").ToList();
+        Assert.Equal(3, steam.Count);
+        // Décalés : ils ne jaillissent pas tous en même temps.
+        Assert.Equal(3, steam.Select(n => n.GetMessage(16)!.Get(4)?.Varint ?? 0).Distinct().Count());
+        Assert.Single(Nodes(groups[2]), n => Ref(n, 16) == "objects/survival/hazard_fire_jet_up");
+        // Les pièges restent dans la bande du sol et dans la zone de combat de leur étape.
+        foreach (var (x, y, _) in MapEffects.TrapPlaces(s, s.Stops[1]))
+        {
+            Assert.InRange(y, NewMapBuilder.Bottom + s.FloorBottomPx / NewMapBuilder.PxPerUnit, NewMapBuilder.Bottom + s.FloorTopPx / NewMapBuilder.PxPerUnit);
+            Assert.InRange(x, NewMapBuilder.StopX(s, s.Stops[1]), NewMapBuilder.StopX(s, s.Stops[1]) + NewMapBuilder.ArenaWidth);
+        }
+        var deps = NewMapBuilder.DepsOf(bf, LevelPath, "LevelData").Select(d => d.Name).ToList();
+        Assert.Contains("objects/pickup_knife", deps);
+        Assert.Contains("objects/hazard_steam_jet_up", deps);
+        Assert.Contains("objects/survival/hazard_fire_jet_up", deps);
+    }
+
+    [Fact]
+    public void Random_extras_follow_the_place_and_spare_the_first_and_boss_stops()
+    {
+        Assert.Equal(TrapKind.Lava, MapEffects.TrapFor("volcano lair with lava rivers"));
+        Assert.Equal(TrapKind.Steam, MapEffects.TrapFor("vieille usine désaffectée"));
+        Assert.Equal(TrapKind.None, MapEffects.TrapFor("plage au soleil"));
+        for (int seed = 0; seed < 40; seed++)
+        {
+            var s = Spec(null, StopEvent.None, StopEvent.Gate, StopEvent.None, StopEvent.None, StopEvent.None);
+            s.Prompt = "abandoned factory at night";
+            MapEffects.AssignExtras(s, new Random(seed));
+            Assert.Equal(TrapKind.None, s.Stops[0].Trap);
+            Assert.Equal(TrapKind.None, s.Stops[^1].Trap);
+            Assert.Equal(TrapKind.None, s.Stops[1].Trap);           // pas de piège avec un événement
+            Assert.Contains(s.Stops, st => st.Trap == TrapKind.Steam);
+            Assert.Equal(0, s.Stops[^1].GroundItems);
+        }
+    }
 }

@@ -30,6 +30,25 @@ public static class ChainedMap
         return Math.Clamp(1 + (int)Math.Ceiling(Math.Max(0, mapWidth - first) / next), 1, 12);
     }
 
+    /// <summary>Largeur de carte (px, à 1 400 de haut) couverte par <paramref name="parts"/> images enchaînées.</summary>
+    public static int WidthOf(int parts, int w, int h, int height = MapImage.StandardHeight)
+    {
+        double k = height / (double)h;
+        return (int)Math.Floor(w * k + Math.Max(0, parts - 1) * (w - Keep(w)) * k);
+    }
+
+    /// <summary>
+    /// Images à demander et largeur finale de la carte. <paramref name="wanted"/> = 0 : automatique (assez d'images pour la
+    /// largeur voulue). Sinon ce nombre exact : avec plus d'images la carte s'allonge (étapes de relais en plus),
+    /// avec moins elle est complétée en répétant le début (plus rapide, moins varié).
+    /// </summary>
+    public static (int Parts, int Width) Plan(int width, int wanted, int w, int h, int min, int max)
+    {
+        if (wanted <= 0) return (PartsFor(width, w, h), width);
+        int n = Math.Clamp(wanted, 1, 12);
+        return (n, Math.Clamp(Math.Max(width, WidthOf(n, w, h)), min, max));
+    }
+
     /// <summary>
     /// Esquisse de la 1re image, vue strictement de face : façades plates (fenêtres et portes en rectangles) posées
     /// sur une bordure horizontale, sol uni en dessous, un peu de grain. Elle impose la vue de côté et la hauteur du sol.

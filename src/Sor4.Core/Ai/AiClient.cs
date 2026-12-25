@@ -35,6 +35,8 @@ public sealed class AiSettings
     public string? CustomStoryPrompt { get; set; }
     /// <summary>Style personnalisé ajouté à chaque demande d'image (null = style SOR4 du logiciel).</summary>
     public string? CustomImageStyle { get; set; }
+    /// <summary>Nombre d'images IA par carte : 0 = automatique (selon la longueur de la carte), sinon 2 à 12.</summary>
+    public int ImagesPerMap { get; set; }
 
     public AiSettings Clone() => (AiSettings)MemberwiseClone();
 }

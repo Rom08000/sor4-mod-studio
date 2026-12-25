@@ -5,6 +5,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.3] - 2026-12-25
+
+### Ajouté
+- 🧱 **Assembler des décors du jeu** : dans la carte d'un niveau, le logiciel montre des morceaux de rue des niveaux de l'Histoire (là où le sol est plat) ; on les choisit dans l'ordre, il les redessine et les met bout à bout en une nouvelle carte. Les images viennent du jeu installé, lues sans le modifier.
+- 🗡️ **Objets posés au sol** : 0 à 3 armes ou bonus par terre au début d'une étape, sans caisse à casser.
+- 💨 **Pièges du jeu** : jets de vapeur (niveau 5) ou jets de lave (Survie), 1 à 3 par étape, qui jaillissent à tour de rôle. Les tirages au hasard (🎲, histoires, IA, analyse) en posent d'après le lieu ; les niveaux déjà installés sont réécrits automatiquement au démarrage.
+- ✅ Vérifié en jeu : armes posées au sol, jets de vapeur et jets de lave posés sur le sol, carte assemblée (rues du niveau 1) parcourue normalement, lance-flammes qui partent du bord de l'écran au ras du sol.
+- 🖼️ **Nombre d'images par carte** (Réglages ➜ 🤖 Intelligence artificielle) : automatique, ou de 2 à 12 images. Plus d'images allongent la carte et la rendent plus variée ; moins d'images vont plus vite.
+
 ## [0.2.2] - 2026-12-25
 
 ### Corrigé

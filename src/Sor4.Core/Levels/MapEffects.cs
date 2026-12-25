@@ -4,6 +4,16 @@ using Sor4.Core.Formats;
 namespace Sor4.Core.Levels;
 
 /// <summary>Événement d'une étape de carte neuve (animations du jeu déclenchées à l'arrivée de l'étape).</summary>
+/// <summary>Pièges du jeu posables dans une étape (0.2.3). Chacun apporte sa base dessinée (vanne, bouche de lave) : rien à peindre.</summary>
+public enum TrapKind
+{
+    None,
+    /// <summary>Vannes au sol qui crachent de la vapeur par intervalles (niveau 5, le bateau).</summary>
+    Steam,
+    /// <summary>Bouches de lave au sol qui jaillissent par intervalles (Survie, arène du volcan).</summary>
+    Lava,
+}
+
 public enum StopEvent
 {
     None,
@@ -65,6 +75,87 @@ public static class MapEffects
         (StopEvent.FlameThrowers, "🔥 Lance-flammes aux bords"),
     };
 
+    /// <summary>Pièges proposés : valeur, libellé, objet du jeu, niveau où prendre le modèle.</summary>
+    public static readonly (TrapKind Value, string Label, string Hazard, string Level)[] TrapKinds =
+    {
+        (TrapKind.None, "— Aucun piège", "", ""),
+        (TrapKind.Steam, "💨 Jets de vapeur (vannes au sol, niveau 5)", "objects/hazard_steam_jet_up", "levels/main_campaign/lvl_stage5_1"),
+        (TrapKind.Lava, "🌋 Jets de lave (bouches au sol, Survie)", "objects/survival/hazard_fire_jet_up", "levels/survival/lvl_biome_2_a"),
+    };
+
+    /// <summary>Niveau d'où vient le modèle d'objet posé au sol (le couteau du niveau 1-2).</summary>
+    public const string GroundLevel = "levels/main_campaign/lvl_stage1_2";
+    public const int MaxGroundItems = 3, MaxTraps = 3;
+
+    /// <summary>Objets posés au sol d'une étape : à gauche et au centre de la zone de combat, au milieu du sol.</summary>
+    public static List<(double X, double Y, string Item)> GroundPlaces(NewMapSpec s, MapStop stop)
+    {
+        var list = new List<(double, double, string)>();
+        int n = Math.Clamp(stop.GroundItems, 0, MaxGroundItems);
+        if (n == 0) return list;
+        var items = NewMapBuilder.DrawGround(s, Math.Max(0, s.Stops.IndexOf(stop)), stop, n);
+        double x0 = NewMapBuilder.StopX(s, stop), w = NewMapBuilder.ArenaWidth;
+        double y = NewMapBuilder.Bottom + (s.FloorBottomPx + s.FloorTopPx) / 2.0 / NewMapBuilder.PxPerUnit;
+        for (int i = 0; i < Math.Min(n, items.Count); i++) list.Add((x0 + w * (0.22 + 0.17 * i), y + (i % 2 == 0 ? 0.3 : -0.3), items[i]));
+        return list;
+    }
+
+    /// <summary>Pièges d'une étape : répartis dans la zone de combat, en quinconce sur la profondeur du sol, loin des bords.</summary>
+    public static List<(double X, double Y, int Index)> TrapPlaces(NewMapSpec s, MapStop stop)
+    {
+        var list = new List<(double, double, int)>();
+        if (stop.Trap == TrapKind.None) return list;
+        int n = Math.Clamp(stop.Traps, 1, MaxTraps);
+        double x0 = NewMapBuilder.StopX(s, stop), w = NewMapBuilder.ArenaWidth;
+        double low = NewMapBuilder.Bottom + s.FloorBottomPx / NewMapBuilder.PxPerUnit, high = NewMapBuilder.Bottom + s.FloorTopPx / NewMapBuilder.PxPerUnit;
+        for (int i = 0; i < n; i++)
+        {
+            double t = n == 1 ? 0.35 : 0.3 + 0.45 * i / (n - 1);
+            list.Add((x0 + w * t, low + (high - low) * (i % 2 == 0 ? 0.62 : 0.32), i));
+        }
+        return list;
+    }
+
+    /// <summary>Nœuds des objets au sol et des pièges de l'étape (modèles pris dans les niveaux du jeu).</summary>
+    public static IEnumerable<ProtoMessage> PlacedNodes(Bigfile bf, NewMapSpec s, MapStop stop)
+    {
+        var ground = GroundPlaces(s, stop);
+        if (ground.Count > 0)
+        {
+            var tpl = Groups(Level(bf, GroundLevel)).SelectMany(Nodes).First(n => n.GetMessage(10)?.GetMessage(1)?.Get(1)?.String?.StartsWith("objects/pickup_") == true);
+            foreach (var (x, y, item) in ground)
+            {
+                var n = Node(tpl, 0, x, y);
+                var p = n.GetMessage(10)!;
+                Replace(p, 1, RefMsg(item));
+                Replace(n, 10, p);
+                yield return n;
+            }
+        }
+        var traps = TrapPlaces(s, stop);
+        if (traps.Count > 0)
+        {
+            var kind = TrapKinds.First(k => k.Value == stop.Trap);
+            var tpl = Groups(Level(bf, kind.Level)).SelectMany(Nodes).First(n => RefOf(n, 16) == kind.Hazard);
+            ulong period = tpl.GetMessage(16)!.Get(3)?.Varint ?? 160;
+            foreach (var (x, y, i) in traps)
+            {
+                var n = Node(tpl, 0, x, y);
+                var h = n.GetMessage(16)!;
+                foreach (var f in h.GetAll(7).ToList()) h.Remove(f);
+                h.SetVarint(4, period * (ulong)i / (ulong)traps.Count);   // décalés : ils ne jaillissent pas tous ensemble
+                Replace(n, 16, h);
+                yield return n;
+            }
+        }
+    }
+
+    /// <summary>Objets du jeu utilisés par les objets au sol et les pièges (pour la vérification et les dépendances).</summary>
+    public static IEnumerable<(string Name, string Type)> PlacedDeps(NewMapSpec s) =>
+        s.Stops.SelectMany(st => GroundPlaces(s, st).Select(g => (g.Item, "PickupData")))
+            .Concat(s.Stops.Where(st => st.Trap != TrapKind.None).Select(st => (TrapKinds.First(k => k.Value == st.Trap).Hazard, "HazardData")))
+            .Distinct();
+
     public const string GateHazard = "objects/hazard_door_prison";
     public const string Door = "objects/object_door_police_station";
     public const string DoorBreaker = "characters/sor4_enemies/donovan/chrsor4_l0_donovan";
@@ -125,6 +216,37 @@ public static class MapEffects
         var candidates = Enumerable.Range(1, Math.Max(0, spec.Stops.Count - 2)).OrderBy(_ => rnd.Next()).ToList();
         for (int i = 0; i < wanted.Count && i < candidates.Count; i++)
             if (wanted[i] != StopEvent.None) spec.Stops[candidates[i]].Event = wanted[i];
+    }
+
+    /// <summary>Piège qui va avec le lieu décrit (None : aucun en particulier).</summary>
+    public static TrapKind TrapFor(string? scene)
+    {
+        scene ??= "";
+        if (Has(scene, "volcan", "volcano", "lave", "lava", "enfer", "hell", "magma", "forge", "fonderie", "aciérie", "foundry")) return TrapKind.Lava;
+        if (Has(scene, "usine", "factory", "bateau", "ship", "navire", "cargo", "égout", "sewer", "chaufferie", "boiler", "raffinerie", "refinery", "entrepôt", "warehouse", "industri*", "chantier", "dock", "port", "sous-sol", "basement", "métro", "subway")) return TrapKind.Steam;
+        return TrapKind.None;
+    }
+
+    /// <summary>
+    /// Objets au sol et pièges choisis au hasard d'après le lieu : environ une étape sur trois a une arme ou de la vie
+    /// posée par terre ; un piège assorti au lieu (vapeur dans les lieux industriels, lave dans les lieux brûlants)
+    /// dans une étape sans événement, jamais la première ni celle de l'adversaire de fin.
+    /// </summary>
+    public static void AssignExtras(NewMapSpec spec, Random rnd)
+    {
+        int n = spec.Stops.Count;
+        for (int i = 0; i < n; i++)
+        {
+            var st = spec.Stops[i];
+            st.Trap = TrapKind.None;
+            st.GroundItems = i < n - 1 && rnd.NextDouble() < 0.35 ? 1 + (rnd.NextDouble() < 0.25 ? 1 : 0) : 0;
+            st.GroundLoot = rnd.NextDouble() < 0.7 ? CrateLoot.Weapons : CrateLoot.Mix;
+        }
+        var trap = TrapFor(spec.Prompt);
+        if (trap == TrapKind.None && rnd.NextDouble() < 0.25) trap = rnd.NextDouble() < 0.75 ? TrapKind.Steam : TrapKind.Lava;
+        if (trap == TrapKind.None) return;
+        var free = Enumerable.Range(1, Math.Max(0, n - 2)).Where(i => spec.Stops[i].Event == StopEvent.None).OrderBy(_ => rnd.Next()).ToList();
+        foreach (var i in free.Take(n >= 6 ? 2 : 1)) { spec.Stops[i].Trap = trap; spec.Stops[i].Traps = 1 + rnd.Next(MaxTraps); }
     }
 
     /// <summary>Noms utilisés avec l'IA de conception.</summary>

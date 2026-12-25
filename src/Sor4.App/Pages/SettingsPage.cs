@@ -293,6 +293,11 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
         AutomationProperties.SetName(test, "Tester l'IA locale");
         var size = new TextBox { Text = $"{ai.LocalWidth}x{ai.LocalHeight}", Width = 160, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(size, "Taille des images locales");
+        var perMap = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 2) };
+        perMap.Items.Add(new ComboBoxItem { Content = "🤖 Automatique : selon la longueur de la carte (environ 5)", Tag = 0 });
+        for (int i = 2; i <= 12; i++) perMap.Items.Add(new ComboBoxItem { Content = $"{i} images" + (i <= 3 ? " (rapide, la fin reprend le début)" : i >= 8 ? " (carte plus longue et plus variée)" : ""), Tag = i });
+        perMap.SelectedItem = perMap.Items.Cast<ComboBoxItem>().FirstOrDefault(c => (int)c.Tag == ai.ImagesPerMap) ?? perMap.Items[0];
+        AutomationProperties.SetName(perMap, "Nombre d'images par carte");
         var keys = AiKeyStore.Load();
         PasswordBox Key(string name) { var p = new PasswordBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) }; AutomationProperties.SetName(p, name); return p; }
         var kOpen = Key("Clé OpenAI"); var kAnt = Key("Clé Anthropic"); var kLoc = Key("Clé de l'IA locale");
@@ -312,6 +317,7 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
             string Tag(ComboBox c) => (c.SelectedItem as ComboBoxItem)?.Tag as string ?? AiSettings.None;
             ai.ImageProvider = Tag(image); ai.TextProvider = Tag(text); ai.LocalUrl = url.Text.Trim(); ai.LocalTextModel = ModelId(model); ai.LocalImageModel = ModelId(imgModel);
             ai.GeminiModel = gemModel.Text.Trim(); ai.GroqModel = groqModel.Text.Trim();
+            ai.ImagesPerMap = (perMap.SelectedItem as ComboBoxItem)?.Tag is int ipm ? ipm : 0;
             var m = System.Text.RegularExpressions.Regex.Match(size.Text, @"^\s*(\d+)\s*[xX×]\s*(\d+)\s*$");
             if (m.Success) { ai.LocalWidth = Math.Clamp(int.Parse(m.Groups[1].Value) / 16 * 16, 256, 2048); ai.LocalHeight = Math.Clamp(int.Parse(m.Groups[2].Value) / 16 * 16, 256, 2048); }
             if (ai.LocalUrl.Length > 0 && !Uri.TryCreate(ai.LocalUrl, UriKind.Absolute, out _)) { MainWindow.ShowWarning("Adresse de l'IA locale invalide : par exemple http://mon-pc:8888"); return; }
@@ -342,6 +348,8 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
             Ui.Muted("Votre IA locale dessine avec le modèle qu'elle a chargé : chargez-le dans son interface (Unsloth Studio, par exemple), puis cliquez sur 🔌."),
             Ui.Text("🧾 Modèle de texte local (si l'IA locale imagine les niveaux)", 13, FontWeights.SemiBold), model,
             Ui.Text("📐 Taille d'une image locale (largeur x hauteur, multiples de 16)", 13, FontWeights.SemiBold), size,
+            Ui.Text("🖼️ Nombre d'images par carte", 13, FontWeights.SemiBold), perMap,
+            Ui.Muted("Plus d'images : une carte plus longue et plus variée, mais plus de temps (ou de crédits). Moins d'images : plus rapide, la fin de la carte reprend le début. Vaut pour les niveaux et les histoires."),
             Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 13, FontWeights.SemiBold), kOpen,
             Ui.Text("🔑 Clé Anthropic — " + Known(keys.Anthropic), 13, FontWeights.SemiBold), kAnt,
             Ui.Muted("🆓 Gratuit pour imaginer les niveaux : Gemini (clé gratuite sur aistudio.google.com ➜ « Get API key ») ou Groq (clé gratuite sur console.groq.com ➜ « API Keys »). Une histoire ne demande qu'un seul appel, bien en dessous des limites gratuites."),

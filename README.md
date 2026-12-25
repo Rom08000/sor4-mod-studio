@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Plateforme Windows" src="https://img.shields.io/badge/plateforme-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white">
   <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512BD4?style=for-the-badge&logo=dotnet&logoColor=white">
-  <img alt="Version 0.2.2" src="https://img.shields.io/badge/version-0.2.2-FF8A1F?style=for-the-badge">
+  <img alt="Version 0.2.3" src="https://img.shields.io/badge/version-0.2.3-FF8A1F?style=for-the-badge">
   <img alt="Statut : stable" src="https://img.shields.io/badge/statut-stable-2EA44F?style=for-the-badge">
   <img alt="Licence : à définir" src="https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey?style=for-the-badge">
   <img alt="Solo uniquement" src="https://img.shields.io/badge/mode-solo%20uniquement-FF3D3D?style=for-the-badge">
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.2.2/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.2)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.2)-2EA44F?style=for-the-badge"></a>
+  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.2.3/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.3)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.3)-2EA44F?style=for-the-badge"></a>
   <br><sub>Toutes les versions : <a href="https://github.com/Rom08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
 </p>
 
@@ -55,7 +55,7 @@
 | 🔁 | **Reprise en Survie** | À chaque mort en Survie, le personnage revient sur place avec les étoiles choisies (jusqu'à 25), autant de fois que vous l'avez réglé. Aucun fichier modifié. |
 | 🗂️ | **Vos parties** | Copie de la sauvegarde du jeu en un clic, et retour à une copie. |
 | 🎨 | **Personnages** | Raccourcis propres à chaque personnage (Jupe, Bottes, Pelage, Gants…), ou clic sur une partie, puis une couleur, ombres gardées ; ou vos propres images. Aperçu avant/après. |
-| 🛠️ | **Niveaux** | Créez vos niveaux sur une carte neuve (dessinée par le logiciel ou votre image) : à chaque étape, les ennemis ligne par ligne (type et nombre), leur arrivée (par groupes, un par un, d'un coup) et leur côté ; animations du jeu (pluie, feuilles, torches, bougies, avec supports dessinés par le logiciel) et événements d'étape (grille qui s'ouvre, porte défoncée, lance-flammes), choisis automatiquement d'après le décor ; glissez-les dans une colonne de 12 chapitres (complétée par les chapitres d'origine). 38 décors prêts à l'emploi, import en masse d'un dossier d'images, suppression de plusieurs niveaux d'un coup. |
+| 🛠️ | **Niveaux** | Créez vos niveaux sur une carte neuve (dessinée par l'IA, votre image, ou assemblée à partir de morceaux de rue des niveaux du jeu) : à chaque étape, les ennemis ligne par ligne (type et nombre), leur arrivée (par groupes, un par un, d'un coup) et leur côté ; animations du jeu (pluie, feuilles, torches, bougies, avec supports dessinés par le logiciel) événements d'étape (grille qui s'ouvre, porte défoncée, lance-flammes), pièges du jeu (jets de vapeur, jets de lave) et armes posées au sol, choisis automatiquement d'après le décor ; glissez-les dans une colonne de 12 chapitres (complétée par les chapitres d'origine). 38 décors prêts à l'emploi, import en masse d'un dossier d'images, suppression de plusieurs niveaux d'un coup. |
 | 🪄 | **Histoire automatique** | Générez une histoire complète de 2 à 12 niveaux neufs, en crescendo (familles d'ennemis du jeu, mini-boss, boss de fin, tonneaux et butin), avec difficulté et volume au choix ; décors et idées par IA en option, ou reprise de cartes déjà créées. |
 | 🧳 | **Configuration** | Export de vos réglages, joueurs, histoires et niveaux dans un seul fichier, et restauration sur ce PC ou un autre (sans les clés de l'IA). |
 | 🏟️ | **Survie** | Des survies personnalisées qui remplacent le contenu du mode Survie : force des vagues, montée en puissance, étoiles, soin, armes. |
@@ -101,7 +101,6 @@
 Voir [PHASES.md](PHASES.md) et le [journal des modifications](CHANGELOG.md). Prochaines étapes :
 - reprise en Survie avec une question dans le jeu (« Reprendre ? ») ;
 - personnage entièrement nouveau (nom, place dans le menu, coups) ;
-- cartes assemblées à partir des décors du jeu, pièges et objets posés au sol ;
 - fusion de plusieurs mods « bigfile » ;
 - liens `nxm://` de Nexus Mods.
 

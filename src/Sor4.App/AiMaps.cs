@@ -15,10 +15,12 @@ public static class AiMaps
         var (w, h) = client.ImageSize;
         string style = Services.Studio?.State.Ai.CustomImageStyle ?? "";
         int target = Math.Clamp(width, NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx);
+        int wanted = Services.Studio?.State.Ai.ImagesPerMap ?? 0;
         if (client.CanChain)
         {
             // Une rue continue : chaque image prolonge la précédente, la limite mur / sol reste à la même hauteur.
-            int n = ChainedMap.PartsFor(target, w, h);
+            int n;
+            (n, target) = ChainedMap.Plan(target, wanted, w, h, NewMapBuilder.MinWidthPx, NewMapBuilder.MaxWidthPx);
             long seed = Random.Shared.NextInt64(1, 1L << 40);
             var chain = new List<RgbaImage>();
             byte[] mask = await Task.Run(() => TextureCodec.EncodePng(ChainedMap.Mask(w, h)));
@@ -46,7 +48,7 @@ public static class AiMaps
             progress?.Report(1);
             return await Task.Run(() => ChainedMap.ToMap(ChainedMap.Stitch(chain), target));
         }
-        int parts = StoryGenerator.PartsFor(width, w, h);
+        int parts = wanted > 0 ? Math.Clamp(wanted, 1, 12) : StoryGenerator.PartsFor(width, w, h);
         var images = new List<RgbaImage>();
         for (int i = 0; i < parts; i++)
         {

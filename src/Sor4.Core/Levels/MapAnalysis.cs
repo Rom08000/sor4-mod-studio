@@ -105,6 +105,7 @@ public static class MapAnalyzer
         spec.Ambience = a.Ambience;
         spec.AutoLights = spec.Lights.Any(l => !l.Support) ? null : a.Lights;
         MapEffects.AssignEvents(spec, a.Events, rnd);
+        MapEffects.AssignExtras(spec, rnd);   // objets au sol et pièges (0.2.3)
         PlaceAtSpots(spec, a, rnd);
     }
 

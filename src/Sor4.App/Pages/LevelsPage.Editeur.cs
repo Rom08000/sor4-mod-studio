@@ -48,6 +48,22 @@ public sealed partial class LevelsPage
                 Canvas.SetTop(mark, (NewMapBuilder.Top(_crateSpec) - c.Y) * NewMapBuilder.PxPerUnit * k - 16);
                 _crateLayer.Children.Add(mark);
             }
+        foreach (var stop in _crateSpec.Stops)
+        {
+            // Objets posés au sol (sans caisse) et pièges, 0.2.3.
+            foreach (var g in MapEffects.GroundPlaces(_crateSpec, stop))
+                Mark(LootIcon(g.Item), "Posé au sol : " + g.Item.Replace("objects/pickup_", ""), g.X, g.Y, 1);
+            var trap = MapEffects.TrapKinds.First(t => t.Value == stop.Trap);
+            foreach (var t in MapEffects.TrapPlaces(_crateSpec, stop))
+                Mark(stop.Trap == TrapKind.Steam ? "💨" : "🌋", trap.Label, t.X, t.Y, 0.9);
+        }
+        void Mark(string icon, string tip, double x, double y, double opacity)
+        {
+            var m = new TextBlock { Text = icon, FontSize = 13, Opacity = opacity, ToolTip = tip };
+            Canvas.SetLeft(m, (x - NewMapBuilder.Left) * NewMapBuilder.PxPerUnit * k - 7);
+            Canvas.SetTop(m, (NewMapBuilder.Top(_crateSpec) - y) * NewMapBuilder.PxPerUnit * k - 16);
+            _crateLayer.Children.Add(m);
+        }
         foreach (var l in MapSupports.Effective(_crateSpec))
         {
             var kind = MapEffects.LightKinds.FirstOrDefault(x => x.Key == l.Kind) ?? MapEffects.LightKinds[0];
@@ -90,8 +106,10 @@ public sealed partial class LevelsPage
             Ui.Muted("Une seule grande image qui défile de gauche à droite. Le logiciel la met à 1 400 pixels de haut ; la bande du sol (en vert) est l'endroit où l'on marche."));
 
         var drawn = new RadioButton { Content = "🎨 Carte dessinée par le logiciel (ville au coucher du soleil)", GroupName = "source", IsChecked = spec.Source is not (NewMapSpec.SourceImage or NewMapSpec.SourceAi), Margin = new Thickness(0, 2, 0, 2) };
-        var mine = new RadioButton { Content = "📁 Mon image (PNG ou JPG, en largeur : un long décor)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceImage, Margin = new Thickness(0, 2, 0, 2) };
-        var assemble = new RadioButton { Content = "🧱 Assembler des décors du jeu — prochaine version", GroupName = "source", IsEnabled = false, Margin = new Thickness(0, 2, 0, 2) };
+        bool assembled = spec.Source == NewMapSpec.SourceImage && _pickedImage != null && ReferenceEquals(_pickedImage, _assembledImage);
+        var mine = new RadioButton { Content = "📁 Mon image (PNG ou JPG, en largeur : un long décor)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceImage && !assembled, Margin = new Thickness(0, 2, 0, 2) };
+        var assemble = new RadioButton { Content = "🧱 Assembler des décors du jeu (morceaux de rue des niveaux de votre jeu)", GroupName = "source", IsChecked = assembled, Margin = new Thickness(0, 2, 0, 2) };
+        AutomationProperties.SetName(assemble, "Assembler des décors du jeu");
         var ai = new RadioButton { Content = "✨ Image créée par l'IA à partir d'une description (à régler dans 🚀 Configuration initiale, étape 4, ou Réglages ➜ 🤖 Intelligence artificielle)", GroupName = "source", IsChecked = spec.Source == NewMapSpec.SourceAi, Margin = new Thickness(0, 2, 0, 2) };
         AutomationProperties.SetName(ai, "Image créée par l'IA");
         var prompt = new TextBox { Text = spec.Prompt ?? StoryGenerator.Scenes[0].Scene, Width = 620, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(24, 2, 0, 2) };
@@ -157,6 +175,7 @@ public sealed partial class LevelsPage
         card.Children.Add(StandardPicker(spec));
         card.Children.Add(Ui.Row(mine, pick));
         card.Children.Add(assemble);
+        card.Children.Add(AssembleCard(spec, assemble));
         card.Children.Add(ai);
         card.Children.Add(Ui.Row(prompt, draw));
         var studio = Services.Studio!;
@@ -473,6 +492,41 @@ public sealed partial class LevelsPage
             box.Children.Add(Ui.Row(new TextBlock { Text = "Objets :", VerticalAlignment = VerticalAlignment.Center },
                 Stepper($"Objets cassables étape {i + 1}", stop.Crates, 0, NewMapBuilder.MaxCrates, v => { stop.Crates = v; UpdStop(); DrawPreview(); }),
                 crateKind, new TextBlock { Text = "contenant", VerticalAlignment = VerticalAlignment.Center }, loot, item));
+            // Objets posés au sol, sans caisse (0.2.3).
+            var gLoot = new ComboBox { Width = 170 };
+            AutomationProperties.SetName(gLoot, $"Objets au sol de l'étape {i + 1}");
+            foreach (var l in Loots.Where(l => l.Value != CrateLoot.Nothing)) gLoot.Items.Add(new ComboBoxItem { Content = l.Label, Tag = l.Value });
+            gLoot.SelectedItem = gLoot.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (CrateLoot)x.Tag == stop.GroundLoot) ?? gLoot.Items[0];
+            var gItem = new ComboBox { Width = 200 };
+            AutomationProperties.SetName(gItem, $"Objet précis au sol de l'étape {i + 1}");
+            foreach (var it in NewMapBuilder.LootItems) gItem.Items.Add(new ComboBoxItem { Content = it.Label, Tag = it.Path });
+            gItem.SelectedItem = gItem.Items.Cast<ComboBoxItem>().FirstOrDefault(x => (string)x.Tag == stop.GroundItem) ?? gItem.Items[0];
+            gItem.Visibility = stop.GroundLoot == CrateLoot.Specific ? Visibility.Visible : Visibility.Collapsed;
+            gItem.SelectionChanged += (_, _) => { if ((gItem.SelectedItem as ComboBoxItem)?.Tag is string it) { stop.GroundItem = it; DrawPreview(); } };
+            gLoot.SelectionChanged += (_, _) =>
+            {
+                if ((gLoot.SelectedItem as ComboBoxItem)?.Tag is not CrateLoot l) return;
+                stop.GroundLoot = l;
+                gItem.Visibility = l == CrateLoot.Specific ? Visibility.Visible : Visibility.Collapsed;
+                if (l == CrateLoot.Specific && (gItem.SelectedItem as ComboBoxItem)?.Tag is string it) stop.GroundItem = it;
+                DrawPreview();
+            };
+            box.Children.Add(Ui.Row(new TextBlock { Text = "Au sol :", VerticalAlignment = VerticalAlignment.Center },
+                Stepper($"Objets au sol étape {i + 1}", stop.GroundItems, 0, MapEffects.MaxGroundItems, v => { stop.GroundItems = v; DrawPreview(); }),
+                new TextBlock { Text = "à ramasser :", VerticalAlignment = VerticalAlignment.Center }, gLoot, gItem));
+            // Pièges du jeu (0.2.3).
+            var trap = new ComboBox { Width = 300 };
+            AutomationProperties.SetName(trap, $"Piège de l'étape {i + 1}");
+            foreach (var t in MapEffects.TrapKinds) trap.Items.Add(new ComboBoxItem { Content = t.Label, Tag = t.Value });
+            trap.SelectedItem = trap.Items.Cast<ComboBoxItem>().First(x => (TrapKind)x.Tag == stop.Trap);
+            var trapCount = Stepper($"Nombre de pièges étape {i + 1}", Math.Clamp(stop.Traps, 1, MapEffects.MaxTraps), 1, MapEffects.MaxTraps, v => { stop.Traps = v; DrawPreview(); });
+            trapCount.Visibility = stop.Trap == TrapKind.None ? Visibility.Collapsed : Visibility.Visible;
+            trap.SelectionChanged += (_, _) =>
+            {
+                if ((trap.SelectedItem as ComboBoxItem)?.Tag is not TrapKind t) return;
+                stop.Trap = t; trapCount.Visibility = t == TrapKind.None ? Visibility.Collapsed : Visibility.Visible; DrawPreview();
+            };
+            box.Children.Add(Ui.Row(new TextBlock { Text = "Piège :", VerticalAlignment = VerticalAlignment.Center }, trap, trapCount));
             // Animation du jeu au début de l'étape.
             var evt = new ComboBox { Width = 330 };
             AutomationProperties.SetName(evt, $"Événement de l'étape {i + 1}");

@@ -93,5 +93,6 @@ public sealed class LevelRecipe
         }
         else wanted = Events.Where(e => e != StopEvent.None).Distinct().Take(2).ToList();
         MapEffects.AssignEvents(spec, wanted, rnd);
+        MapEffects.AssignExtras(spec, rnd);   // objets au sol et pièges (0.2.3)
     }
 }

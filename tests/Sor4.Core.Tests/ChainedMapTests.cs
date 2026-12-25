@@ -47,4 +47,21 @@ public class ChainedMapTests
         Assert.Equal(7000, ChainedMap.ToMap(map, 7000).Width);
         Assert.True(ChainedMap.PartsFor(7000, 1792, 768) * (1792 - keep) * 1400 / 768 + keep * 1400 / 768 >= 7000);
     }
+
+    [Fact]
+    public void Images_per_map_setting_drives_the_count_and_length()
+    {
+        // Automatique : autant d'images que la largeur l'exige, largeur inchangée.
+        var auto = ChainedMap.Plan(12000, 0, 1792, 768, 4000, 40000);
+        Assert.Equal((ChainedMap.PartsFor(12000, 1792, 768), 12000), auto);
+        // Plus d'images : la carte s'allonge pour toutes les montrer.
+        var many = ChainedMap.Plan(12000, 10, 1792, 768, 4000, 40000);
+        Assert.Equal(10, many.Parts);
+        Assert.Equal(ChainedMap.WidthOf(10, 1792, 768), many.Width);
+        Assert.True(many.Width > 12000);
+        Assert.Equal(10, ChainedMap.PartsFor(many.Width, 1792, 768));
+        // Moins d'images : largeur gardée (la fin est complétée), nombre respecté.
+        Assert.Equal((2, 12000), ChainedMap.Plan(12000, 2, 1792, 768, 4000, 40000));
+        Assert.Equal(12, ChainedMap.Plan(12000, 40, 1792, 768, 4000, 40000).Parts);
+    }
 }
