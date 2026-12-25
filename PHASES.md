@@ -15,6 +15,7 @@
 | 6 | Assistant personnage, étape 2 : IA locale | à faire |
 | 7 | Manuel complet illustré, installeur, version 1.0 | à faire |
 | 8 | Arènes de Survie, étape suivante, comme pour les niveaux : importer une arène (carte `niveau.json` + image, ou une image seule), puis y placer librement les objets (tonneaux, caisses, armes…), les éléments de décor du jeu (boules à pointes, rochers sur lianes…) et, si besoin, des événements (volcans, jets de feu, lance-flammes…). Aujourd'hui l'éditeur d'arène propose seulement son image, 0 à 3 objets au sol, les jets de lave et les pièges du lieu tirés par le jeu. | à faire (plus tard) |
+| 9 | Éditeur de carte, pour les niveaux et les arènes : un onglet dédié pour personnaliser précisément une carte, directement sur son image. On y place, déplace et supprime à la souris les objets (tonneaux, caisses, armes, nourriture…), les éléments de décor du jeu (boules à pointes, rochers, buses de lance-flammes…) et les événements (volcans, jets de feu, lance-flammes, porte défoncée, grille…), avec leur position exacte et leurs réglages. Le logiciel refuse ce que le jeu ne sait pas afficher à cet endroit. Aujourd'hui, ces éléments sont placés automatiquement à partir de choix simples (nombre d'objets, type d'événement par arrêt). | à faire (plus tard) |
 
 Le clonage de personnage (phase 5) permettra à deux joueurs qui prennent le même personnage d'avoir des réglages différents.
 

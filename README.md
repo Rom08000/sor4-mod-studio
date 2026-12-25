@@ -104,7 +104,8 @@ Voir [PHASES.md](PHASES.md) et le [journal des modifications](CHANGELOG.md). Pro
 - personnage entièrement nouveau (nom, place dans le menu, coups) ;
 - fusion de plusieurs mods « bigfile » ;
 - liens `nxm://` de Nexus Mods ;
-- arènes de Survie : importer une arène (carte ou image), comme pour les niveaux, et y placer objets (tonneaux, armes…), décors (boules, rochers…) et événements (volcans, flammes…).
+- arènes de Survie : importer une arène (carte ou image), comme pour les niveaux, et y placer objets (tonneaux, armes…), décors (boules, rochers…) et événements (volcans, flammes…) ;
+- éditeur de carte (niveaux et arènes) : un onglet dédié pour placer précisément, à la souris, objets, décors et événements sur la carte.
 
 ## 🛠️ Pour les développeurs
 
