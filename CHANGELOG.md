@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.0] - 2026-12-25
+
+Première version stable : menu perso, niveaux créés, flammes, poussière et glisser-déposer essayés dans le vrai jeu.
+
+### Modifié
+- 🔥 Au premier démarrage, les niveaux déjà mis dans le jeu sont réécrits automatiquement pour que leurs flammes apparaissent (correction de la 0.1.57), sans rien avoir à refaire.
+- Versions plus espacées : les corrections seront regroupées.
+
 ## [0.1.57] - 2026-12-25
 
 ### Corrigé

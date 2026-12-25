@@ -5,8 +5,8 @@
 <p align="center">
   <img alt="Plateforme Windows" src="https://img.shields.io/badge/plateforme-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white">
   <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512BD4?style=for-the-badge&logo=dotnet&logoColor=white">
-  <img alt="Version 0.1.48" src="https://img.shields.io/badge/version-0.1.48-FF8A1F?style=for-the-badge">
-  <img alt="Statut : pré-version" src="https://img.shields.io/badge/statut-pr%C3%A9--version-B04DFF?style=for-the-badge">
+  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-FF8A1F?style=for-the-badge">
+  <img alt="Statut : stable" src="https://img.shields.io/badge/statut-stable-2EA44F?style=for-the-badge">
   <img alt="Licence : à définir" src="https://img.shields.io/badge/licence-%C3%A0%20d%C3%A9finir-lightgrey?style=for-the-badge">
   <img alt="Solo uniquement" src="https://img.shields.io/badge/mode-solo%20uniquement-FF3D3D?style=for-the-badge">
 </p>
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.1.48/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.1.48)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.1.48)-2EA44F?style=for-the-badge"></a>
+  <a href="https://github.com/Rom08000/sor4-mod-studio/releases/download/v0.2.0/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.0)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.0)-2EA44F?style=for-the-badge"></a>
   <br><sub>Toutes les versions : <a href="https://github.com/Rom08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
 </p>
 
@@ -34,7 +34,7 @@
 
 ---
 
-## ✨ Ce que fait la version 0.1
+## ✨ Ce que fait la version 0.2
 
 | | Fonction | Détail |
 |---|---|---|
