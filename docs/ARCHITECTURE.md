@@ -201,3 +201,10 @@ Chaque mod sera converti en **liste de modifications** par rapport au jeu d'orig
 - `SetupPage.ImageAiStep.ShowModels` : une seule liste à la fois (compteur `listRun`).
 - Mesures : FLUX.3 2 048 x 880 en 57 s ; arène complète dans le studio en 165 s ; bascule FLUX.3 ➜ 9B ➜ FLUX.3 vérifiée.
 
+## Niveaux par tronçons (0.3.0)
+
+- `Story/SectionMap.cs` : `Plan` (un tronçon = `SectionWidth` ≈ 3 258 px à 1 400 de haut), `SectionPrompt` (lieu + `Focus` variable selon le tronçon et la graine + `NoLetters`), `Harmonize` (moyenne/écart par canal recalés sur la moyenne des tronçons, mur et sol séparés, 80 %), `Stitch` (bout à bout), `Joins`/`WindowX`/`SeamMask`/`SeamInit`/`PasteSeam`/`CrossFade`.
+- Raccord : fenêtre de 1 024 x 880 centrée sur la jonction ; bande de ±176 px (+ fondu 64) remplacée dans l'esquisse par un dégradé horizontal entre ses bords puis floutée (sans cela l'IA recopiait la coupure), repeinte à force 1,0 avec masque, recollée avec fondu. Échec ➜ `CrossFade`.
+- `AiMaps.DrawAsync` (IA locale) : tronçons sans esquisse (`DrawFromAsync` avec `init` vide ➜ pas d'`init_image`), puis `SeamsAsync` avec `AiClient.SeamModelAsync` (modèle choisi s'il repeint, sinon 9B s'il est sur le PC, sinon 4B s'il est sur le PC, sinon aucun) et `EnsureLoadedAsync`. Finition HD seulement si les tronçons viennent d'un modèle qui repeint (4B / 9B).
+- L'ancienne chaîne (`ChainedMap.FirstGuide`/`NextGuide`/`Mask`/`MatchColors`/`Stitch`) n'est plus appelée pour les cartes ; `ChainedMap.Resize`, `ToMap` et `FloorLine` restent utilisés.
+

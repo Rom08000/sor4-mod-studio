@@ -13,9 +13,9 @@ public static class AiMaps
     {
         var client = AiKeyStore.Client();
         if (!client.CanDraw) throw new InvalidOperationException("Aucune IA d'images n'est prête : réglez-la dans Réglages ➜ 🤖 Intelligence artificielle (IA locale avec son adresse, ou OpenAI avec sa clé).");
-        // Le modèle choisi (4B, 9B ou FLUX.3) est chargé s'il ne l'est pas : sinon l'IA dessinerait avec un autre sans le dire.
-        // Un niveau prolonge la rue image après image (zone masquée) : FLUX.3 ne le sait pas, le studio prend alors le 9B ou le 4B.
-        if (await client.EnsureImageModelAsync(t => { MainWindow.Instance.SetBusyText(t); if (t.StartsWith("ℹ️")) Services.Log(t); }, default, needInpaint: !arena && client.CanChain))
+        // Le modèle choisi (FLUX.3, 9B ou 4B) est chargé s'il ne l'est pas : sinon l'IA dessinerait avec un autre sans le dire.
+        void Busy(string t) => MainWindow.Instance.SetBusyText(t);
+        if (await client.EnsureImageModelAsync(Busy))
             Services.Log($"IA locale : modèle d'images {Services.Studio?.State.Ai.LocalImageModel} chargé avant de dessiner.");
         var (w, h) = client.ImageSize;
         string style = Services.Studio?.State.Ai.CustomImageStyle ?? "";
@@ -24,36 +24,26 @@ public static class AiMaps
         int wanted = arena ? 1 : Services.Studio?.State.Ai.ImagesPerMap ?? 0;
         if (client.CanChain)
         {
-            // Une rue continue : chaque image prolonge la précédente, la limite mur / sol reste à la même hauteur.
+            // Par tronçons : chaque tronçon est une image entière du lieu, sans recopier le précédent ; les jonctions sont repeintes ensuite.
             int n;
-            (n, target) = ChainedMap.Plan(target, wanted, w, h, minW, maxW);
+            (n, target) = arena ? (1, target) : SectionMap.Plan(target, wanted, w, h, minW, maxW);
             long seed = Random.Shared.NextInt64(1, 1L << 40);
-            var chain = new List<RgbaImage>();
-            byte[] mask = await Task.Run(() => TextureCodec.EncodePng(ChainedMap.Mask(w, h)));
+            var sections = new List<RgbaImage>();
             for (int i = 0; i < n; i++)
             {
-                MainWindow.Instance.SetBusyText($"✨ {(title == null ? "" : title + " — ")}image {i + 1} sur {n}… (la première peut prendre quelques minutes)");
-                progress?.Report(i / (double)n);
-                var prev = i == 0 ? null : chain[^1];
-                byte[] init;
-                if (prev == null)
-                {
-                    // 1re image : dessinée librement d'après le lieu (ambiance et décor du thème), puis sol imposé.
-                    var free = await client.DrawAsync(StoryGenerator.ImagePrompt(scene, 0, n, style));
-                    init = await Task.Run(() => TextureCodec.EncodePng(ChainedMap.FirstGuide(ChainedMap.Resize(TextureCodec.DecodePng(free), w, h), (int)(seed % int.MaxValue))));
-                }
-                else init = await Task.Run(() => TextureCodec.EncodePng(ChainedMap.NextGuide(prev, seed: (int)((seed + chain.Count) % int.MaxValue))));
-                var bytes = await client.DrawFromAsync(StoryGenerator.ImagePrompt(scene, i, n, style), init, prev == null ? null : mask, prev == null ? ChainedMap.FirstStrength : 0.95, seed + i);
-                var img = await Task.Run(() =>
-                {
-                    var im = ChainedMap.Resize(TextureCodec.DecodePng(bytes), w, h);
-                    return prev == null ? im : ChainedMap.MatchColors(im, prev);
-                });
-                chain.Add(img);
+                Busy($"✨ {(title == null ? "" : title + " — ")}{(n > 1 ? $"tronçon {i + 1} sur {n}" : "image")}… (la première peut prendre quelques minutes)");
+                progress?.Report(i / (double)(n + Math.Max(0, n - 1) * 0.3));
+                var bytes = await client.DrawFromAsync(SectionMap.SectionPrompt(scene, i, n, style, seed), Array.Empty<byte>(), null, 0, seed + i);
+                sections.Add(await Task.Run(() => ChainedMap.Resize(TextureCodec.DecodePng(bytes), w, h)));
             }
+            var strip = await Task.Run(() => { SectionMap.Harmonize(sections, ChainedMap.FloorLine); return SectionMap.Stitch(sections); });
+            var sectionModel = await client.LoadedImageModelAsync();
+            if (n > 1) await SeamsAsync(client, strip, n, w, scene, style, title, seed);
             progress?.Report(1);
-            var map = await Task.Run(() => ChainedMap.ToMap(ChainedMap.Stitch(chain), target));
-            return await FinishAsync(client, map, StoryGenerator.ImagePrompt(scene, 0, 1, style), title, arena);
+            var map = await Task.Run(() => ChainedMap.ToMap(strip, target));
+            // Un modèle qui ne repeint pas une zone (FLUX.3) peint déjà net : pas de finition par-dessus ses tronçons.
+            bool sectionsCanInpaint = sectionModel is not { } sm || Sor4.Core.Ai.ImageModelPreset.Find(sm.Repo) is not { } sp || sp.Inpaint;
+            return sectionsCanInpaint ? await FinishAsync(client, map, StoryGenerator.ImagePrompt(scene, 0, 1, style), title, arena) : map;
         }
         int parts = wanted > 0 ? Math.Clamp(wanted, 1, 12) : StoryGenerator.PartsFor(width, w, h);
         if (arena) parts = 1;
@@ -67,6 +57,37 @@ public static class AiMaps
         }
         progress?.Report(1);
         return await Task.Run(() => StoryGenerator.Compose(images, Math.Clamp(width, minW, maxW)));
+    }
+
+    /// <summary>
+    /// Repeint chaque jonction entre deux tronçons sur une bande étroite, avec un modèle qui sait repeindre une zone
+    /// (le modèle choisi, ou le 9B / 4B si c'est FLUX.3). Une jonction ratée garde un simple fondu.
+    /// </summary>
+    static async Task SeamsAsync(Sor4.Core.Ai.AiClient client, RgbaImage strip, int n, int w, string scene, string style, string? title, long seed)
+    {
+        if (await client.SeamModelAsync() is { } seamModel && await client.EnsureLoadedAsync(seamModel, t => MainWindow.Instance.SetBusyText(t)))
+            Services.Log($"IA locale : {seamModel.Short} chargé pour repeindre les jonctions des tronçons.");
+        var joins = SectionMap.Joins(n, w);
+        string prompt = SectionMap.SeamPrompt(scene, style);
+        int ok = 0;
+        for (int k = 0; k < joins.Count; k++)
+        {
+            MainWindow.Instance.SetBusyText($"✨ {(title == null ? "" : title + " — ")}raccord {k + 1} sur {joins.Count}…");
+            int x0 = SectionMap.WindowX(joins[k], strip.Width), center = joins[k] - x0;
+            try
+            {
+                var (win, mask) = await Task.Run(() => (TextureCodec.EncodePng(SectionMap.SeamInit(SectionMap.Window(strip, x0), center)), TextureCodec.EncodePng(SectionMap.SeamMask(Math.Min(SectionMap.SeamWindow, strip.Width - x0), strip.Height, center))));
+                var bytes = await client.DrawFromAsync(prompt, win, mask, SectionMap.SeamStrength, seed + 500 + k, default, Math.Min(SectionMap.SeamWindow, strip.Width - x0), strip.Height);
+                await Task.Run(() => SectionMap.PasteSeam(strip, x0, TextureCodec.DecodePng(bytes), center));
+                ok++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Services.Log($"Raccord {k + 1} sur {joins.Count} non repeint ({ex.Message}) : simple fondu.");
+                SectionMap.CrossFade(strip, joins[k]);
+            }
+        }
+        Services.Log($"Niveau par tronçons : {n} tronçons, {ok} raccord(s) sur {joins.Count} repeints.");
     }
 
     /// <summary>

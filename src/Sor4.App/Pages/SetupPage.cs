@@ -203,7 +203,7 @@ public sealed class SetupPage : UserControl, IRefreshable
                 studio.SaveState();
                 Services.Log($"IA locale : modèle d'images choisi {p.Repo} ({p.File}).");
                 Say($"✅ {p.Short} est chargé et choisi : l'IA locale dessinera vos cartes avec lui. La première image prend quelques minutes (préparation)." +
-                    (p.Inpaint ? "" : " Pour les niveaux, le studio chargera de lui-même le 9B (ou le 4B)."), "J3");
+                    (p.Inpaint ? "" : " Pour raccorder les tronçons d'un niveau, le studio chargera de lui-même le 9B (ou le 4B) s'il est sur le PC."), "J3");
                 await ShowModels();
             }
             catch (Exception ex) when (ex is AiException or HttpRequestException or TaskCanceledException or InvalidOperationException)
@@ -321,7 +321,7 @@ public sealed class SetupPage : UserControl, IRefreshable
             Ui.Text("🌍 Adresse", 12.5, FontWeights.SemiBold), url,
             Ui.Text("🔑 Clé d'accès (facultative)" + (keys.Local != null ? " — 🔐 déjà enregistrée" : ""), 12.5, FontWeights.SemiBold), key,
             Ui.Row(test, load, use), bar, status, models,
-            Ui.Muted("⭐ Modèles conseillés · Images : 🌟 FLUX.3 klein dès 12 Go de carte graphique (le studio charge le 9B ou le 4B pour les niveaux), ⚡ FLUX.2 klein 4B de 8 à 12 Go. " +
+            Ui.Muted("⭐ Modèles conseillés · Images : 🌟 FLUX.3 klein dès 12 Go de carte graphique (avec le 9B ou le 4B sur le PC pour raccorder les tronçons des niveaux), ⚡ FLUX.2 klein 4B de 8 à 12 Go. " +
                      "Texte : Groq ou Gemini (étape 3) font mieux et plus vite qu'un modèle local ; si vous tenez au local, un petit modèle de 4 milliards de paramètres en Q4 (environ 3 Go) tient à côté de FLUX."));
     }
 }

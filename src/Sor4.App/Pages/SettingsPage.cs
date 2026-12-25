@@ -303,8 +303,8 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
         var size = new TextBox { Text = $"{ai.LocalWidth}x{ai.LocalHeight}", Width = 160, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(size, "Taille des images locales");
         var perMap = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 2) };
-        perMap.Items.Add(new ComboBoxItem { Content = "🤖 Automatique : selon la longueur de la carte (environ 5)", Tag = 0 });
-        for (int i = 2; i <= 12; i++) perMap.Items.Add(new ComboBoxItem { Content = $"{i} images" + (i <= 3 ? " (rapide, la fin reprend le début)" : i >= 8 ? " (carte plus longue et plus variée)" : ""), Tag = i });
+        perMap.Items.Add(new ComboBoxItem { Content = "🤖 Automatique : selon la longueur de la carte (un tronçon d'environ 3 260 px, soit 7 pour 21 000 px)", Tag = 0 });
+        for (int i = 2; i <= 12; i++) perMap.Items.Add(new ComboBoxItem { Content = $"{i} tronçons" + (i <= 3 ? " (rapide, la fin reprend le début)" : i >= 8 ? " (carte plus longue et plus variée)" : ""), Tag = i });
         perMap.SelectedItem = perMap.Items.Cast<ComboBoxItem>().FirstOrDefault(c => (int)c.Tag == ai.ImagesPerMap) ?? perMap.Items[0];
         AutomationProperties.SetName(perMap, "Nombre d'images par carte");
         var hd = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 2) };
@@ -368,7 +368,7 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
             Ui.Muted("2048x880 conseillé : le plus grand format que l'IA locale peint d'un coup (2 048 px au plus par côté)."),
             Ui.Text("✨ Finition haute définition (IA locale)", 13, FontWeights.SemiBold), hd,
             Ui.Muted("L'IA peint en 880 px de haut au plus, la carte en fait 1 400 : sans finition, l'image est agrandie et paraît floue. La finition la repasse par morceaux à sa vraie taille pour ajouter les détails fins : environ 1 minute de plus pour une arène, et pour un long niveau (16 000 px) environ 5 minutes avec le 4B, 13 minutes avec le 9B."),
-            Ui.Text("🖼️ Nombre d'images par carte", 13, FontWeights.SemiBold), perMap,
+            Ui.Text("🖼️ Nombre de tronçons par carte (IA locale) ou d'images (OpenAI)", 13, FontWeights.SemiBold), perMap,
             Ui.Muted("Plus d'images : une carte plus longue et plus variée, mais plus de temps (ou de crédits). Moins d'images : plus rapide, la fin de la carte reprend le début. Vaut pour les niveaux et les histoires."),
             Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 13, FontWeights.SemiBold), kOpen,
             Ui.Text("🔑 Clé Anthropic — " + Known(keys.Anthropic), 13, FontWeights.SemiBold), kAnt,

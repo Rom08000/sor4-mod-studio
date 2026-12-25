@@ -5,6 +5,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.3.0] - 2026-12-26
+
+### Changé
+- 🧱 **Niveaux peints par tronçons** (IA locale). Avant, chaque image prolongeait la précédente en la recopiant : sur un long niveau (21 300 px = une dizaine de copies), le décor dérivait, les mêmes poubelles et portes revenaient, les couleurs se délavaient, et la perspective changeait entre la 1re image et les suivantes. Désormais :
+  - chaque tronçon (environ 3 260 px) est une **image entière du lieu**, sans recopier le précédent, et met en avant autre chose (grande entrée, vitrines, renfoncement avec caisses, partie technique, ouverture vers le fond, mur chargé de détails) ;
+  - les couleurs du mur et du sol sont **accordées** entre tronçons ;
+  - chaque **jonction est repeinte** sur une bande étroite (≈ 350 px) : la bande est d'abord fondue, l'IA y peint un raccord (mur, gouttière, porte) et le sol continue sans coupure.
+- 🌟 **FLUX.3 klein dessine aussi les niveaux** : il peint les tronçons, et le ✨ 9B (ou le ⚡ 4B) fait les raccords, chargé automatiquement puis remplacé par FLUX.3 au dessin suivant. Sans 9B ni 4B sur le PC, rien n'est téléchargé en plein travail : les jonctions gardent un simple fondu.
+- Consignes à l'IA : enseignes et néons **sans lettres ni mots** (FLUX.3 écrivait des mots lisibles).
+- Réglages : « Nombre de tronçons par carte » (au lieu d'« images »).
+
+### Mesuré
+- Niveau de 4 tronçons (13 000 px) : tronçons FLUX.3 ≈ 1 min chacun, passage au 9B ≈ 25 s, raccords ≈ 30 s chacun, retour à FLUX.3 ≈ 20 s ; soit environ 6 min. Un niveau de 21 300 px (7 tronçons) : environ 11 min (estimation d'après ces mesures).
+
 ## [0.2.10] - 2026-12-25
 
 ### Ajouté

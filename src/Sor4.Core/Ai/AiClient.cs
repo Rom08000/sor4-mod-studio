@@ -57,18 +57,18 @@ public sealed class AiSettings
 /// <summary>
 /// Modèle d'images que le studio sait charger lui-même dans Unsloth Studio (téléchargé la première fois).
 /// <see cref="BaseRepo"/> null : Unsloth Studio choisit les fichiers d'accompagnement.
-/// <see cref="Inpaint"/> faux : le modèle ne sait pas repeindre une zone masquée (prolonger une rue, finition HD) ;
-/// il dessine alors les arènes, et les niveaux passent par un modèle qui le sait.
+/// <see cref="Inpaint"/> faux : le modèle ne sait pas repeindre une zone masquée (raccords entre tronçons, finition HD) ;
+/// il dessine alors les tronçons entiers, et un modèle qui le sait (9B ou 4B) fait les raccords.
 /// <see cref="MinVramGb"/> : mémoire de carte graphique conseillée ; <see cref="DiskGb"/> : place totale sur le disque.
 /// </summary>
 public sealed record ImageModelPreset(string Repo, string File, string? BaseRepo, string Label, string Hint, bool Inpaint, double MinVramGb, double DiskGb)
 {
     public static readonly ImageModelPreset Fast = new("unsloth/FLUX.2-klein-4B-GGUF", "flux-2-klein-4b-Q4_K_M.gguf", "black-forest-labs/FLUX.2-klein-4B",
-        "⚡ FLUX.2 klein 4B : rapide", "Arènes et niveaux. Environ 1 min 30 pour une arène, 7 min 30 pour un long niveau. Le plus léger : convient dès 8 Go de carte graphique.", true, 8, 10.8);
+        "⚡ FLUX.2 klein 4B : rapide", "Arènes et niveaux. Le plus rapide et le plus léger : convient dès 8 Go de carte graphique, mais des décors plus ternes.", true, 8, 10.8);
     public static readonly ImageModelPreset Pretty = new("unsloth/FLUX.2-klein-9B-GGUF", "flux-2-klein-9b-Q5_K_M.gguf", null,
-        "✨ FLUX.2 klein 9B : plus beau", "Arènes et niveaux. Décors plus riches et plus propres que le 4B, environ 2 fois plus lent (3 min 15 pour une arène, 18 min pour un long niveau).", true, 12, 23.6);
+        "✨ FLUX.2 klein 9B : plus beau", "Arènes et niveaux. Décors plus riches et plus propres que le 4B, environ 2 fois plus lent. Sert aussi à raccorder les tronçons dessinés par FLUX.3.", true, 12, 23.6);
     public static readonly ImageModelPreset Best = new("unsloth/flux-3-image-klein-GGUF", "flux-3-image-klein-Q8_0.gguf", null,
-        "🌟 FLUX.3 klein : le plus beau", "Le plus beau et le plus fidèle à la consigne, environ 1 minute pour une arène. Il ne sait pas prolonger une rue : pour les niveaux, le studio charge de lui-même le 9B (ou le 4B).", false, 12, 11.7);
+        "🌟 FLUX.3 klein : le plus beau", "Le plus beau et le plus fidèle à la consigne : environ 1 minute par image, arènes et niveaux (un niveau = plusieurs tronçons variés). Il ne sait pas repeindre une zone : les raccords entre tronçons sont faits par le 9B (ou le 4B) s'il est sur le PC.", false, 12, 11.7);
     public static readonly IReadOnlyList<ImageModelPreset> All = new[] { Best, Pretty, Fast };
     public static ImageModelPreset? Find(string? repo) => All.FirstOrDefault(p => string.Equals(p.Repo, repo?.Trim(), StringComparison.OrdinalIgnoreCase));
     public string Short => Label.Split(':')[0].Trim();
@@ -286,6 +286,33 @@ public sealed class AiClient
         return true;
     }
 
+    /// <summary>Modèle connu choisi dans les réglages (null : autre modèle, ou IA non locale).</summary>
+    public ImageModelPreset? ChosenPreset => _s.ImageProvider == AiSettings.Local ? ImageModelPreset.Find(_s.LocalImageModel) : null;
+
+    /// <summary>
+    /// Modèle qui repeint les jonctions des tronçons d'un niveau : le modèle choisi s'il sait repeindre une zone ;
+    /// sinon le 9B s'il est déjà sur le PC, ou le 4B. Null si le modèle choisi n'est pas un modèle connu (on garde celui qui est chargé).
+    /// </summary>
+    public async Task<ImageModelPreset?> SeamModelAsync(CancellationToken ct = default)
+    {
+        if (ChosenPreset is not { } chosen) return null;
+        if (chosen.Inpaint) return chosen;
+        if (await DownloadBytesAsync(ImageModelPreset.Pretty, ct) == 0) return ImageModelPreset.Pretty;
+        // Ni 9B ni 4B sur le PC : pas de téléchargement imposé en plein travail, les jonctions gardent un simple fondu.
+        return await DownloadBytesAsync(ImageModelPreset.Fast, ct) == 0 ? ImageModelPreset.Fast : null;
+    }
+
+    /// <summary>Charge ce modèle connu s'il n'est pas déjà chargé. Renvoie vrai si un chargement a eu lieu.</summary>
+    public async Task<bool> EnsureLoadedAsync(ImageModelPreset want, Action<string>? say, CancellationToken ct = default)
+    {
+        if (_s.ImageProvider != AiSettings.Local) return false;
+        if (await LoadedImageModelAsync(ct) is { } cur && string.Equals(cur.Repo, want.Repo, StringComparison.OrdinalIgnoreCase)
+            && (cur.File.Length == 0 || string.Equals(cur.File, want.File, StringComparison.OrdinalIgnoreCase))) return false;
+        say?.Invoke($"🔄 Chargement de {want.Short} dans votre IA locale…");
+        await LoadImageModelAsync(want, null, say, ct);
+        return true;
+    }
+
     /// <summary>
     /// Le modèle d'images chargé sait-il repeindre une zone masquée ? Faux pour un modèle connu qui ne le sait pas (FLUX.3) ;
     /// vrai sinon (modèle inconnu : on essaie, et la finition s'arrête au premier refus).
@@ -446,9 +473,10 @@ public sealed class AiClient
         var (w, h) = width > 0 && height > 0 ? (width, height) : ImageSize;
         var body = new JsonObject
         {
-            ["prompt"] = prompt, ["width"] = w, ["height"] = h, ["seed"] = seed, ["strength"] = strength,
-            ["init_image"] = "data:image/png;base64," + Convert.ToBase64String(init),
+            ["prompt"] = prompt, ["width"] = w, ["height"] = h, ["seed"] = seed,
         };
+        // Sans esquisse (tableau vide) : image entièrement libre, à la taille demandée.
+        if (init.Length > 0) { body["strength"] = strength; body["init_image"] = "data:image/png;base64," + Convert.ToBase64String(init); }
         if (mask != null) body["mask_image"] = "data:image/png;base64," + Convert.ToBase64String(mask);
         var json = await PostAsync(b + "/api/inference/images/generate", body, _keys.Local, "l'IA locale", bearer: true, ct);
         string id = json["images"]?.AsArray().FirstOrDefault()?["id"]?.ToString() ?? throw new AiException("L'IA locale n'a renvoyé aucune image.");

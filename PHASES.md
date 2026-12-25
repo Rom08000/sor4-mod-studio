@@ -39,4 +39,5 @@ Le clonage de personnage (phase 5) permettra à deux joueurs qui prennent le mê
 - Netteté des images (0.2.8) : taille 2048x880, agrandissement Lanczos, finition haute définition par morceaux avec l'IA locale (arène : 8 morceaux).
 - Choix du modèle d'images (0.2.9) : 4B rapide ou 9B plus beau, chargé automatiquement dans Unsloth Studio.
 - Liste des modèles d'images avec conseil selon la carte graphique, téléchargement en un clic, FLUX.3 klein pour les arènes (0.2.10).
+- Niveaux peints par tronçons variés, couleurs accordées, jonctions repeintes ; FLUX.3 pour les tronçons, 9B/4B pour les raccords (0.3.0).
 - Arènes de Survie créées (0.2.4) : vues en jeu au dojo (carte, vagues, objets au sol, lave, bonus de fin). Pas encore vu : le passage par le portail vers le lieu suivant après une arène créée (l'essai automatique n'a pas réussi à ramasser le bonus), ni une arène dans un lieu plus loin que le dojo.
