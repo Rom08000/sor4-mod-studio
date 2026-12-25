@@ -28,7 +28,11 @@ public static class AiStatus
         if (!img && !txt) return null;
         var r = await AiKeyStore.Client().ProbeLocalAsync();
         if (r.Error != null) return Describe(r);
-        if (img && r.LoadedImage == null && r.Images.Any(m => m.Loaded != null))
+        // Modèle connu (4B ou 9B) : le studio le chargera lui-même au moment de dessiner.
+        bool autoLoad = img && ImageModelPreset.Find(st.LocalImageModel) != null;
+        if (img && !autoLoad && st.LocalImageModel.Length > 0 && r.Images.FirstOrDefault(m => m.Id == st.LocalImageModel) is { Loaded: false })
+            return $"⚠️ Le modèle d'images « {st.LocalImageModel} » n'est pas chargé dans votre IA locale : elle dessinerait avec un autre. Chargez-le dans Unsloth Studio, ou choisissez ⚡ 4B ou ✨ 9B dans Réglages ➜ 🤖 (le studio les charge lui-même).";
+        if (img && !autoLoad && r.LoadedImage == null && r.Images.Any(m => m.Loaded != null))
             return "⚠️ Votre IA locale répond, mais aucun modèle d'images n'est chargé. Chargez-en un (par exemple FLUX.2 klein dans Unsloth Studio), puis réessayez.";
         if (txt && st.LocalTextModel.Length > 0 && r.Texts.FirstOrDefault(m => m.Id == st.LocalTextModel) is { Loaded: false })
             return $"⚠️ Le modèle de texte « {st.LocalTextModel} » n'est pas chargé dans votre IA locale. Chargez-le, ou choisissez « Le logiciel seul » pour imaginer les niveaux.";

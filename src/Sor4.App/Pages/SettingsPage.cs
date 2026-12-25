@@ -277,15 +277,24 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
             var r = await new AiClient(Services.Http, tmp, k).ProbeLocalAsync();
             probeText.Text = AiStatus.Describe(r);
             probeText.Foreground = r.Error != null ? Ui.Res("Rouge") : r.LoadedImage == null ? Ui.Res("J4") : Ui.Res("J3");
-            void Fill(ComboBox c, IEnumerable<LocalModel> list, string keep)
+            void Fill(ComboBox c, IEnumerable<LocalModel> list, string keep, bool images = false)
             {
                 c.Items.Clear();
                 foreach (var m in list)
-                    c.Items.Add(new ComboBoxItem { Content = (m.Loaded == true ? "✅ " : m.Loaded == false ? "⏸️ " : "") + m.Name + (m.Loaded == true ? " (chargé)" : m.Loaded == false ? " (non chargé)" : ""), Tag = m.Id });
+                {
+                    // Modèles connus (4B, 9B) : le studio les charge lui-même au moment de dessiner.
+                    if (images && ImageModelPreset.Find(m.Id) is { } pre)
+                        c.Items.Add(new ComboBoxItem { Content = (m.Loaded == true ? "✅ " : "🔄 ") + pre.Label + (m.Loaded == true ? " (chargé)" : " (chargé automatiquement)"), Tag = m.Id, ToolTip = pre.Hint });
+                    else
+                        c.Items.Add(new ComboBoxItem { Content = (m.Loaded == true ? "✅ " : m.Loaded == false ? "⏸️ " : "") + m.Name + (m.Loaded == true ? " (chargé)" : m.Loaded == false ? " (non chargé)" : ""), Tag = m.Id });
+                }
+                if (images)
+                    foreach (var pre in ImageModelPreset.All.Where(p => !list.Any(m => string.Equals(m.Id, p.Repo, StringComparison.OrdinalIgnoreCase))))
+                        c.Items.Add(new ComboBoxItem { Content = "📥 " + pre.Label + " (téléchargé à la première carte)", Tag = pre.Repo, ToolTip = pre.Hint });
                 var hit = c.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == keep);
                 if (hit != null) c.SelectedItem = hit; else c.Text = keep;
             }
-            Fill(imgModel, r.Images, ModelId(imgModel));
+            Fill(imgModel, r.Images, ModelId(imgModel), images: true);
             Fill(model, r.Texts, ModelId(model));
             if (imgModel.Text.Length == 0 && r.LoadedImage is { } li) imgModel.SelectedItem = imgModel.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == li.Id);
         }
@@ -352,12 +361,13 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
             Ui.Text("🖥️ Adresse de l'IA locale (ex. http://mon-pc:8888)", 13, FontWeights.SemiBold), url,
             Ui.Row(test), probeText,
             Ui.Text("🖼️ Modèle d'images local (✅ = chargé, prêt à dessiner)", 13, FontWeights.SemiBold), imgModel,
+            Ui.Muted("⚡ 4B : rapide (environ 1 min 30 pour une arène). ✨ 9B : décors plus beaux et plus propres, environ 2 fois plus lent, 12 Go de carte graphique. Choisissez l'un des deux : le studio le charge lui-même dans Unsloth Studio avant de dessiner (1 à 2 minutes, plus le téléchargement la première fois). Cliquez sur « Tester et lister les modèles » pour voir la liste."),
             Ui.Muted("Votre IA locale dessine avec le modèle qu'elle a chargé : chargez-le dans son interface (Unsloth Studio, par exemple), puis cliquez sur 🔌."),
             Ui.Text("🧾 Modèle de texte local (si l'IA locale imagine les niveaux)", 13, FontWeights.SemiBold), model,
             Ui.Text("📐 Taille d'une image locale (largeur x hauteur, multiples de 16)", 13, FontWeights.SemiBold), size,
             Ui.Muted("2048x880 conseillé : le plus grand format que l'IA locale peint d'un coup (2 048 px au plus par côté)."),
             Ui.Text("✨ Finition haute définition (IA locale)", 13, FontWeights.SemiBold), hd,
-            Ui.Muted("L'IA peint en 880 px de haut au plus, la carte en fait 1 400 : sans finition, l'image est agrandie et paraît floue. La finition la repasse par morceaux à sa vraie taille pour ajouter les détails fins : environ 1 minute de plus pour une arène, 2 à 4 minutes pour un niveau."),
+            Ui.Muted("L'IA peint en 880 px de haut au plus, la carte en fait 1 400 : sans finition, l'image est agrandie et paraît floue. La finition la repasse par morceaux à sa vraie taille pour ajouter les détails fins : environ 1 minute de plus pour une arène, et pour un long niveau (16 000 px) environ 5 minutes avec le 4B, 13 minutes avec le 9B."),
             Ui.Text("🖼️ Nombre d'images par carte", 13, FontWeights.SemiBold), perMap,
             Ui.Muted("Plus d'images : une carte plus longue et plus variée, mais plus de temps (ou de crédits). Moins d'images : plus rapide, la fin de la carte reprend le début. Vaut pour les niveaux et les histoires."),
             Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 13, FontWeights.SemiBold), kOpen,

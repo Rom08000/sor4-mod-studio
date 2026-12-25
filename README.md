@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Romain08000/sor4-mod-studio/releases/latest/download/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.8)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.8)-2EA44F?style=for-the-badge"></a>
+  <a href="https://github.com/Romain08000/sor4-mod-studio/releases/latest/download/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.9)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.9)-2EA44F?style=for-the-badge"></a>
   <br><sub>Toutes les versions : <a href="https://github.com/Romain08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
 </p>
 
@@ -60,7 +60,7 @@
 | 🧳 | **Configuration** | Export de vos réglages, joueurs, histoires et niveaux dans un seul fichier, et restauration sur ce PC ou un autre (sans les clés de l'IA). |
 | 🏟️ | **Survie** | Des survies personnalisées qui remplacent le contenu du mode Survie : force des vagues, montée en puissance, étoiles, soin, armes. |
 | 🗺️ | **Arènes de Survie** | Des cartes neuves ajoutées aux lieux de la Survie (peintes par l'IA dans le thème du lieu, votre image ou un décor du jeu), avec les pièges du lieu (boules, rochers, lasers, lance-flammes…), lave et objets au sol. Les vagues, bonus et portail restent ceux du jeu ; 8 arènes au plus par lieu. Ou tout au hasard : 🎲 une arène, ou 🎲 une par lieu d'un coup. |
-| 🤖 | **IA (facultatif)** | IA locale (ex. FLUX.2 klein dans Unsloth Studio) ou OpenAI pour dessiner les décors ; 🆓 Groq ou Gemini (gratuits), Claude, OpenAI ou IA locale pour imaginer les niveaux. Clés chiffrées sur le PC. |
+| 🤖 | **IA (facultatif)** | IA locale (FLUX.2 klein 4B rapide ou 9B plus beau, chargé automatiquement dans Unsloth Studio) ou OpenAI pour dessiner les décors ; 🆓 Groq ou Gemini (gratuits), Claude, OpenAI ou IA locale pour imaginer les niveaux. Clés chiffrées sur le PC. |
 | 📝 | **Demande envoyée à l'IA** | Visible (grisée) et modifiable : demande de conception d'une histoire, style des images. Un clic pour revenir à la demande automatique. |
 | 📖 | **Histoire perso** | Le menu principal du jeu gagne **HISTOIRE PERSO** et **NIVEAUX PERSO** (vrais noms des chapitres), sous HISTOIRE et CHOIX DU NIVEAU qui restent d'origine. Ajout en mémoire au lancement, sans modifier SOR4.exe. |
 | 👥 | **Joueurs (1 à 4)** | Une carte par joueur (J1 bleu, J2 rouge, J3 vert, J4 jaune) : humain ou bot, personnage, vie, armes. |

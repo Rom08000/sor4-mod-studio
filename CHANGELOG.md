@@ -5,6 +5,21 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.9] - 2026-12-25
+
+### Ajouté
+- 🎨 **Choix du modèle d'images** de l'IA locale (Réglages ➜ 🤖, « Modèle d'images local ») :
+  - ⚡ **FLUX.2 klein 4B** : rapide (environ 1 min 30 pour une arène) ;
+  - ✨ **FLUX.2 klein 9B** : décors plus riches et plus propres, vraie vue de côté, environ 2 fois plus lent, 12 Go de carte graphique.
+  - Le studio charge lui-même le modèle choisi dans Unsloth Studio avant de dessiner (et le télécharge la première fois).
+
+### Mesuré
+- ⏱️ Niveau de 16 000 px (7 images + finition de 36 morceaux) : **4B** environ 7 min 30 (2 min 20 + 5 min 15), **9B** environ 18 min (5 min 40 + 12 min 40). L'estimation de la 0.2.8 (« 2 à 4 minutes » de finition pour un niveau) était trop basse ; textes corrigés.
+
+### Corrigé
+- Chargement d'un modèle : les messages ne se répètent plus, l'attente entre deux relevés est respectée, et l'étape de chargement s'affiche en français.
+- Choisir dans le studio un modèle d'images non chargé ne servait à rien : Unsloth Studio dessinait sans le dire avec le modèle déjà chargé. Les modèles 4B et 9B sont maintenant chargés automatiquement ; pour un autre modèle non chargé, le studio prévient au lieu de dessiner avec le mauvais.
+
 ## [0.2.8] - 2026-12-25
 
 ### Amélioré

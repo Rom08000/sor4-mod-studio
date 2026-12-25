@@ -13,6 +13,9 @@ public static class AiMaps
     {
         var client = AiKeyStore.Client();
         if (!client.CanDraw) throw new InvalidOperationException("Aucune IA d'images n'est prête : réglez-la dans Réglages ➜ 🤖 Intelligence artificielle (IA locale avec son adresse, ou OpenAI avec sa clé).");
+        // Le modèle choisi (4B ou 9B) est chargé s'il ne l'est pas : sinon l'IA dessinerait avec l'autre sans le dire.
+        if (await client.EnsureImageModelAsync(t => MainWindow.Instance.SetBusyText(t)))
+            Services.Log($"IA locale : modèle d'images {Services.Studio?.State.Ai.LocalImageModel} chargé avant de dessiner.");
         var (w, h) = client.ImageSize;
         string style = Services.Studio?.State.Ai.CustomImageStyle ?? "";
         int minW = arena ? NewMapBuilder.ArenaMinWidthPx : NewMapBuilder.MinWidthPx, maxW = arena ? NewMapBuilder.ArenaMaxWidthPx : NewMapBuilder.MaxWidthPx;

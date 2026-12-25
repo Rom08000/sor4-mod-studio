@@ -54,6 +54,20 @@ public sealed class AiSettings
     public AiSettings Clone() => (AiSettings)MemberwiseClone();
 }
 
+/// <summary>
+/// Modèle d'images que le studio sait charger lui-même dans Unsloth Studio (téléchargé la première fois).
+/// <see cref="BaseRepo"/> null : Unsloth Studio choisit les fichiers d'accompagnement.
+/// </summary>
+public sealed record ImageModelPreset(string Repo, string File, string? BaseRepo, string Label, string Hint)
+{
+    public static readonly ImageModelPreset Fast = new("unsloth/FLUX.2-klein-4B-GGUF", "flux-2-klein-4b-Q4_K_M.gguf", "black-forest-labs/FLUX.2-klein-4B",
+        "⚡ FLUX.2 klein 4B : rapide", "Environ 1 min 30 pour une arène. Le plus léger : convient dès 8 Go de carte graphique (téléchargement d'environ 8 Go la première fois).");
+    public static readonly ImageModelPreset Pretty = new("unsloth/FLUX.2-klein-9B-GGUF", "flux-2-klein-9b-Q5_K_M.gguf", null,
+        "✨ FLUX.2 klein 9B : plus beau", "Décors plus riches et plus propres, vraie vue de côté. Environ 2 fois plus lent (3 min 15 pour une arène). Demande 12 Go de carte graphique (téléchargement d'environ 24 Go la première fois).");
+    public static readonly IReadOnlyList<ImageModelPreset> All = new[] { Fast, Pretty };
+    public static ImageModelPreset? Find(string? repo) => All.FirstOrDefault(p => string.Equals(p.Repo, repo?.Trim(), StringComparison.OrdinalIgnoreCase));
+}
+
 /// <summary>Clés d'accès (jamais enregistrées dans l'état ni dans le dépôt).</summary>
 public sealed record AiKeys(string? OpenAi, string? Anthropic, string? Local, string? Groq = null, string? Gemini = null);
 
@@ -207,7 +221,42 @@ public sealed class AiClient
     /// Unsloth Studio : charge (et télécharge la première fois, environ 8 Go) le modèle d'images conseillé,
     /// puis attend qu'il soit prêt. <paramref name="say"/> reçoit l'avancement en clair.
     /// </summary>
-    public async Task LoadRecommendedImageModelAsync(IProgress<double>? progress, Action<string>? say, CancellationToken ct = default)
+    public Task LoadRecommendedImageModelAsync(IProgress<double>? progress, Action<string>? say, CancellationToken ct = default)
+        => LoadImageModelAsync(ImageModelPreset.Fast, progress, say, ct);
+
+    /// <summary>Modèle d'images chargé dans Unsloth Studio (dépôt et fichier), ou null si aucun ou si l'IA ne le dit pas.</summary>
+    public async Task<(string Repo, string File)?> LoadedImageModelAsync(CancellationToken ct = default)
+    {
+        string? b = LocalBase(); if (b == null) return null;
+        using var req = new HttpRequestMessage(HttpMethod.Get, b + "/api/inference/images/status");
+        if (!string.IsNullOrWhiteSpace(_keys.Local)) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _keys.Local.Trim());
+        try
+        {
+            using var res = await _http.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode || JsonNode.Parse(await res.Content.ReadAsStringAsync(ct)) is not JsonObject s) return null;
+            if (s["loaded"] is not JsonValue lv || !lv.TryGetValue<bool>(out var ok) || !ok) return null;
+            return (Str(s["repo_id"]) ?? "", Str(s["gguf_filename"]) ?? Str(s["gguf_variant"]) ?? "");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException) { return null; }
+    }
+
+    /// <summary>
+    /// Avant de dessiner avec l'IA locale : si le modèle choisi est un modèle connu (4B ou 9B) et qu'un autre est chargé,
+    /// le charge à sa place. Sans cela, Unsloth Studio dessinerait sans rien dire avec le modèle déjà chargé.
+    /// Renvoie vrai si un chargement a eu lieu.
+    /// </summary>
+    public async Task<bool> EnsureImageModelAsync(Action<string>? say, CancellationToken ct = default)
+    {
+        if (_s.ImageProvider != AiSettings.Local || ImageModelPreset.Find(_s.LocalImageModel) is not { } want) return false;
+        if (await LoadedImageModelAsync(ct) is { } cur && string.Equals(cur.Repo, want.Repo, StringComparison.OrdinalIgnoreCase)
+            && (cur.File.Length == 0 || string.Equals(cur.File, want.File, StringComparison.OrdinalIgnoreCase))) return false;
+        say?.Invoke($"🔄 Chargement de {want.Label.Split(':')[0].Trim()} dans votre IA locale…");
+        await LoadImageModelAsync(want, null, say, ct);
+        return true;
+    }
+
+    /// <summary>Charge (et télécharge la première fois) un modèle d'images dans Unsloth Studio, puis attend qu'il soit prêt.</summary>
+    public async Task LoadImageModelAsync(ImageModelPreset model, IProgress<double>? progress, Action<string>? say, CancellationToken ct = default)
     {
         string b = LocalBase() ?? throw new AiException("Indiquez d'abord l'adresse de l'IA locale.");
         HttpRequestMessage Req(HttpMethod m, string path, JsonObject? body = null)
@@ -219,11 +268,14 @@ public sealed class AiClient
         }
         var load = new JsonObject
         {
-            ["model_path"] = RecommendedImageRepo, ["gguf_filename"] = RecommendedImageFile, ["model_kind"] = "gguf",
-            ["base_repo"] = RecommendedImageBase, ["memory_mode"] = "balanced", ["text_encoder_quant"] = "int8",
+            ["model_path"] = model.Repo, ["gguf_filename"] = model.File, ["model_kind"] = "gguf",
+            ["memory_mode"] = "balanced", ["text_encoder_quant"] = "int8",
             ["load_token"] = "sor4ms-" + Guid.NewGuid().ToString("N")[..8],
         };
-        say?.Invoke("📥 Demande de chargement envoyée à Unsloth Studio…");
+        if (model.BaseRepo != null) load["base_repo"] = model.BaseRepo;
+        string? lastSaid = null;
+        void Tell(string t) { if (t != lastSaid) { lastSaid = t; say?.Invoke(t); } }
+        Tell("📥 Demande de chargement envoyée à Unsloth Studio…");
         var post = Task.Run(async () =>
         {
             using var req = Req(HttpMethod.Post, "/api/inference/images/load", load);
@@ -237,7 +289,8 @@ public sealed class AiClient
         var started = DateTime.UtcNow;
         while (true)
         {
-            await Task.WhenAny(post, Task.Delay(2500, ct));
+            // La demande de chargement peut répondre avant que le modèle soit prêt : on attend quand même entre deux relevés.
+            if (!post.IsCompleted) await Task.WhenAny(post, Task.Delay(2500, ct)); else await Task.Delay(1500, ct);
             if (post.IsFaulted) throw post.Exception!.InnerException!;
             try
             {
@@ -250,14 +303,15 @@ public sealed class AiClient
                         double f = p["fraction"] is JsonValue fv && fv.TryGetValue<double>(out var d) ? d : 0;
                         long got = p["bytes_downloaded"] is JsonValue bv && bv.TryGetValue<long>(out var l) ? l : 0;
                         long tot = p["bytes_total"] is JsonValue tv && tv.TryGetValue<long>(out var t) ? t : 0;
-                        if (phase == "downloading" && tot > 0) { progress?.Report(f); say?.Invoke($"📥 Téléchargement du modèle : {got / 1e9:0.0} Go sur {tot / 1e9:0.0} Go…"); }
-                        else if (phase.Length > 0) say?.Invoke(phase switch { "finalizing" => "🧩 Mise en place du modèle…", "ready" => "✅ Modèle prêt.", _ => "⏳ Chargement : " + phase + "…" });
+                        if (phase == "downloading" && tot > 0) { progress?.Report(f); Tell($"📥 Téléchargement du modèle : {got / 1e9:0.0} Go sur {tot / 1e9:0.0} Go…"); }
+                        else if (phase.Length > 0) Tell(phase switch { "finalizing" => "🧩 Mise en place du modèle…", "ready" => "✅ Modèle prêt.", "downloading" => "📥 Vérification des fichiers du modèle…", "loading" => "⏳ Chargement du modèle en mémoire…", _ => "⏳ Chargement du modèle…" });
                     }
                 using (var req = Req(HttpMethod.Get, "/api/inference/images/status"))
                 using (var res = await _http.SendAsync(req, ct))
                     if (res.IsSuccessStatusCode && JsonNode.Parse(await res.Content.ReadAsStringAsync(ct)) is JsonObject s
                         && s["loaded"] is JsonValue lv && lv.TryGetValue<bool>(out var ok) && ok
-                        && (Str(s["gguf_filename"]) ?? Str(s["gguf_variant"]) ?? "").Contains("Q4_K_M", StringComparison.OrdinalIgnoreCase))
+                        && string.Equals(Str(s["repo_id"]), model.Repo, StringComparison.OrdinalIgnoreCase)
+                        && (Str(s["gguf_filename"]) ?? model.File).Equals(model.File, StringComparison.OrdinalIgnoreCase))
                     { progress?.Report(1); return; }
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException) { }

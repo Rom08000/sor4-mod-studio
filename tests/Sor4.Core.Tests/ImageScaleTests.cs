@@ -85,3 +85,16 @@ public class ImageScaleTests
         Assert.Equal(AiSettings.HdAll, new AiSettings().HdFinish);
     }
 }
+
+public class ImageModelPresetTests
+{
+    [Fact]
+    public void Known_models_are_found_by_their_repository()
+    {
+        Assert.Same(ImageModelPreset.Fast, ImageModelPreset.Find("unsloth/FLUX.2-klein-4B-GGUF"));
+        Assert.Same(ImageModelPreset.Pretty, ImageModelPreset.Find(" unsloth/flux.2-klein-9b-gguf "));
+        Assert.Null(ImageModelPreset.Find("unsloth/Z-Image-Turbo-GGUF"));
+        Assert.Null(ImageModelPreset.Find(""));
+        Assert.All(ImageModelPreset.All, p => Assert.EndsWith(".gguf", p.File));
+    }
+}

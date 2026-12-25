@@ -185,3 +185,10 @@ Chaque mod sera converti en **liste de modifications** par rapport au jeu d'orig
 - `AiMaps.FinishAsync` : après la chaîne locale, chaque morceau est repeint par inpainting à masque plein (`DrawFromAsync(..., width, height)`), force `HdStrength` = 0,35, puis fondu. Morceau en échec : image agrandie gardée, journal. Réglage `AiSettings.HdFinish` (`tout` / `arenes` / `jamais`).
 - `AiSettings.Upgrade()` (appelé au chargement) : 1 792 x 768 ➜ 2 048 x 880 une seule fois (`SizeRevision` = 1).
 
+## Choix du modèle d'images (0.2.9)
+
+- Constat : `/v1/images/generations` d'Unsloth Studio ignore le champ `model` et dessine avec le modèle chargé (aucune erreur).
+- `ImageModelPreset` (`Fast` = 4B Q4_K_M, `Pretty` = 9B Q5_K_M, base laissée à Unsloth) ; `AiClient.EnsureImageModelAsync` lit `/api/inference/images/status` et appelle `LoadImageModelAsync` si le dépôt ou le fichier diffère. Appelé au début de `AiMaps.DrawAsync`.
+- `AiStatus.CheckLocalAsync` : pour un modèle hors préréglages non chargé, avertit au lieu de laisser dessiner avec un autre.
+- Essai comparatif (arène porte-avions, 2048x880 + finition) : 4B 20 s + 73 s ; 9B 38 s + 158 s, nettement plus propre ; Z-Image Turbo écarté (personnages, vue plongeante, style plat).
+- Niveau 16 000 px (7 images + 36 morceaux de finition) : 4B 141 s + 316 s ; 9B 342 s + 759 s.
