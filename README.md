@@ -103,7 +103,8 @@ Voir [PHASES.md](PHASES.md) et le [journal des modifications](CHANGELOG.md). Pro
 - reprise en Survie avec une question dans le jeu (« Reprendre ? ») ;
 - personnage entièrement nouveau (nom, place dans le menu, coups) ;
 - fusion de plusieurs mods « bigfile » ;
-- liens `nxm://` de Nexus Mods.
+- liens `nxm://` de Nexus Mods ;
+- arènes de Survie : importer une arène (carte ou image), comme pour les niveaux, et y placer objets (tonneaux, armes…), décors (boules, rochers…) et événements (volcans, flammes…).
 
 ## 🛠️ Pour les développeurs
 

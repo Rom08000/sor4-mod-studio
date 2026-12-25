@@ -14,6 +14,7 @@
 | 5 ter | Mode Histoire personnalisé : nouveaux niveaux, vagues et nombre d'ennemis | étape B faite en 0.1.21 : page Histoires (seconde histoire, chapitres de niveaux existants) et choix de l'histoire jouée sur l'Accueil ; écriture vérifiée sur la copie de test, pas encore essayée en jeu. 0.1.22 : page Niveaux (étapes sur les cartes du jeu, ennemis au choix, nombre × 0,5 à × 3, boss de fin), écriture vérifiée sur la copie de test, pas encore jouée. 0.1.23 : cartes entièrement neuves (image dessinée par le logiciel ou image de l'utilisateur), ennemis par étape (une ligne par type, arrivée par groupes / un par un / d'un coup, côté), fichiers et textures vérifiés sur la copie de test, pas encore joués. Suite : décors du jeu assemblés, image générée localement, objets cassables. Étude : `docs/ETUDE-NIVEAUX.md` |
 | 6 | Assistant personnage, étape 2 : IA locale | à faire |
 | 7 | Manuel complet illustré, installeur, version 1.0 | à faire |
+| 8 | Arènes de Survie, étape suivante, comme pour les niveaux : importer une arène (carte `niveau.json` + image, ou une image seule), puis y placer librement les objets (tonneaux, caisses, armes…), les éléments de décor du jeu (boules à pointes, rochers sur lianes…) et, si besoin, des événements (volcans, jets de feu, lance-flammes…). Aujourd'hui l'éditeur d'arène propose seulement son image, 0 à 3 objets au sol, les jets de lave et les pièges du lieu tirés par le jeu. | à faire (plus tard) |
 
 Le clonage de personnage (phase 5) permettra à deux joueurs qui prennent le même personnage d'avoir des réglages différents.
 
