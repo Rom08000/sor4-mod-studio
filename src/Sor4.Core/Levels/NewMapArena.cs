@@ -143,6 +143,25 @@ public static partial class NewMapBuilder
     }
 
     /// <summary>
+    /// Nom d'arène après un changement de scène : s'il avait été donné d'après l'ancienne scène (tel quel ou suivi d'un numéro, « Dojo 2 »),
+    /// il suit la nouvelle (numéroté si <paramref name="taken"/> dit qu'il est déjà pris) ; un nom choisi par l'utilisateur est gardé.
+    /// </summary>
+    public static string RenameForScene(string currentName, string? oldScene, string newScene, Func<string, bool> taken)
+    {
+        string cur = currentName.Trim();
+        if (cur.Length > 0 && !string.IsNullOrWhiteSpace(oldScene))
+        {
+            string old = ArenaName(oldScene);
+            bool auto = cur == old || (cur.StartsWith(old + " ", StringComparison.Ordinal) && int.TryParse(cur[(old.Length + 1)..], out _));
+            if (!auto) return currentName;
+        }
+        else if (cur.Length > 0) return currentName;
+        string baseName = ArenaName(newScene);
+        if (!taken(baseName)) return baseName;
+        for (int i = 2; ; i++) if (!taken($"{baseName} {i}")) return $"{baseName} {i}";
+    }
+
+    /// <summary>
     /// Met une image à la taille d'une arène : hauteur standard, largeur entre <see cref="ArenaMinWidthPx"/> et
     /// <see cref="ArenaMaxWidthPx"/>. Trop large : on garde le milieu. Trop étroite : agrandie, le haut est coupé (le sol reste).
     /// </summary>

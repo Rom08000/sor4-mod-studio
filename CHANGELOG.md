@@ -5,6 +5,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.7] - 2026-12-25
+
+### Corrigé
+- 🎲 **Autre scène** dans l'éditeur d'arène : la description changeait, mais le nom et l'image restaient ceux de l'ancienne scène. Le nom suit maintenant la scène (un nom choisi par vous est gardé), et si l'image vient de l'IA, le logiciel propose d'en peindre une nouvelle ; sans nouvelle image (« Non », ou échec de l'IA), l'arène reste telle quelle.
+
 ## [0.2.6] - 2026-12-25
 
 ### Ajouté

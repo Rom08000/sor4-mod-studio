@@ -268,22 +268,49 @@ public sealed partial class SurvivalPage
             if (string.IsNullOrWhiteSpace(prompt.Text) || prompt.Text.Trim() == lastScene) prompt.Text = scene;
             lastScene = scene;
         };
+        // Scène affichée : description et nom suivent ensemble (un nom choisi par l'utilisateur est gardé).
+        void SetScene(string scene)
+        {
+            string old = prompt.Text.Trim();
+            prompt.Text = lastScene = scene;
+            name.Text = NewMapBuilder.RenameForScene(name.Text, old, scene,
+                n => studio.State.Levels.Any(l => l.Id != lv.Id && string.Equals(l.Name, n, StringComparison.OrdinalIgnoreCase)));
+        }
+        async Task<bool> PaintAsync()
+        {
+            RgbaImage? made = null;
+            bool ok = await MainWindow.Instance.RunBusy("✨ Création de l'image de l'arène…",
+                async p => made = await AiMaps.DrawAsync(ArenaAiPrompt(spec), NewMapBuilder.ArenaDefaultWidthPx, p, arena: true), "✨");
+            if (ok && made != null) SetImage(made, NewMapSpec.SourceAi);
+            Services.Log(ok && made != null ? $"Arène « {lv.Name} » : image IA {made.Width} x {made.Height} pour « {NewMapBuilder.ArenaName(spec.Prompt ?? "")} »." : $"Arène « {lv.Name} » : pas de nouvelle image IA.");
+            return ok && made != null;
+        }
         var ai = Ui.Button("✨ Image par l'IA (conseillé)", async (_, _) =>
         {
             // Description du lieu laissée telle que proposée : une variante du lieu au hasard, pour que les arènes varient.
             var variants = NewMapBuilder.ArenaScenes(spec.Arena);
             if (string.IsNullOrWhiteSpace(spec.Prompt) || variants.Contains(spec.Prompt!.Trim()))
-                prompt.Text = lastScene = variants[Random.Shared.Next(variants.Count)];
-            RgbaImage? made = null;
-            bool ok = await MainWindow.Instance.RunBusy("✨ Création de l'image de l'arène…",
-                async p => made = await AiMaps.DrawAsync(ArenaAiPrompt(spec), NewMapBuilder.ArenaDefaultWidthPx, p, arena: true), "✨");
-            if (ok && made != null) SetImage(made, NewMapSpec.SourceAi);
+                SetScene(variants[Random.Shared.Next(variants.Count)]);
+            await PaintAsync();
         });
-        // Autre scène du lieu, tirée au hasard (différente de celle affichée).
-        var reroll = Ui.Button("🎲 Autre scène", (_, _) =>
+        // Autre scène du lieu, tirée au hasard (différente de celle affichée). Si l'image vient de l'IA, elle ne correspondrait
+        // plus : on propose de la repeindre, et sans nouvelle image rien ne change (description, nom et image restent ensemble).
+        var reroll = Ui.Button("🎲 Autre scène", async (_, _) =>
         {
             var others = NewMapBuilder.ArenaScenes(spec.Arena).Where(s => s != prompt.Text.Trim()).ToList();
-            if (others.Count > 0) prompt.Text = lastScene = others[Random.Shared.Next(others.Count)];
+            if (others.Count == 0) return;
+            string next = others[Random.Shared.Next(others.Count)];
+            if (spec.Source != NewMapSpec.SourceAi || _arenaImage == null) { SetScene(next); return; }
+            if (!AiKeyStore.Client().CanDraw)
+            {
+                MainWindow.ShowWarning("L'image actuelle a été peinte pour l'autre scène, et aucune IA d'images n'est prête pour en peindre une nouvelle 😕\n\nRéglez-la dans Réglages ➜ 🤖 Intelligence artificielle.");
+                return;
+            }
+            string shown = next.Length > 140 ? next[..next.LastIndexOf(' ', 140)] + "…" : next;
+            if (!MainWindow.Confirm($"Nouvelle scène : « {shown} ».\n\nL'IA va peindre une nouvelle image pour cette scène (l'image actuelle ne lui correspond plus). Continuer ?\n\nNon : l'arène reste telle quelle.")) return;
+            string oldScene = prompt.Text, oldName = name.Text;
+            SetScene(next);
+            if (!await PaintAsync()) { prompt.Text = lastScene = oldScene; name.Text = oldName; }   // pas d'image : on revient à la scène peinte
         });
         AutomationProperties.SetName(reroll, "Autre scène du lieu au hasard");
         var file = Ui.Button("🖼️ Mon image…", (_, _) =>

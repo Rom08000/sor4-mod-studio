@@ -393,7 +393,7 @@ Une arène est une **carte neuve** de la taille d'un écran, ajoutée à un lieu
 1. Page **🏟️ Survie**, carte **🗺️ Mes arènes** : **➕ Créer une arène**.
 2. **📝 Nom**, puis **📍 Lieu de la Survie** : le dojo du départ (la 1re arène, toujours jouée), l'usine, le volcan, le temple… L'arène prend la musique, les armes et le moment de la partie de ce lieu.
 3. **🖼️ Image de l'arène** :
-   - **✨ Image par l'IA (conseillé)** : la case contient déjà la description du lieu choisi (usine, volcan, temple…), pour que le décor peint garde le thème et la lumière de ce lieu dans le jeu ; vous pouvez la changer, ou cliquer **🎲 Autre scène** pour tirer une autre des 3 scènes du lieu ;
+   - **✨ Image par l'IA (conseillé)** : la case contient déjà la description du lieu choisi (usine, volcan, temple…), pour que le décor peint garde le thème et la lumière de ce lieu dans le jeu ; vous pouvez la changer, ou cliquer **🎲 Autre scène** pour tirer une autre des 3 scènes du lieu : le nom de l'arène suit (sauf si vous l'avez choisi vous-même) ; si l'image a déjà été peinte par l'IA, le logiciel propose d'en peindre une nouvelle, et « Non » laisse l'arène telle quelle ;
    - **🖼️ Mon image…** : une image à vous ; elle est mise à la taille d'une arène (le milieu est gardé, le sol en bas reste) ;
    - **🧱 Un décor du jeu…** : un morceau de rue, de toit ou de bateau de l'Histoire, redessiné depuis le jeu installé (lu sans le modifier) ;
    - **🎨 Dessin rapide (pour essayer)** : une carte simple dessinée par le logiciel, sans IA.

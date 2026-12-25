@@ -280,4 +280,17 @@ public class SurvivalArenaTests
                 Assert.DoesNotMatch(@"\s(au|du|de|des|d'un|d'une|la|le|les|et|à)$", n);
             }
     }
+
+    [Fact]
+    public void Changing_the_scene_renames_an_automatic_name_but_keeps_a_chosen_one()
+    {
+        const string maya = "salle intérieure d'un temple maya : bas-reliefs", jungle = "ruines dans la jungle au bord d'une cascade : escaliers";
+        Func<string, bool> none = _ => false;
+        Assert.Equal("Ruines dans la jungle", NewMapBuilder.RenameForScene("Salle intérieure d'un temple maya", maya, jungle, none));
+        Assert.Equal("Ruines dans la jungle", NewMapBuilder.RenameForScene("Salle intérieure d'un temple maya 2", maya, jungle, none));
+        Assert.Equal("Ruines dans la jungle 2", NewMapBuilder.RenameForScene("Salle intérieure d'un temple maya", maya, jungle, n => n == "Ruines dans la jungle"));
+        Assert.Equal("Mon temple", NewMapBuilder.RenameForScene("Mon temple", maya, jungle, none));
+        Assert.Equal("Salle intérieure d'un temple maya bis", NewMapBuilder.RenameForScene("Salle intérieure d'un temple maya bis", maya, jungle, none));
+        Assert.Equal("Ruines dans la jungle", NewMapBuilder.RenameForScene("", null, jungle, none));
+    }
 }
