@@ -177,3 +177,11 @@ Chaque mod sera converti en **liste de modifications** par rapport au jeu d'orig
 - Pièges : seuls ceux d'une arène de Survie (`TrapWorksInArena` : modèle pris dans `levels/survival/…`, soit la lave). Vu en jeu : `hazard_steam_jet_up` (niveau 5-1) ne s'affiche pas en Survie.
 - `survivalconfig` (`SurvivalConfig.AddArenas`) : pour chaque lieu, une entrée champ 3.1 est ajoutée par arène, copiée de la 1re entrée du lieu avec le chemin du niveau remplacé ; `ArenasOnly` retire les entrées du jeu de ce lieu. `ModStudio.WithArenas` ajoute aux réglages appliqués les arènes cochées dans la survie choisie, pour que `LevelsTweak` les écrive.
 - Révision du moteur de réglages : 29.
+
+## Netteté des images de carte (0.2.8)
+
+- Constat mesuré sur Unsloth Studio + FLUX.2 klein 4B : 2 048 px au plus par côté en création ; l'inpainting (ajouts d'une rue, masque) rend au plus ~1 Mpx (1 552 x 656 pour 1 792 x 768 demandé) ; `init_image` sans masque passe en flux « reference » (nouvelle image, `strength` ignoré) ; pas de `hires` sur ce modèle.
+- `Textures/ImageScale` : `Lanczos` (2 passes, parallèle), `Sharpen` (masque flou 3 x 3), `Tiles` (carrés de 1 024 px, recouvrement ≥ 128) et `Blend` (fondu sur 96 px, bords d'image en poids plein). `MapImage.FitHeight` et `ChainedMap.Resize` passent par Lanczos ; accentuation 0,45 si l'agrandissement dépasse 1,15.
+- `AiMaps.FinishAsync` : après la chaîne locale, chaque morceau est repeint par inpainting à masque plein (`DrawFromAsync(..., width, height)`), force `HdStrength` = 0,35, puis fondu. Morceau en échec : image agrandie gardée, journal. Réglage `AiSettings.HdFinish` (`tout` / `arenes` / `jamais`).
+- `AiSettings.Upgrade()` (appelé au chargement) : 1 792 x 768 ➜ 2 048 x 880 une seule fois (`SizeRevision` = 1).
+

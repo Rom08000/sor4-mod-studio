@@ -12,35 +12,21 @@ public static class MapImage
     public const int StandardHeight = 1400;
 
     /// <summary>
-    /// Met une image à la hauteur standard en gardant ses proportions (bilinéaire), avec une largeur bornée.
-    /// Une image trop courte est répétée jusqu'à la largeur minimale.
+    /// Met une image à la hauteur standard en gardant ses proportions (Lanczos, avec une accentuation légère quand elle est agrandie),
+    /// avec une largeur bornée. Une image trop courte est répétée jusqu'à la largeur minimale.
     /// </summary>
     public static RgbaImage FitHeight(RgbaImage src, int height = StandardHeight, int minWidth = NewMapBuilder.MinWidthPx, int maxWidth = 40000)
     {
         double k = height / (double)src.Height;
         int scaledW = Math.Max(1, (int)Math.Round(src.Width * k));
         int w = Math.Clamp(scaledW, minWidth, maxWidth);
+        var scaled = ImageScale.Lanczos(src, scaledW, height);
+        if (k > 1.15) scaled = ImageScale.Sharpen(scaled, 0.45);
         var px = new byte[w * height * 4];
         for (int y = 0; y < height; y++)
-        {
-            double sy = Math.Clamp((y + 0.5) / k - 0.5, 0, src.Height - 1);
-            int y0 = (int)sy, y1 = Math.Min(src.Height - 1, y0 + 1);
-            double fy = sy - y0;
-            for (int x = 0; x < w; x++)
-            {
-                double sx = Math.Clamp(((x % scaledW) + 0.5) / k - 0.5, 0, src.Width - 1);
-                int x0 = (int)sx, x1 = Math.Min(src.Width - 1, x0 + 1);
-                double fx = sx - x0;
-                int o = (y * w + x) * 4;
-                for (int c = 0; c < 4; c++)
-                {
-                    double a = src.Pixels[(y0 * src.Width + x0) * 4 + c] * (1 - fx) + src.Pixels[(y0 * src.Width + x1) * 4 + c] * fx;
-                    double b = src.Pixels[(y1 * src.Width + x0) * 4 + c] * (1 - fx) + src.Pixels[(y1 * src.Width + x1) * 4 + c] * fx;
-                    px[o + c] = (byte)Math.Round(a * (1 - fy) + b * fy);
-                }
-                px[o + 3] = 255; // une carte n'a pas de transparence
-            }
-        }
+            for (int x = 0; x < w; x += scaledW)
+                Buffer.BlockCopy(scaled.Pixels, y * scaledW * 4, px, (y * w + x) * 4, Math.Min(scaledW, w - x) * 4);
+        for (int i = 3; i < px.Length; i += 4) px[i] = 255; // une carte n'a pas de transparence
         return new RgbaImage(w, height, px, src.Premultiplied);
     }
 

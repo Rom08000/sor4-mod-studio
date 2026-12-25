@@ -286,30 +286,8 @@ public static class ChainedMap
         return new RgbaImage(w, h, px, false);
     }
 
-    /// <summary>Redimensionne (bilinéaire) à une taille exacte : l'IA renvoie parfois une image plus petite que demandé.</summary>
-    public static RgbaImage Resize(RgbaImage src, int w, int h)
-    {
-        if (src.Width == w && src.Height == h) return src;
-        var px = new byte[w * h * 4];
-        double kx = src.Width / (double)w, ky = src.Height / (double)h;
-        for (int y = 0; y < h; y++)
-        {
-            double sy = Math.Clamp((y + 0.5) * ky - 0.5, 0, src.Height - 1);
-            int y0 = (int)sy, y1 = Math.Min(src.Height - 1, y0 + 1); double fy = sy - y0;
-            for (int x = 0; x < w; x++)
-            {
-                double sx = Math.Clamp((x + 0.5) * kx - 0.5, 0, src.Width - 1);
-                int x0 = (int)sx, x1 = Math.Min(src.Width - 1, x0 + 1); double fx = sx - x0;
-                for (int c = 0; c < 4; c++)
-                {
-                    double top = src.Pixels[(y0 * src.Width + x0) * 4 + c] * (1 - fx) + src.Pixels[(y0 * src.Width + x1) * 4 + c] * fx;
-                    double bot = src.Pixels[(y1 * src.Width + x0) * 4 + c] * (1 - fx) + src.Pixels[(y1 * src.Width + x1) * 4 + c] * fx;
-                    px[(y * w + x) * 4 + c] = Clamp(top * (1 - fy) + bot * fy);
-                }
-            }
-        }
-        return new RgbaImage(w, h, px, src.Premultiplied);
-    }
+    /// <summary>Redimensionne (Lanczos) à une taille exacte : l'IA renvoie parfois une image plus petite que demandé (1 552 x 656 au plus pour un ajout).</summary>
+    public static RgbaImage Resize(RgbaImage src, int w, int h) => ImageScale.Lanczos(src, w, h);
 
     /// <summary>Recale les couleurs (moyenne et contraste par canal) de <paramref name="im"/> sur <paramref name="prev"/>, mesurées dans la bande commune.</summary>
     public static RgbaImage MatchColors(RgbaImage im, RgbaImage prev)

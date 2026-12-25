@@ -23,8 +23,21 @@ public sealed class AiSettings
     /// <summary>Modèle d'images choisi dans la liste de l'IA locale (vide = celui qui est chargé).</summary>
     public string LocalImageModel { get; set; } = "";
     /// <summary>Taille demandée à l'IA locale (multiple de 16).</summary>
-    public int LocalWidth { get; set; } = 1792;
-    public int LocalHeight { get; set; } = 768;
+    public int LocalWidth { get; set; } = 2048;
+    public int LocalHeight { get; set; } = 880;
+    /// <summary>Finition haute définition des images de l'IA locale : « tout » (arènes et niveaux), « arenes », ou « jamais ».</summary>
+    public string HdFinish { get; set; } = HdAll;
+    public const string HdAll = "tout", HdArenas = "arenes", HdNever = "jamais";
+    /// <summary>1 = ancienne taille par défaut (1 792 x 768) passée à 2 048 x 880, le plus grand format que l'IA locale peint d'un coup.</summary>
+    public int SizeRevision { get; set; }
+
+    /// <summary>Met à jour les réglages écrits par une version précédente (taille par défaut agrandie).</summary>
+    public void Upgrade()
+    {
+        if (SizeRevision >= 1) return;
+        if (LocalWidth == 1792 && LocalHeight == 768) { LocalWidth = 2048; LocalHeight = 880; }
+        SizeRevision = 1;
+    }
     public string OpenAiImageModel { get; set; } = "gpt-image-1";
     public string OpenAiTextModel { get; set; } = "gpt-4.1-mini";
     public string AnthropicModel { get; set; } = "claude-sonnet-4-5";
@@ -297,10 +310,10 @@ public sealed class AiClient
     /// IA locale (Unsloth Studio) : dessine à partir d'une esquisse (<paramref name="init"/>), et seulement dans la zone
     /// blanche de <paramref name="mask"/> s'il est donné. L'image passe par la galerie d'Unsloth Studio et en est retirée aussitôt.
     /// </summary>
-    public async Task<byte[]> DrawFromAsync(string prompt, byte[] init, byte[]? mask, double strength, long seed, CancellationToken ct = default)
+    public async Task<byte[]> DrawFromAsync(string prompt, byte[] init, byte[]? mask, double strength, long seed, CancellationToken ct = default, int width = 0, int height = 0)
     {
         string b = LocalBase() ?? throw new AiException("Adresse de l'IA locale invalide.");
-        var (w, h) = ImageSize;
+        var (w, h) = width > 0 && height > 0 ? (width, height) : ImageSize;
         var body = new JsonObject
         {
             ["prompt"] = prompt, ["width"] = w, ["height"] = h, ["seed"] = seed, ["strength"] = strength,

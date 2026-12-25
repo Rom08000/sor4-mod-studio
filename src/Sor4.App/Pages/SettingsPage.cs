@@ -298,6 +298,12 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
         for (int i = 2; i <= 12; i++) perMap.Items.Add(new ComboBoxItem { Content = $"{i} images" + (i <= 3 ? " (rapide, la fin reprend le début)" : i >= 8 ? " (carte plus longue et plus variée)" : ""), Tag = i });
         perMap.SelectedItem = perMap.Items.Cast<ComboBoxItem>().FirstOrDefault(c => (int)c.Tag == ai.ImagesPerMap) ?? perMap.Items[0];
         AutomationProperties.SetName(perMap, "Nombre d'images par carte");
+        var hd = new ComboBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 2) };
+        hd.Items.Add(new ComboBoxItem { Content = "✨ Arènes et niveaux (conseillé, le plus beau)", Tag = AiSettings.HdAll });
+        hd.Items.Add(new ComboBoxItem { Content = "🏟️ Arènes seulement (niveaux plus rapides)", Tag = AiSettings.HdArenas });
+        hd.Items.Add(new ComboBoxItem { Content = "⚡ Jamais (le plus rapide, images moins fines)", Tag = AiSettings.HdNever });
+        hd.SelectedItem = hd.Items.Cast<ComboBoxItem>().FirstOrDefault(c => (string)c.Tag == ai.HdFinish) ?? hd.Items[0];
+        AutomationProperties.SetName(hd, "Finition haute définition");
         var keys = AiKeyStore.Load();
         PasswordBox Key(string name) { var p = new PasswordBox { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) }; AutomationProperties.SetName(p, name); return p; }
         var kOpen = Key("Clé OpenAI"); var kAnt = Key("Clé Anthropic"); var kLoc = Key("Clé de l'IA locale");
@@ -318,6 +324,7 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
             ai.ImageProvider = Tag(image); ai.TextProvider = Tag(text); ai.LocalUrl = url.Text.Trim(); ai.LocalTextModel = ModelId(model); ai.LocalImageModel = ModelId(imgModel);
             ai.GeminiModel = gemModel.Text.Trim(); ai.GroqModel = groqModel.Text.Trim();
             ai.ImagesPerMap = (perMap.SelectedItem as ComboBoxItem)?.Tag is int ipm ? ipm : 0;
+            ai.HdFinish = (hd.SelectedItem as ComboBoxItem)?.Tag as string ?? AiSettings.HdAll;
             var m = System.Text.RegularExpressions.Regex.Match(size.Text, @"^\s*(\d+)\s*[xX×]\s*(\d+)\s*$");
             if (m.Success) { ai.LocalWidth = Math.Clamp(int.Parse(m.Groups[1].Value) / 16 * 16, 256, 2048); ai.LocalHeight = Math.Clamp(int.Parse(m.Groups[2].Value) / 16 * 16, 256, 2048); }
             if (ai.LocalUrl.Length > 0 && !Uri.TryCreate(ai.LocalUrl, UriKind.Absolute, out _)) { MainWindow.ShowWarning("Adresse de l'IA locale invalide : par exemple http://mon-pc:8888"); return; }
@@ -348,6 +355,9 @@ public sealed partial class SettingsPage : UserControl, IRefreshable
             Ui.Muted("Votre IA locale dessine avec le modèle qu'elle a chargé : chargez-le dans son interface (Unsloth Studio, par exemple), puis cliquez sur 🔌."),
             Ui.Text("🧾 Modèle de texte local (si l'IA locale imagine les niveaux)", 13, FontWeights.SemiBold), model,
             Ui.Text("📐 Taille d'une image locale (largeur x hauteur, multiples de 16)", 13, FontWeights.SemiBold), size,
+            Ui.Muted("2048x880 conseillé : le plus grand format que l'IA locale peint d'un coup (2 048 px au plus par côté)."),
+            Ui.Text("✨ Finition haute définition (IA locale)", 13, FontWeights.SemiBold), hd,
+            Ui.Muted("L'IA peint en 880 px de haut au plus, la carte en fait 1 400 : sans finition, l'image est agrandie et paraît floue. La finition la repasse par morceaux à sa vraie taille pour ajouter les détails fins : environ 1 minute de plus pour une arène, 2 à 4 minutes pour un niveau."),
             Ui.Text("🖼️ Nombre d'images par carte", 13, FontWeights.SemiBold), perMap,
             Ui.Muted("Plus d'images : une carte plus longue et plus variée, mais plus de temps (ou de crédits). Moins d'images : plus rapide, la fin de la carte reprend le début. Vaut pour les niveaux et les histoires."),
             Ui.Text("🔑 Clé OpenAI — " + Known(keys.OpenAi), 13, FontWeights.SemiBold), kOpen,

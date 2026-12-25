@@ -111,6 +111,7 @@ public sealed class ModStudio
         Mods = new ModLibrary(paths.Mods);
         _isGameRunning = isGameRunning ?? GameProcess.IsRunning;
         State = LoadState();
+        State.Ai?.Upgrade();
     }
 
     public GameInstall Game { get; }

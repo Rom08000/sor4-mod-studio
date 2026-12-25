@@ -48,7 +48,8 @@ public static class AiMaps
                 chain.Add(img);
             }
             progress?.Report(1);
-            return await Task.Run(() => ChainedMap.ToMap(ChainedMap.Stitch(chain), target));
+            var map = await Task.Run(() => ChainedMap.ToMap(ChainedMap.Stitch(chain), target));
+            return await FinishAsync(client, map, StoryGenerator.ImagePrompt(scene, 0, 1, style), title, arena);
         }
         int parts = wanted > 0 ? Math.Clamp(wanted, 1, 12) : StoryGenerator.PartsFor(width, w, h);
         if (arena) parts = 1;
@@ -62,5 +63,46 @@ public static class AiMaps
         }
         progress?.Report(1);
         return await Task.Run(() => StoryGenerator.Compose(images, Math.Clamp(width, minW, maxW)));
+    }
+
+    /// <summary>
+    /// Finition haute définition (IA locale) : l'IA peint chaque image à moins de la moitié de la hauteur de la carte
+    /// (768 à 880 px pour 1 400, et 656 px pour les ajouts d'une rue), donc la carte agrandie manque de détails.
+    /// La carte finie est repassée par morceaux de 1 024 px, à sa taille réelle et à faible force : l'IA garde le dessin
+    /// et ajoute les détails fins ; les morceaux se fondent sur leurs recouvrements. Un morceau raté garde l'image agrandie.
+    /// </summary>
+    static async Task<RgbaImage> FinishAsync(Sor4.Core.Ai.AiClient client, RgbaImage map, string prompt, string? title, bool arena)
+    {
+        string mode = Services.Studio?.State.Ai.HdFinish ?? Sor4.Core.Ai.AiSettings.HdAll;
+        if (mode == Sor4.Core.Ai.AiSettings.HdNever || (mode == Sor4.Core.Ai.AiSettings.HdArenas && !arena)) return map;
+        var tiles = ImageScale.Tiles(map.Width, map.Height);
+        byte[] mask = await Task.Run(() => TextureCodec.EncodePng(new RgbaImage(tiles[0].Size, tiles[0].Size, Enumerable.Repeat((byte)255, tiles[0].Size * tiles[0].Size * 4).ToArray(), false)));
+        var done = new List<((int X, int Y, int Size) Tile, RgbaImage Image)>();
+        long seed = Random.Shared.NextInt64(1, 1L << 40);
+        int failed = 0;
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            var t = tiles[i];
+            MainWindow.Instance.SetBusyText($"✨ {(title == null ? "" : title + " — ")}finition haute définition, morceau {i + 1} sur {tiles.Count}…");
+            try
+            {
+                byte[] part = await Task.Run(() => TextureCodec.EncodePng(Crop(map, t.X, t.Y, t.Size)));
+                var bytes = await client.DrawFromAsync(prompt, part, mask, HdStrength, seed + i, default, t.Size, t.Size);
+                done.Add((t, await Task.Run(() => TextureCodec.DecodePng(bytes))));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { failed++; Services.Log($"Finition HD : morceau {i + 1} sur {tiles.Count} non repeint ({ex.Message})."); }
+        }
+        Services.Log($"Finition HD : {done.Count} morceau(x) sur {tiles.Count} repeints à {map.Width} x {map.Height}{(failed > 0 ? $", {failed} gardé(s) tel(s) quel(s)" : "")}.");
+        return done.Count == 0 ? map : await Task.Run(() => ImageScale.Blend(map, done));
+    }
+
+    /// <summary>Force de la finition : assez pour redessiner les traits et les textures, trop faible pour changer le décor.</summary>
+    public const double HdStrength = 0.35;
+
+    static RgbaImage Crop(RgbaImage src, int x0, int y0, int size)
+    {
+        var px = new byte[size * size * 4];
+        for (int y = 0; y < size; y++) Buffer.BlockCopy(src.Pixels, ((y0 + y) * src.Width + x0) * 4, px, y * size * 4, size * 4);
+        return new RgbaImage(size, size, px, src.Premultiplied);
     }
 }

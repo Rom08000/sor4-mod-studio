@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Romain08000/sor4-mod-studio/releases/latest/download/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.7)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.7)-2EA44F?style=for-the-badge"></a>
+  <a href="https://github.com/Romain08000/sor4-mod-studio/releases/latest/download/SOR4ModStudio.exe"><img alt="Télécharger SOR4ModStudio.exe (0.2.8)" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20T%C3%A9l%C3%A9charger-SOR4ModStudio.exe%20(0.2.8)-2EA44F?style=for-the-badge"></a>
   <br><sub>Toutes les versions : <a href="https://github.com/Romain08000/sor4-mod-studio/releases">Releases</a> (fichier dans « Assets »). Windows peut afficher un avertissement SmartScreen : l'exe n'est pas signé.</sub>
 </p>
 

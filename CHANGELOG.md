@@ -5,6 +5,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 
 ## [Non publié]
 
+## [0.2.8] - 2026-12-25
+
+### Amélioré
+- 🖼️ **Images des cartes plus nettes** (IA locale). Elles manquaient de détails : l'IA les peint en 768 px de haut (656 px pour les morceaux qui prolongent une rue), puis le logiciel les étirait jusqu'aux 1 400 px d'une carte, en les adoucissant.
+  - ✨ **Finition haute définition** : la carte finie est repassée par l'IA, morceau par morceau, à sa vraie taille et à faible force. Le dessin ne change pas, les traits et les textures deviennent nets. Environ 1 minute de plus pour une arène, 2 à 4 minutes pour un niveau. Réglable dans Réglages ➜ 🤖 (arènes et niveaux, arènes seulement, ou jamais).
+  - 📐 Taille conseillée **2048x880**, le plus grand format que l'IA locale peint d'un coup : l'ancienne taille par défaut (1792x768) passe d'elle-même à 2048x880 ; une taille choisie par vous est gardée.
+  - 🔍 Agrandissement plus fin (Lanczos au lieu de bilinéaire) avec une légère accentuation : vaut aussi pour vos propres images et les images d'OpenAI.
+
 ## [0.2.7] - 2026-12-25
 
 ### Corrigé
